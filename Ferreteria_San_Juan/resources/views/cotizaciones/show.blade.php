@@ -86,23 +86,25 @@
             Convertida en la <a href="{{ route('ventas.show', $cotizacion->venta->id) }}" class="font-medium underline">venta #{{ $cotizacion->venta->id }}</a>.
         </p>
     @elseif ($cotizacion->sePuedeConvertir() && ! $cotizacion->trashed())
-        <form method="POST" action="{{ route('ventas.store') }}" class="mt-6 flex flex-wrap items-end gap-3 tarjeta"
-              onsubmit="return confirm('¿Convertir {{ $cotizacion->codigo }} en venta? Se descontará el inventario.')">
-            @csrf
-            <input type="hidden" name="cotizacion_id" value="{{ $cotizacion->id }}">
-            <div>
-                <label for="metodo_pago_id" class="etiqueta">Método de pago</label>
-                <select id="metodo_pago_id" name="metodo_pago_id" required class="campo w-auto">
-                    @foreach ($metodos as $metodo)
-                        <option value="{{ $metodo->id }}" @selected(old('metodo_pago_id') == $metodo->id)>{{ $metodo->nombre }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <button type="submit" class="btn btn-primario">Convertir en venta</button>
-            <p class="w-full text-sm text-tinta-suave">Se venden las mismas líneas al precio cotizado, más ISV.</p>
-            @error('cotizacion_id')<p class="w-full text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
-            @error('metodo_pago_id')<p class="w-full text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
-        </form>
+        @can('usar', 'ventas.store')
+            <form method="POST" action="{{ route('ventas.store') }}" class="mt-6 flex flex-wrap items-end gap-3 tarjeta"
+                  onsubmit="return confirm('¿Convertir {{ $cotizacion->codigo }} en venta? Se descontará el inventario.')">
+                @csrf
+                <input type="hidden" name="cotizacion_id" value="{{ $cotizacion->id }}">
+                <div>
+                    <label for="metodo_pago_id" class="etiqueta">Método de pago</label>
+                    <select id="metodo_pago_id" name="metodo_pago_id" required class="campo w-auto">
+                        @foreach ($metodos as $metodo)
+                            <option value="{{ $metodo->id }}" @selected(old('metodo_pago_id') == $metodo->id)>{{ $metodo->nombre }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primario">Convertir en venta</button>
+                <p class="w-full text-sm text-tinta-suave">Se venden las mismas líneas al precio cotizado, más ISV.</p>
+                @error('cotizacion_id')<p class="w-full text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
+                @error('metodo_pago_id')<p class="w-full text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
+            </form>
+        @endcan
     @endif
 
     <a href="{{ route('cotizaciones.index') }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al listado</a>

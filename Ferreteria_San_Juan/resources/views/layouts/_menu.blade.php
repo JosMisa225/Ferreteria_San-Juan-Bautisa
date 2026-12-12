@@ -20,10 +20,15 @@
             ['rutas', 'Rutas', 'mapa'],
             ['vehiculos', 'Vehículos', 'camion'],
         ],
+        'Administración' => [
+            ['empleados', 'Empleados', 'usuario'],
+        ],
     ];
-    if (auth()->user()->can('administrar-empleados')) {
-        $grupos['Administración'] = [['empleados', 'Empleados', 'usuario']];
-    }
+    // Solo los módulos que su rol puede ver; un grupo sin módulos no aparece.
+    $grupos = array_filter(array_map(
+        fn ($enlaces) => array_filter($enlaces, fn ($enlace) => auth()->user()->can('usar', $enlace[0].'.index')),
+        $grupos,
+    ));
 @endphp
 
 <nav aria-label="Principal" class="space-y-4">

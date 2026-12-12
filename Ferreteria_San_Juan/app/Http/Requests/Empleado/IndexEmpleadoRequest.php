@@ -6,7 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Parámetros del listado de empleados (web y API). El permiso de
- * administrador lo exige la ruta (can:administrar-empleados).
+ * administrador lo exige la ruta (ver config/permisos.php).
  */
 class IndexEmpleadoRequest extends FormRequest
 {

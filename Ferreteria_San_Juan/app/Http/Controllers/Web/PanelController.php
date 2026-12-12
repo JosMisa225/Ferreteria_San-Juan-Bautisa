@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Queries\PanelQuery;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -11,8 +12,8 @@ use Illuminate\View\View;
  */
 class PanelController extends Controller
 {
-    public function __invoke(PanelQuery $consulta): View
+    public function __invoke(Request $request, PanelQuery $consulta): View
     {
-        return view('dashboard', $consulta->resumen());
+        return view('dashboard', $consulta->resumen($request->user()));
     }
 }

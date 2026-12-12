@@ -13,22 +13,30 @@
         </div>
         <div class="flex flex-wrap gap-2">
             @if ($porEntregar)
-                <a href="{{ route('pedidos.create', ['venta' => $venta->id]) }}" class="btn btn-primario">Programar entrega</a>
+                @can('usar', 'pedidos.create')
+                    <a href="{{ route('pedidos.create', ['venta' => $venta->id]) }}" class="btn btn-primario">Programar entrega</a>
+                @endcan
             @endif
             @if ($venta->estaPagada())
-                <a href="{{ route('ventas.edit', $venta->id) }}" class="btn btn-secundario">Editar pago</a>
-                <form method="POST" action="{{ route('ventas.anular', $venta->id) }}"
-                      onsubmit="return confirm('¿Anular la venta #{{ $venta->id }}? Los productos regresarán al inventario.')">
-                    @csrf
-                    <button type="submit" class="btn btn-peligro">Anular</button>
-                </form>
+                @can('usar', 'ventas.edit')
+                    <a href="{{ route('ventas.edit', $venta->id) }}" class="btn btn-secundario">Editar pago</a>
+                @endcan
+                @can('usar', 'ventas.anular')
+                    <form method="POST" action="{{ route('ventas.anular', $venta->id) }}"
+                          onsubmit="return confirm('¿Anular la venta #{{ $venta->id }}? Los productos regresarán al inventario.')">
+                        @csrf
+                        <button type="submit" class="btn btn-peligro">Anular</button>
+                    </form>
+                @endcan
             @else
-                <form method="POST" action="{{ route('ventas.destroy', $venta->id) }}"
-                      onsubmit="return confirm('¿Enviar esta venta anulada a la papelera?')">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-peligro">Eliminar</button>
-                </form>
+                @can('usar', 'ventas.destroy')
+                    <form method="POST" action="{{ route('ventas.destroy', $venta->id) }}"
+                          onsubmit="return confirm('¿Enviar esta venta anulada a la papelera?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-peligro">Eliminar</button>
+                    </form>
+                @endcan
             @endif
         </div>
     </div>

@@ -43,19 +43,25 @@
                         <td>
                             <div class="flex justify-end gap-1">
                                 @if ($papelera)
-                                    <form method="POST" action="{{ route('productos.restore', $producto->id) }}">
-                                        @csrf
-                                        <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
-                                    </form>
+                                    @can('usar', 'productos.restore')
+                                        <form method="POST" action="{{ route('productos.restore', $producto->id) }}">
+                                            @csrf
+                                            <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
+                                        </form>
+                                    @endcan
                                 @else
                                     <a href="{{ route('productos.show', $producto->id) }}" class="tabla-accion text-marca">Ver</a>
-                                    <a href="{{ route('productos.edit', $producto->id) }}" class="tabla-accion text-marca">Editar</a>
-                                    <form method="POST" action="{{ route('productos.destroy', $producto->id) }}"
-                                          onsubmit="return confirm('¿Enviar «{{ addslashes($producto->nombre) }}» a la papelera?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
-                                    </form>
+                                    @can('usar', 'productos.edit')
+                                        <a href="{{ route('productos.edit', $producto->id) }}" class="tabla-accion text-marca">Editar</a>
+                                    @endcan
+                                    @can('usar', 'productos.destroy')
+                                        <form method="POST" action="{{ route('productos.destroy', $producto->id) }}"
+                                              onsubmit="return confirm('¿Enviar «{{ addslashes($producto->nombre) }}» a la papelera?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
+                                        </form>
+                                    @endcan
                                 @endif
                             </div>
                         </td>

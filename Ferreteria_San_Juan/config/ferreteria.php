@@ -22,4 +22,7 @@ return [
         'apellido' => env('ADMIN_APELLIDO', 'del Sistema'),
         'dni' => env('ADMIN_DNI'),
     ],
+
+    // Contraseña de las cuentas de prueba (solo local). Vacía: no se crean.
+    'cuentas_prueba_password' => env('CUENTAS_PRUEBA_PASSWORD'),
 ];

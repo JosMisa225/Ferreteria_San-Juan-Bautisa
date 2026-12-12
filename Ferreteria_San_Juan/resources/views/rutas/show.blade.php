@@ -10,31 +10,41 @@
         </div>
         <div class="flex flex-wrap gap-2">
             @if ($ruta->tieneEstado('Programada'))
-                <form method="POST" action="{{ route('rutas.iniciar', $ruta->id) }}"
-                      onsubmit="return confirm('¿Iniciar la ruta? Se registrará la hora de salida y ya no se podrá editar.')">
-                    @csrf
-                    <button type="submit" class="btn btn-primario">Iniciar ruta</button>
-                </form>
-                <a href="{{ route('rutas.edit', $ruta->id) }}" class="btn btn-secundario">Editar</a>
-                <form method="POST" action="{{ route('rutas.cancelar', $ruta->id) }}"
-                      onsubmit="return confirm('¿Cancelar esta ruta? No se podrá reactivar.')">
-                    @csrf
-                    <button type="submit" class="btn btn-peligro">Cancelar ruta</button>
-                </form>
+                @can('usar', 'rutas.iniciar')
+                    <form method="POST" action="{{ route('rutas.iniciar', $ruta->id) }}"
+                          onsubmit="return confirm('¿Iniciar la ruta? Se registrará la hora de salida y ya no se podrá editar.')">
+                        @csrf
+                        <button type="submit" class="btn btn-primario">Iniciar ruta</button>
+                    </form>
+                @endcan
+                @can('usar', 'rutas.edit')
+                    <a href="{{ route('rutas.edit', $ruta->id) }}" class="btn btn-secundario">Editar</a>
+                @endcan
+                @can('usar', 'rutas.cancelar')
+                    <form method="POST" action="{{ route('rutas.cancelar', $ruta->id) }}"
+                          onsubmit="return confirm('¿Cancelar esta ruta? No se podrá reactivar.')">
+                        @csrf
+                        <button type="submit" class="btn btn-peligro">Cancelar ruta</button>
+                    </form>
+                @endcan
             @elseif ($ruta->tieneEstado('En curso'))
-                <form method="POST" action="{{ route('rutas.finalizar', $ruta->id) }}"
-                      onsubmit="return confirm('¿Finalizar la ruta? Se registrará la hora de regreso.')">
-                    @csrf
-                    <button type="submit" class="btn btn-primario">Finalizar ruta</button>
-                </form>
+                @can('usar', 'rutas.finalizar')
+                    <form method="POST" action="{{ route('rutas.finalizar', $ruta->id) }}"
+                          onsubmit="return confirm('¿Finalizar la ruta? Se registrará la hora de regreso.')">
+                        @csrf
+                        <button type="submit" class="btn btn-primario">Finalizar ruta</button>
+                    </form>
+                @endcan
             @endif
             @if ($ruta->tieneEstado('Programada', 'Cancelada'))
-                <form method="POST" action="{{ route('rutas.destroy', $ruta->id) }}"
-                      onsubmit="return confirm('¿Enviar esta ruta a la papelera?')">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-peligro">Eliminar</button>
-                </form>
+                @can('usar', 'rutas.destroy')
+                    <form method="POST" action="{{ route('rutas.destroy', $ruta->id) }}"
+                          onsubmit="return confirm('¿Enviar esta ruta a la papelera?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-peligro">Eliminar</button>
+                    </form>
+                @endcan
             @endif
         </div>
     </div>

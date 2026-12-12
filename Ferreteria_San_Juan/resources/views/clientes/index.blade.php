@@ -5,7 +5,9 @@
 @section('content')
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 class="titulo">Clientes</h1>
-        <a href="{{ route('clientes.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nuevo cliente</a>
+        @can('usar', 'clientes.create')
+            <a href="{{ route('clientes.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nuevo cliente</a>
+        @endcan
     </div>
 
     @error('cliente')

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password', 'empleado_id', 'rol_id'])]
@@ -50,6 +51,13 @@ class User extends Authenticatable
     public function esAdministrador(): bool
     {
         return $this->rol?->nombre === Rol::ADMINISTRADOR;
+    }
+
+    /** ¿Su rol puede usar esta ruta? Ejemplo: "ventas.anular" (ver config/permisos.php). */
+    public function puedeUsar(string $ruta): bool
+    {
+        return $this->esAdministrador()
+            || Str::is([...config('permisos.todos'), ...config('permisos.roles')[$this->rol?->nombre] ?? []], $ruta);
     }
 
     /**

@@ -9,24 +9,31 @@
             <p class="mt-1 text-tinta-suave">Resumen del {{ now()->translatedFormat('l j \d\e F \d\e Y') }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('ventas.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nueva venta</a>
-            <a href="{{ route('pedidos.create') }}" class="btn btn-secundario"><x-icono nombre="mas" /> Nuevo pedido</a>
+            @can('usar', 'ventas.create')
+                <a href="{{ route('ventas.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nueva venta</a>
+            @endcan
+            @can('usar', 'pedidos.create')
+                <a href="{{ route('pedidos.create') }}" class="btn btn-secundario"><x-icono nombre="mas" /> Nuevo pedido</a>
+            @endcan
         </div>
     </div>
 
     @if ($aviso_cai)
-        <p class="aviso-atencion mb-6" role="status">{{ $aviso_cai }} <a href="{{ route('cai.index') }}" class="enlace font-medium">Revisar CAI</a></p>
+        <p class="aviso-atencion mb-6" role="status">{{ $aviso_cai }}
+            @can('usar', 'cai.index') <a href="{{ route('cai.index') }}" class="enlace font-medium">Revisar CAI</a> @endcan
+        </p>
     @endif
 
-    <ul class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        @foreach ([
-            ['Ventas de hoy', 'L '.number_format($ventas_hoy['total'], 2),
+    {{-- Las ventas solo llegan si el rol puede verlas. --}}
+    <ul class="grid grid-cols-2 gap-3 sm:gap-4 {{ $ventas_hoy ? 'xl:grid-cols-4' : 'sm:grid-cols-3' }}">
+        @foreach (array_filter([
+            $ventas_hoy ? ['Ventas de hoy', 'L '.number_format($ventas_hoy['total'], 2),
                 $ventas_hoy['cantidad'].($ventas_hoy['cantidad'] === 1 ? ' venta' : ' ventas').' · L '.number_format($ventas_mes['total'], 2).' este mes',
-                route('ventas.index', ['fecha_desde' => today()->toDateString(), 'fecha_hasta' => today()->toDateString()])],
+                route('ventas.index', ['fecha_desde' => today()->toDateString(), 'fecha_hasta' => today()->toDateString()])] : null,
             ['Pedidos pendientes', $total_pedidos, 'Por entregar o retirar', route('pedidos.index')],
             ['Rutas en curso', $total_rutas_en_curso, 'Vehículos repartiendo', route('rutas.index')],
             ['Poca existencia', $total_productos, 'Productos en o bajo el mínimo', route('productos.index', ['stock' => 'bajo'])],
-        ] as [$nombre, $valor, $detalle, $enlace])
+        ]) as [$nombre, $valor, $detalle, $enlace])
             <li class="min-w-0">
                 <a href="{{ $enlace }}" class="tarjeta block h-full transition-colors duration-200 hover:border-marca motion-reduce:transition-none">
                     <span class="block text-sm text-tinta-suave">{{ $nombre }}</span>

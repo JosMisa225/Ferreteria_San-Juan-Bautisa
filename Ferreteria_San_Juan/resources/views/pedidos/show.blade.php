@@ -29,41 +29,53 @@
         </div>
         <div class="flex flex-wrap gap-2">
             @if ($pedido->tieneEstado('Recibido'))
-                <form method="POST" action="{{ route('pedidos.preparar', $pedido->id) }}"
-                      onsubmit="return confirm('¿Preparar el pedido? {{ $mostrador ? 'Ya' : 'Los productos saldrán del inventario y ya' }} no se podrá editar.')">
-                    @csrf
-                    <button type="submit" class="btn btn-primario">Preparar</button>
-                </form>
-                <a href="{{ route('pedidos.edit', $pedido->id) }}" class="btn btn-secundario">Editar</a>
+                @can('usar', 'pedidos.preparar')
+                    <form method="POST" action="{{ route('pedidos.preparar', $pedido->id) }}"
+                          onsubmit="return confirm('¿Preparar el pedido? {{ $mostrador ? 'Ya' : 'Los productos saldrán del inventario y ya' }} no se podrá editar.')">
+                        @csrf
+                        <button type="submit" class="btn btn-primario">Preparar</button>
+                    </form>
+                @endcan
+                @can('usar', 'pedidos.edit')
+                    <a href="{{ route('pedidos.edit', $pedido->id) }}" class="btn btn-secundario">Editar</a>
+                @endcan
             @endif
             @if ($pedido->tieneEstado($domicilio ? 'En ruta' : 'Preparando'))
-                <form method="POST" action="{{ route('pedidos.entregar', $pedido->id) }}"
-                      onsubmit="return confirm('{{ $mostrador ? '¿Marcar como entregado?' : '¿Se entregó y se cobró? Se registrará la venta.' }}')">
-                    @csrf
-                    <button type="submit" class="btn btn-primario">Marcar entregado</button>
-                </form>
+                @can('usar', 'pedidos.entregar')
+                    <form method="POST" action="{{ route('pedidos.entregar', $pedido->id) }}"
+                          onsubmit="return confirm('{{ $mostrador ? '¿Marcar como entregado?' : '¿Se entregó y se cobró? Se registrará la venta.' }}')">
+                        @csrf
+                        <button type="submit" class="btn btn-primario">Marcar entregado</button>
+                    </form>
+                @endcan
             @endif
             @if ($pedido->tieneEstado('En ruta'))
-                <form method="POST" action="{{ route('pedidos.devolver', $pedido->id) }}"
-                      onsubmit="return confirm('¿El pedido no se entregó y regresó a la tienda?')">
-                    @csrf
-                    <button type="submit" class="btn btn-secundario">No se entregó</button>
-                </form>
+                @can('usar', 'pedidos.devolver')
+                    <form method="POST" action="{{ route('pedidos.devolver', $pedido->id) }}"
+                          onsubmit="return confirm('¿El pedido no se entregó y regresó a la tienda?')">
+                        @csrf
+                        <button type="submit" class="btn btn-secundario">No se entregó</button>
+                    </form>
+                @endcan
             @endif
             @if ($pedido->tieneEstado('Recibido', 'Preparando'))
-                <form method="POST" action="{{ route('pedidos.cancelar', $pedido->id) }}"
-                      onsubmit="return confirm('¿Cancelar este pedido? No se podrá reactivar.')">
-                    @csrf
-                    <button type="submit" class="btn btn-peligro">Cancelar pedido</button>
-                </form>
+                @can('usar', 'pedidos.cancelar')
+                    <form method="POST" action="{{ route('pedidos.cancelar', $pedido->id) }}"
+                          onsubmit="return confirm('¿Cancelar este pedido? No se podrá reactivar.')">
+                        @csrf
+                        <button type="submit" class="btn btn-peligro">Cancelar pedido</button>
+                    </form>
+                @endcan
             @endif
             @if ($pedido->tieneEstado('Recibido', 'Cancelado'))
-                <form method="POST" action="{{ route('pedidos.destroy', $pedido->id) }}"
-                      onsubmit="return confirm('¿Enviar este pedido a la papelera?')">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-peligro">Eliminar</button>
-                </form>
+                @can('usar', 'pedidos.destroy')
+                    <form method="POST" action="{{ route('pedidos.destroy', $pedido->id) }}"
+                          onsubmit="return confirm('¿Enviar este pedido a la papelera?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-peligro">Eliminar</button>
+                    </form>
+                @endcan
             @endif
         </div>
     </div>
@@ -106,7 +118,7 @@
         <div>
             <dt class="text-sm text-tinta-suave">Venta</dt>
             <dd class="font-medium">
-                @if ($pedido->venta && ! $pedido->venta->trashed())
+                @if ($pedido->venta && ! $pedido->venta->trashed() && auth()->user()->can('usar', 'ventas.show'))
                     <a href="{{ route('ventas.show', $pedido->venta_id) }}" class="enlace font-mono">#{{ $pedido->venta_id }}</a>
                 @elseif ($pedido->venta_id)
                     <span class="font-mono">#{{ $pedido->venta_id }}</span>
@@ -133,25 +145,27 @@
     </dl>
 
     @if ($domicilio && $pedido->tieneEstado('Recibido', 'Preparando'))
-        <form method="POST" action="{{ route('pedidos.ruta', $pedido->id) }}" class="tarjeta mt-6">
-            @csrf
-            @method('PUT')
-            <label for="ruta_id" class="etiqueta">Ruta de reparto</label>
-            <div class="flex flex-wrap gap-3">
-                <select id="ruta_id" name="ruta_id" class="campo min-w-0 flex-1 basis-60"
-                        @error('ruta_id') aria-invalid="true" aria-describedby="ruta_id-error" @enderror>
-                    <option value="">Sin ruta</option>
-                    @foreach ($rutas as $ruta)
-                        <option value="{{ $ruta->id }}" @selected($pedido->ruta_id == $ruta->id)>{{ $ruta->codigo }} · {{ $ruta->fecha->format('d/m/Y') }} · {{ $ruta->vehiculo?->descripcion() }}</option>
-                    @endforeach
-                </select>
-                <button type="submit" class="btn btn-secundario">Guardar ruta</button>
-            </div>
-            @error('ruta_id')<p id="ruta_id-error" class="campo-error">{{ $message }}</p>@enderror
-            @if ($rutas->isEmpty())
-                <p class="mt-1 text-sm text-tinta-suave">No hay rutas programadas. <a href="{{ route('rutas.create') }}" class="enlace">Programar una</a></p>
-            @endif
-        </form>
+        @can('usar', 'pedidos.ruta')
+            <form method="POST" action="{{ route('pedidos.ruta', $pedido->id) }}" class="tarjeta mt-6">
+                @csrf
+                @method('PUT')
+                <label for="ruta_id" class="etiqueta">Ruta de reparto</label>
+                <div class="flex flex-wrap gap-3">
+                    <select id="ruta_id" name="ruta_id" class="campo min-w-0 flex-1 basis-60"
+                            @error('ruta_id') aria-invalid="true" aria-describedby="ruta_id-error" @enderror>
+                        <option value="">Sin ruta</option>
+                        @foreach ($rutas as $ruta)
+                            <option value="{{ $ruta->id }}" @selected($pedido->ruta_id == $ruta->id)>{{ $ruta->codigo }} · {{ $ruta->fecha->format('d/m/Y') }} · {{ $ruta->vehiculo?->descripcion() }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="btn btn-secundario">Guardar ruta</button>
+                </div>
+                @error('ruta_id')<p id="ruta_id-error" class="campo-error">{{ $message }}</p>@enderror
+                @if ($rutas->isEmpty())
+                    <p class="mt-1 text-sm text-tinta-suave">No hay rutas programadas. @can('usar', 'rutas.create') <a href="{{ route('rutas.create') }}" class="enlace">Programar una</a> @endcan</p>
+                @endif
+            </form>
+        @endcan
     @endif
 
     <section class="mt-6 overflow-x-auto tarjeta">

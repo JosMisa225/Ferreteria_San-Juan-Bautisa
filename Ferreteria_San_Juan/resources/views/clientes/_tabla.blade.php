@@ -39,19 +39,25 @@
                         <td>
                             <div class="flex justify-end gap-1">
                                 @if ($papelera)
-                                    <form method="POST" action="{{ route('clientes.restore', $cliente->id) }}">
-                                        @csrf
-                                        <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
-                                    </form>
+                                    @can('usar', 'clientes.restore')
+                                        <form method="POST" action="{{ route('clientes.restore', $cliente->id) }}">
+                                            @csrf
+                                            <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
+                                        </form>
+                                    @endcan
                                 @else
                                     <a href="{{ route('clientes.show', $cliente->id) }}" class="tabla-accion text-marca">Ver</a>
-                                    <a href="{{ route('clientes.edit', $cliente->id) }}" class="tabla-accion text-marca">Editar</a>
-                                    <form method="POST" action="{{ route('clientes.destroy', $cliente->id) }}"
-                                          onsubmit="return confirm('¿Enviar a «{{ addslashes($cliente->nombreMostrar()) }}» a la papelera?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
-                                    </form>
+                                    @can('usar', 'clientes.edit')
+                                        <a href="{{ route('clientes.edit', $cliente->id) }}" class="tabla-accion text-marca">Editar</a>
+                                    @endcan
+                                    @can('usar', 'clientes.destroy')
+                                        <form method="POST" action="{{ route('clientes.destroy', $cliente->id) }}"
+                                              onsubmit="return confirm('¿Enviar a «{{ addslashes($cliente->nombreMostrar()) }}» a la papelera?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
+                                        </form>
+                                    @endcan
                                 @endif
                             </div>
                         </td>

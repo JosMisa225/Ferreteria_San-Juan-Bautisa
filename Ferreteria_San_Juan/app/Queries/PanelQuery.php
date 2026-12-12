@@ -6,6 +6,7 @@ use App\Models\Cai;
 use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\Ruta;
+use App\Models\User;
 use App\Models\Venta;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -17,16 +18,21 @@ class PanelQuery
 {
     public const POR_LISTA = 5;
 
-    /** @return array<string, mixed> */
-    public function resumen(): array
+    /**
+     * Las ventas y el aviso del CAI son null si el rol del usuario no puede ver ventas.
+     *
+     * @return array<string, mixed>
+     */
+    public function resumen(User $usuario): array
     {
+        $veVentas = $usuario->puedeUsar('ventas.index');
         $pedidos = Pedido::query()->abiertos();
         $rutas = $this->rutasDelDia();
         $productos = Producto::query()->whereColumn('existencia', '<=', 'existencia_minima');
 
         return [
-            'ventas_hoy' => $this->ventas(fn ($v) => $v->whereDate('fecha', today())),
-            'ventas_mes' => $this->ventas(fn ($v) => $v->where('fecha', '>=', today()->startOfMonth())
+            'ventas_hoy' => ! $veVentas ? null : $this->ventas(fn ($v) => $v->whereDate('fecha', today())),
+            'ventas_mes' => ! $veVentas ? null : $this->ventas(fn ($v) => $v->where('fecha', '>=', today()->startOfMonth())
                 ->where('fecha', '<', today()->addDay())),
 
             'total_pedidos' => (clone $pedidos)->count(),
@@ -49,7 +55,7 @@ class PanelQuery
                 ->orderByRaw('existencia - existencia_minima')->orderBy('nombre')
                 ->limit(self::POR_LISTA)->get(),
 
-            'aviso_cai' => $this->avisoCai(),
+            'aviso_cai' => ! $veVentas ? null : $this->avisoCai(),
         ];
     }
 

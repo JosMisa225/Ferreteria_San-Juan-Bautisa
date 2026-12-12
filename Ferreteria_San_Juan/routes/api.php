@@ -24,8 +24,8 @@ Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:6,1')
     ->name('api.login');
 
-// Rutas protegidas: requieren token Bearer de Sanctum.
-Route::middleware(['auth:sanctum', 'acceso', 'throttle:60,1'])->group(function () {
+// Rutas protegidas: requieren token Bearer de Sanctum y un rol con permiso (config/permisos.php).
+Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group(function () {
     // Resumen del día para el panel de inicio.
     Route::get('/panel', PanelController::class)->name('api.panel');
 
@@ -143,13 +143,10 @@ Route::middleware(['auth:sanctum', 'acceso', 'throttle:60,1'])->group(function (
     }
 
     // Empleados y cuentas de acceso: solo el rol Administrador (403 para los demás).
-    Route::middleware('can:administrar-empleados')->group(function () {
-        Route::get('/empleados', [EmpleadoController::class, 'index'])->name('api.empleados.index');
-        Route::post('/empleados', [EmpleadoController::class, 'store'])->name('api.empleados.store');
-        Route::get('/empleados/{empleado}', [EmpleadoController::class, 'show'])->whereNumber('empleado')->name('api.empleados.show');
-        Route::put('/empleados/{empleado}', [EmpleadoController::class, 'update'])->whereNumber('empleado')->name('api.empleados.update');
-        Route::delete('/empleados/{empleado}', [EmpleadoController::class, 'destroy'])->whereNumber('empleado')->name('api.empleados.destroy');
-        Route::post('/empleados/{empleado}/restaurar', [EmpleadoController::class, 'restore'])->whereNumber('empleado')->name('api.empleados.restore');
-    });
-
+    Route::get('/empleados', [EmpleadoController::class, 'index'])->name('api.empleados.index');
+    Route::post('/empleados', [EmpleadoController::class, 'store'])->name('api.empleados.store');
+    Route::get('/empleados/{empleado}', [EmpleadoController::class, 'show'])->whereNumber('empleado')->name('api.empleados.show');
+    Route::put('/empleados/{empleado}', [EmpleadoController::class, 'update'])->whereNumber('empleado')->name('api.empleados.update');
+    Route::delete('/empleados/{empleado}', [EmpleadoController::class, 'destroy'])->whereNumber('empleado')->name('api.empleados.destroy');
+    Route::post('/empleados/{empleado}/restaurar', [EmpleadoController::class, 'restore'])->whereNumber('empleado')->name('api.empleados.restore');
 });

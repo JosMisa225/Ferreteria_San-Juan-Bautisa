@@ -6,14 +6,20 @@
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 class="titulo">{{ $producto->nombre }}</h1>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('inventario.index', ['producto_id' => $producto->id]) }}" class="btn btn-secundario">Ver kardex</a>
-            <a href="{{ route('productos.edit', $producto->id) }}" class="btn btn-primario">Editar</a>
-            <form method="POST" action="{{ route('productos.destroy', $producto->id) }}"
-                  onsubmit="return confirm('¿Enviar este producto a la papelera?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-peligro">Eliminar</button>
-            </form>
+            @can('usar', 'inventario.index')
+                <a href="{{ route('inventario.index', ['producto_id' => $producto->id]) }}" class="btn btn-secundario">Ver kardex</a>
+            @endcan
+            @can('usar', 'productos.edit')
+                <a href="{{ route('productos.edit', $producto->id) }}" class="btn btn-primario">Editar</a>
+            @endcan
+            @can('usar', 'productos.destroy')
+                <form method="POST" action="{{ route('productos.destroy', $producto->id) }}"
+                      onsubmit="return confirm('¿Enviar este producto a la papelera?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-peligro">Eliminar</button>
+                </form>
+            @endcan
         </div>
     </div>
 

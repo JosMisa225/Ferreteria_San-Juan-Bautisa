@@ -32,9 +32,10 @@ abstract class TestCase extends BaseTestCase
 
     /**
      * Crea un usuario real con su Persona y Empleado, registrados por el administrador.
+     * Es Administrador, salvo que se indique otro rol.
      * Al terminar no deja ningún usuario autenticado.
      */
-    protected function crearUsuario(array $atributos = []): User
+    protected function crearUsuario(array $atributos = [], string $rol = Rol::ADMINISTRADOR): User
     {
         $admin = $this->administrador();
 
@@ -57,7 +58,7 @@ abstract class TestCase extends BaseTestCase
                 'email' => fake()->unique()->safeEmail(),
                 'password' => 'password',
                 'empleado_id' => $empleado->id,
-                'rol_id' => Rol::firstOrCreate(['nombre' => 'Cajero/Vendedor'])->id,
+                'rol_id' => Rol::firstOrCreate(['nombre' => $rol])->id,
             ], $atributos));
         } finally {
             Auth::forgetGuards();

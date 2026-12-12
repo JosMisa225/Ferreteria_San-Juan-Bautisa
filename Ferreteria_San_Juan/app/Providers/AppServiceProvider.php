@@ -21,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Solo el rol Administrador gestiona empleados y cuentas de acceso.
-        Gate::define('administrar-empleados', fn (User $usuario) => $usuario->esAdministrador());
+        // En las vistas: @can('usar', 'ventas.anular'). Las rutas las protege PermisoPorRol.
+        Gate::define('usar', fn (User $usuario, string $ruta) => $usuario->puedeUsar($ruta));
     }
 }

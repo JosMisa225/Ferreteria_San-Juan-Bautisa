@@ -10,8 +10,10 @@
                 <p class="mt-1 text-sm text-tinta-suave">De <a href="{{ route('clientes.show', $cliente->id) }}" class="enlace">{{ $cliente->nombreMostrar() }}</a></p>
             @endif
         </div>
-        <a href="{{ route('direcciones.create', array_filter(['cliente_id' => $filtros['cliente_id'] ?? null])) }}"
-           class="btn btn-primario"><x-icono nombre="mas" /> Nueva dirección</a>
+        @can('usar', 'direcciones.create')
+            <a href="{{ route('direcciones.create', array_filter(['cliente_id' => $filtros['cliente_id'] ?? null])) }}"
+               class="btn btn-primario"><x-icono nombre="mas" /> Nueva dirección</a>
+        @endcan
     </div>
 
     @error('direccion')

@@ -6,13 +6,17 @@
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 class="titulo">Vehículo <span class="placa ml-1 text-xl">{{ $vehiculo->placa }}</span></h1>
         <div class="flex gap-2">
-            <a href="{{ route('vehiculos.edit', $vehiculo->id) }}" class="btn btn-primario">Editar</a>
-            <form method="POST" action="{{ route('vehiculos.destroy', $vehiculo->id) }}"
-                  onsubmit="return confirm('¿Enviar este vehículo a la papelera?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-peligro">Eliminar</button>
-            </form>
+            @can('usar', 'vehiculos.edit')
+                <a href="{{ route('vehiculos.edit', $vehiculo->id) }}" class="btn btn-primario">Editar</a>
+            @endcan
+            @can('usar', 'vehiculos.destroy')
+                <form method="POST" action="{{ route('vehiculos.destroy', $vehiculo->id) }}"
+                      onsubmit="return confirm('¿Enviar este vehículo a la papelera?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-peligro">Eliminar</button>
+                </form>
+            @endcan
         </div>
     </div>
 

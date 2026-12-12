@@ -25,8 +25,8 @@ Route::middleware('guest')->group(function () {
         ->name('login.attempt');
 });
 
-// Área privada: requiere sesión iniciada.
-Route::middleware(['auth', 'acceso'])->group(function () {
+// Área privada: requiere sesión iniciada. Cada rol usa solo lo que permite config/permisos.php.
+Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     Route::get('/', PanelController::class)->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -122,12 +122,8 @@ Route::middleware(['auth', 'acceso'])->group(function () {
         ->where(['ruta' => '[0-9]+']);
 
     // Empleados y cuentas de acceso (SSR): solo el rol Administrador.
-    Route::middleware('can:administrar-empleados')->group(function () {
-        Route::post('/empleados/{empleado}/restaurar', [EmpleadoController::class, 'restore'])
-            ->whereNumber('empleado')->name('empleados.restore');
-        Route::resource('empleados', EmpleadoController::class)
-            ->where(['empleado' => '[0-9]+']);
-    });
-
-    // Aquí se registrarán las rutas web de cada entidad de negocio.
+    Route::post('/empleados/{empleado}/restaurar', [EmpleadoController::class, 'restore'])
+        ->whereNumber('empleado')->name('empleados.restore');
+    Route::resource('empleados', EmpleadoController::class)
+        ->where(['empleado' => '[0-9]+']);
 });

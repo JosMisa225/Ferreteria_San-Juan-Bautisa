@@ -39,22 +39,28 @@
                         <td>
                             <div class="flex justify-end gap-1">
                                 @if ($papelera)
-                                    <form method="POST" action="{{ route('pedidos.restore', $pedido->id) }}">
-                                        @csrf
-                                        <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
-                                    </form>
+                                    @can('usar', 'pedidos.restore')
+                                        <form method="POST" action="{{ route('pedidos.restore', $pedido->id) }}">
+                                            @csrf
+                                            <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
+                                        </form>
+                                    @endcan
                                 @else
                                     <a href="{{ route('pedidos.show', $pedido->id) }}" class="tabla-accion text-marca">Ver</a>
                                     @if ($pedido->tieneEstado('Recibido'))
-                                        <a href="{{ route('pedidos.edit', $pedido->id) }}" class="tabla-accion text-marca">Editar</a>
+                                        @can('usar', 'pedidos.edit')
+                                            <a href="{{ route('pedidos.edit', $pedido->id) }}" class="tabla-accion text-marca">Editar</a>
+                                        @endcan
                                     @endif
                                     @if ($pedido->tieneEstado('Recibido', 'Cancelado'))
-                                        <form method="POST" action="{{ route('pedidos.destroy', $pedido->id) }}"
-                                              onsubmit="return confirm('¿Enviar este pedido a la papelera?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
-                                        </form>
+                                        @can('usar', 'pedidos.destroy')
+                                            <form method="POST" action="{{ route('pedidos.destroy', $pedido->id) }}"
+                                                  onsubmit="return confirm('¿Enviar este pedido a la papelera?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
+                                            </form>
+                                        @endcan
                                     @endif
                                 @endif
                             </div>

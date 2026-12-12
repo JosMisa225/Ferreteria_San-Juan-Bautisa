@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Ferretería San Juan Bautista - API",
-    "description": "API protegida con Laravel Sanctum.\n\n1. Ajuste la variable base_url (por defecto http://localhost:8000/api).\n2. Ejecute Autenticación > Login con un usuario existente. El script de prueba guarda el token en la variable token.\n3. Las demás peticiones envían Authorization: Bearer {{token}}.\n\nEl token dura 2 horas. No guarde tokens reales ni contraseñas en esta colección.",
+    "description": "API protegida con Laravel Sanctum.\n\n1. Ajuste la variable base_url (por defecto http://localhost:8000/api).\n2. Ejecute Autenticación > Login con un usuario existente. El script de prueba guarda el token en la variable token.\n3. Las demás peticiones envían Authorization: Bearer {{token}}.\n\nEl token dura 2 horas. No guarde tokens reales ni contraseñas en esta colección.\n\nCada rol usa solo sus módulos: si no tiene permiso, la API responde 403 «Su rol no tiene permiso para esta acción.» El Administrador puede todo; la lista está en config/permisos.php.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -213,7 +213,8 @@
             }
           ]
         }
-      ]
+      ],
+      "description": "Resumen del día. Las ventas y el aviso del CAI llegan en null si el rol no puede ver ventas."
     },
     {
       "name": "Productos",
@@ -3845,7 +3846,7 @@
     },
     {
       "name": "Empleados y cuentas",
-      "description": "Solo rol Administrador (auth:sanctum + can:administrar-empleados; 403 para los demás). Un empleado es una persona (DNI obligatorio; si ya existe, se reutiliza) con cargo y, opcionalmente, una cuenta de acceso (users). La contraseña nunca se devuelve. Dar de baja (DELETE) corta el acceso: revoca tokens, cierra sesiones y bloquea el login; restaurar lo devuelve. Nadie puede darse de baja ni quitarse el rol de administrador. Reemplace las contraseñas de ejemplo; no guarde contraseñas reales en la colección.",
+      "description": "Solo rol Administrador (auth:sanctum + permiso; 403 para los demás). Un empleado es una persona (DNI obligatorio; si ya existe, se reutiliza) con cargo y, opcionalmente, una cuenta de acceso (users). La contraseña nunca se devuelve. Dar de baja (DELETE) corta el acceso: revoca tokens, cierra sesiones y bloquea el login; restaurar lo devuelve. Nadie puede darse de baja ni quitarse el rol de administrador. Reemplace las contraseñas de ejemplo; no guarde contraseñas reales en la colección.",
       "item": [
         {
           "name": "Listar empleados",
@@ -3909,7 +3910,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n    \"message\": \"This action is unauthorized.\"\n}"
+              "body": "{\n    \"message\": \"Su rol no tiene permiso para esta acción.\"\n}"
             }
           ]
         },

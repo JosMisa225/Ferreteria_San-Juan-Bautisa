@@ -11,14 +11,18 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('direcciones.edit', $direccion->id) }}" class="btn btn-primario">Editar</a>
-            <form method="POST" action="{{ route('direcciones.destroy', $direccion->id) }}"
-                  onsubmit="return confirm('¿Enviar esta dirección a la papelera?')">
-                @csrf
-                @method('DELETE')
-                <input type="hidden" name="volver" value="cliente">
-                <button type="submit" class="btn btn-peligro">Eliminar</button>
-            </form>
+            @can('usar', 'direcciones.edit')
+                <a href="{{ route('direcciones.edit', $direccion->id) }}" class="btn btn-primario">Editar</a>
+            @endcan
+            @can('usar', 'direcciones.destroy')
+                <form method="POST" action="{{ route('direcciones.destroy', $direccion->id) }}"
+                      onsubmit="return confirm('¿Enviar esta dirección a la papelera?')">
+                    @csrf
+                    @method('DELETE')
+                    <input type="hidden" name="volver" value="cliente">
+                    <button type="submit" class="btn btn-peligro">Eliminar</button>
+                </form>
+            @endcan
         </div>
     </div>
 

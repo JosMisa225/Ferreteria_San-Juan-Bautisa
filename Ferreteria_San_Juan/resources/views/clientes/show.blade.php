@@ -9,13 +9,17 @@
             <p class="text-tinta-suave">Cliente {{ $cliente->tipo() === 'natural' ? 'natural' : 'jurídico' }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('clientes.edit', $cliente->id) }}" class="btn btn-primario">Editar</a>
-            <form method="POST" action="{{ route('clientes.destroy', $cliente->id) }}"
-                  onsubmit="return confirm('¿Enviar este cliente a la papelera?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-peligro">Eliminar</button>
-            </form>
+            @can('usar', 'clientes.edit')
+                <a href="{{ route('clientes.edit', $cliente->id) }}" class="btn btn-primario">Editar</a>
+            @endcan
+            @can('usar', 'clientes.destroy')
+                <form method="POST" action="{{ route('clientes.destroy', $cliente->id) }}"
+                      onsubmit="return confirm('¿Enviar este cliente a la papelera?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-peligro">Eliminar</button>
+                </form>
+            @endcan
         </div>
     </div>
 
@@ -61,21 +65,27 @@
     <section class="mt-6 tarjeta">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-lg font-medium">Direcciones de entrega</h2>
-            <a href="{{ route('direcciones.create', ['cliente_id' => $cliente->id]) }}" class="btn btn-secundario">+ Agregar dirección</a>
+            @can('usar', 'direcciones.create')
+                <a href="{{ route('direcciones.create', ['cliente_id' => $cliente->id]) }}" class="btn btn-secundario">+ Agregar dirección</a>
+            @endcan
         </div>
         @error('direccion')<p class="mb-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
         @forelse ($cliente->direcciones as $direccion)
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2">
                 <p>{{ $direccion->direccion }}, {{ $direccion->ciudad }}@if ($direccion->referencia) <span class="text-tinta-suave">({{ $direccion->referencia }})</span>@endif</p>
                 <div class="flex gap-3 text-sm">
-                    <a href="{{ route('direcciones.edit', $direccion->id) }}" class="tabla-accion text-marca">Editar</a>
-                    <form method="POST" action="{{ route('direcciones.destroy', $direccion->id) }}"
-                          onsubmit="return confirm('¿Enviar esta dirección a la papelera?')">
-                        @csrf
-                        @method('DELETE')
-                        <input type="hidden" name="volver" value="cliente">
-                        <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
-                    </form>
+                    @can('usar', 'direcciones.edit')
+                        <a href="{{ route('direcciones.edit', $direccion->id) }}" class="tabla-accion text-marca">Editar</a>
+                    @endcan
+                    @can('usar', 'direcciones.destroy')
+                        <form method="POST" action="{{ route('direcciones.destroy', $direccion->id) }}"
+                              onsubmit="return confirm('¿Enviar esta dirección a la papelera?')">
+                            @csrf
+                            @method('DELETE')
+                            <input type="hidden" name="volver" value="cliente">
+                            <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
+                        </form>
+                    @endcan
                 </div>
             </div>
         @empty

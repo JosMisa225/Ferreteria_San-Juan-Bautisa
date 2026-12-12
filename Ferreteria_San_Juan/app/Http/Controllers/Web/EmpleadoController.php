@@ -16,7 +16,7 @@ use Illuminate\View\View;
 
 /**
  * Pantallas Blade (SSR) de empleados. Solo para el rol Administrador
- * (la ruta usa can:administrar-empleados). Misma lógica que la API.
+ * (ver config/permisos.php). Misma lógica que la API.
  */
 class EmpleadoController extends Controller
 {

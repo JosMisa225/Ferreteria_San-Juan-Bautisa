@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             CatalogosAccesoSeeder::class,
             CatalogosSeeder::class,
             EmpleadosSeeder::class, // datos de prueba
+            CuentasPruebaSeeder::class, // datos de prueba
             ProductosSeeder::class, // datos de prueba
             ClientesSeeder::class, // datos de prueba
             DireccionesClientesSeeder::class, // datos de prueba

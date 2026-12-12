@@ -55,7 +55,7 @@ class EmpleadoApiTest extends TestCase
 
     public function test_solo_administradores(): void
     {
-        Sanctum::actingAs($this->crearUsuario()); // Cajero/Vendedor
+        Sanctum::actingAs($this->crearUsuario(rol: 'Cajero/Vendedor'));
         $this->getJson('/api/empleados')->assertForbidden();
         $this->postJson('/api/empleados', $this->datos())->assertForbidden();
 

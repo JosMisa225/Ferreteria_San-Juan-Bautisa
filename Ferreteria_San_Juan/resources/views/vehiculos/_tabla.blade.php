@@ -35,19 +35,25 @@
                         <td>
                             <div class="flex justify-end gap-1">
                                 @if ($papelera)
-                                    <form method="POST" action="{{ route('vehiculos.restore', $vehiculo->id) }}">
-                                        @csrf
-                                        <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
-                                    </form>
+                                    @can('usar', 'vehiculos.restore')
+                                        <form method="POST" action="{{ route('vehiculos.restore', $vehiculo->id) }}">
+                                            @csrf
+                                            <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
+                                        </form>
+                                    @endcan
                                 @else
                                     <a href="{{ route('vehiculos.show', $vehiculo->id) }}" class="tabla-accion text-marca">Ver</a>
-                                    <a href="{{ route('vehiculos.edit', $vehiculo->id) }}" class="tabla-accion text-marca">Editar</a>
-                                    <form method="POST" action="{{ route('vehiculos.destroy', $vehiculo->id) }}"
-                                          onsubmit="return confirm('¿Enviar este vehículo a la papelera?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
-                                    </form>
+                                    @can('usar', 'vehiculos.edit')
+                                        <a href="{{ route('vehiculos.edit', $vehiculo->id) }}" class="tabla-accion text-marca">Editar</a>
+                                    @endcan
+                                    @can('usar', 'vehiculos.destroy')
+                                        <form method="POST" action="{{ route('vehiculos.destroy', $vehiculo->id) }}"
+                                              onsubmit="return confirm('¿Enviar este vehículo a la papelera?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
+                                        </form>
+                                    @endcan
                                 @endif
                             </div>
                         </td>
