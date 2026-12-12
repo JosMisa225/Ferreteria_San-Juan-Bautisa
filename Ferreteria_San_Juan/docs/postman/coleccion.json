@@ -1,0 +1,107 @@
+{
+  "info": {
+    "name": "Ferretería San Juan Bautista - API",
+    "description": "API protegida con Laravel Sanctum.\n\n1. Ajuste la variable base_url (por defecto http://localhost:8000/api).\n2. Ejecute Autenticación > Login con un usuario existente. El script de prueba guarda el token en la variable token.\n3. Las demás peticiones envían Authorization: Bearer {{token}}.\n\nEl token dura 2 horas. No guarde tokens reales ni contraseñas en esta colección.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000/api" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Autenticación",
+      "description": "Login público (máx. 6 intentos por minuto). me y logout requieren token (máx. 60 peticiones por minuto).",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n    \"email\": \"usuario@example.com\",\n    \"password\": \"su-contraseña\"\n}" },
+            "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] },
+            "description": "Devuelve 200 con token, token_type, expires_at y user. 401 con credenciales inválidas, 422 si faltan campos, 429 si se excede el límite."
+          },
+          "response": [
+            {
+              "name": "401 Credenciales inválidas",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n    \"message\": \"Credenciales inválidas.\"\n}"
+            },
+            {
+              "name": "422 Validación",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n    \"message\": \"The correo electrónico field is required. (and 1 more error)\",\n    \"errors\": {\n        \"email\": [\"The correo electrónico field is required.\"],\n        \"password\": [\"The contraseña field is required.\"]\n    }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Usuario actual (me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/me", "host": ["{{base_url}}"], "path": ["me"] },
+            "description": "200 con el usuario autenticado. 401 sin token o con token vencido/revocado."
+          },
+          "response": [
+            {
+              "name": "401 Sin token",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n    \"message\": \"Unauthenticated.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 204) {",
+                  "    pm.collectionVariables.set('token', '');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/logout", "host": ["{{base_url}}"], "path": ["logout"] },
+            "description": "Revoca solo el token usado. Responde 204 sin cuerpo."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
