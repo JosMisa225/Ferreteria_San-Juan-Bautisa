@@ -18,6 +18,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdministradorInicialSeeder::class,
             CatalogosAccesoSeeder::class,
+            CatalogosSeeder::class,
+            ProductosSeeder::class, // datos de prueba
         ]);
     }
 }

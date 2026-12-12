@@ -27,7 +27,7 @@ php artisan migrate --seed          # base nueva
 php artisan migrate:fresh --seed    # reconstruir: BORRA todos los datos locales
 ```
 
-`AdministradorInicialSeeder` crea Persona → Empleado → Usuario con rol y cargo «Administrador»; `CatalogosAccesoSeeder` carga cargos y roles. Los seeders se niegan a ejecutarse en producción.
+`AdministradorInicialSeeder` crea Persona → Empleado → Usuario con rol y cargo «Administrador»; `CatalogosAccesoSeeder` carga cargos y roles. `CatalogosSeeder` carga los demás catálogos con los valores del diseño DBML (categorías, unidades, estados, tipos de movimiento, métodos de pago…); marcas y marcas de vehículo quedan vacías. Todos son idempotentes: `php artisan db:seed --class=CatalogosSeeder` no duplica registros. `ProductosSeeder` agrega 20 productos de prueba fijos (4 por categoría, sin marca y con existencia 0). Los seeders se niegan a ejecutarse en producción.
 
 ## Base ISC305
 
