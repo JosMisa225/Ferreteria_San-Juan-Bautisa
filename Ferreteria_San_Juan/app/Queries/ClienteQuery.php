@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Queries;
+
+use App\Models\Cliente;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+/**
+ * Consulta compartida del listado de clientes (SSR y API).
+ */
+class ClienteQuery
+{
+    public const POR_PAGINA = 15;
+
+    /**
+     * @param  array{q?:string,tipo?:string,ver?:string,per_page?:int}  $filtros
+     */
+    public function paginar(array $filtros): LengthAwarePaginator
+    {
+        $consulta = Cliente::query()->with(['persona', 'empresa']);
+
+        if (($filtros['ver'] ?? 'activos') === 'eliminados') {
+            $consulta->onlyTrashed();
+        }
+
+        if (($filtros['tipo'] ?? null) === Cliente::NATURAL) {
+            $consulta->whereNotNull('persona_id');
+        } elseif (($filtros['tipo'] ?? null) === Cliente::JURIDICO) {
+            $consulta->whereNotNull('empresa_id');
+        }
+
+        // Cada palabra debe aparecer en algún campo: "ana lopez" encuentra
+        // nombre = Ana y apellido = López. Los OR van agrupados por palabra.
+        foreach (preg_split('/\s+/', trim($filtros['q'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $palabra) {
+            $texto = '%'.$palabra.'%';
+            $consulta->where(function ($q) use ($texto) {
+                $q->whereHas('persona', function ($p) use ($texto) {
+                    $p->where('nombre', 'like', $texto)
+                        ->orWhere('apellido', 'like', $texto)
+                        ->orWhere('dni', 'like', $texto)
+                        ->orWhere('rtn', 'like', $texto)
+                        ->orWhere('correo', 'like', $texto);
+                })->orWhereHas('empresa', function ($e) use ($texto) {
+                    $e->where('razon_social', 'like', $texto)
+                        ->orWhere('rtn', 'like', $texto)
+                        ->orWhere('correo', 'like', $texto);
+                });
+            });
+        }
+
+        return $consulta
+            ->orderBy('id')
+            ->paginate((int) ($filtros['per_page'] ?? self::POR_PAGINA))
+            ->appends($filtros);
+    }
+}

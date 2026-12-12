@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\ProductoController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,14 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::put('/productos/{producto}', [ProductoController::class, 'update'])->whereNumber('producto')->name('api.productos.update');
     Route::delete('/productos/{producto}', [ProductoController::class, 'destroy'])->whereNumber('producto')->name('api.productos.destroy');
     Route::post('/productos/{producto}/restaurar', [ProductoController::class, 'restore'])->whereNumber('producto')->name('api.productos.restore');
+
+    // Clientes. Papelera: GET /clientes?ver=eliminados.
+    Route::get('/clientes', [ClienteController::class, 'index'])->name('api.clientes.index');
+    Route::post('/clientes', [ClienteController::class, 'store'])->name('api.clientes.store');
+    Route::get('/clientes/{cliente}', [ClienteController::class, 'show'])->whereNumber('cliente')->name('api.clientes.show');
+    Route::put('/clientes/{cliente}', [ClienteController::class, 'update'])->whereNumber('cliente')->name('api.clientes.update');
+    Route::delete('/clientes/{cliente}', [ClienteController::class, 'destroy'])->whereNumber('cliente')->name('api.clientes.destroy');
+    Route::post('/clientes/{cliente}/restaurar', [ClienteController::class, 'restore'])->whereNumber('cliente')->name('api.clientes.restore');
 
     // Aquí se registrarán las rutas API de cada entidad de negocio.
 });

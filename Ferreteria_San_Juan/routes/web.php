@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\ClienteController;
 use App\Http\Controllers\Web\ProductoController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,12 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('producto')->name('productos.restore');
     Route::resource('productos', ProductoController::class)
         ->where(['producto' => '[0-9]+']);
+
+    // Clientes (SSR). Papelera: ver=eliminados.
+    Route::post('/clientes/{cliente}/restaurar', [ClienteController::class, 'restore'])
+        ->whereNumber('cliente')->name('clientes.restore');
+    Route::resource('clientes', ClienteController::class)
+        ->where(['cliente' => '[0-9]+']);
 
     // Aquí se registrarán las rutas web de cada entidad de negocio.
 });

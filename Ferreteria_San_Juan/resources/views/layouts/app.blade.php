@@ -14,6 +14,7 @@
                 <div class="flex items-center gap-6">
                     <a href="{{ route('dashboard') }}" class="font-semibold">{{ config('app.name') }}</a>
                     <a href="{{ route('productos.index') }}" class="text-sm hover:underline @if (request()->routeIs('productos.*')) font-semibold text-blue-700 @endif">Productos</a>
+                    <a href="{{ route('clientes.index') }}" class="text-sm hover:underline @if (request()->routeIs('clientes.*')) font-semibold text-blue-700 @endif">Clientes</a>
                 </div>
                 <div class="flex items-center gap-4">
                     <span class="text-sm text-gray-600">{{ auth()->user()->name }}</span>

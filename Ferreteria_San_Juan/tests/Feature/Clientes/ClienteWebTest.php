@@ -1,0 +1,95 @@
+<?php
+
+namespace Tests\Feature\Clientes;
+
+use App\Models\Cliente;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ClienteWebTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $usuario;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        $this->usuario = $this->crearUsuario();
+    }
+
+    private function crearNatural(string $dni, string $nombre): Cliente
+    {
+        $this->actingAs($this->usuario)->post('/clientes', [
+            'tipo' => 'natural', 'dni' => $dni, 'nombre' => $nombre, 'apellido' => 'Prueba',
+        ])->assertRedirect();
+
+        return Cliente::latest('id')->firstOrFail();
+    }
+
+    public function test_requiere_sesion(): void
+    {
+        $this->get('/clientes')->assertRedirect(route('login'));
+        $this->post('/clientes', ['tipo' => 'natural'])->assertRedirect(route('login'));
+    }
+
+    public function test_formulario_muestra_solo_la_seccion_del_tipo(): void
+    {
+        $this->actingAs($this->usuario)->get('/clientes/create')
+            ->assertOk()->assertSee('Datos de la persona')->assertDontSee('Datos de la empresa');
+        $this->actingAs($this->usuario)->get('/clientes/create?tipo=juridico')
+            ->assertOk()->assertSee('Datos de la empresa')->assertSee('name="razon_social"', false);
+    }
+
+    public function test_errores_por_campo_vuelven_al_formulario_del_tipo(): void
+    {
+        $this->actingAs($this->usuario)->from('/clientes/create?tipo=juridico')
+            ->post('/clientes', ['tipo' => 'juridico'])
+            ->assertRedirect('/clientes/create?tipo=juridico')
+            ->assertSessionHasErrors(['razon_social', 'rtn']);
+    }
+
+    public function test_listado_completo_parcial_ajax_y_filtro(): void
+    {
+        $this->crearNatural('0801199900001', 'Carlos');
+        $this->actingAs($this->usuario)->post('/clientes', [
+            'tipo' => 'juridico', 'razon_social' => 'Ferretería Aliada', 'rtn' => '08019000000001',
+        ]);
+
+        $this->actingAs($this->usuario)->get('/clientes')
+            ->assertOk()->assertSee('data-list-form', false)->assertSee('Carlos Prueba')->assertSee('Ferretería Aliada');
+
+        $parcial = $this->actingAs($this->usuario)
+            ->get('/clientes?tipo=juridico', ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()->assertSee('Ferretería Aliada')->assertDontSee('Carlos Prueba');
+        $this->assertStringNotContainsString('<html', $parcial->getContent());
+
+        $this->actingAs($this->usuario)
+            ->get('/clientes?q=0801199900001', ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertSee('Carlos Prueba')->assertDontSee('Ferretería Aliada');
+    }
+
+    public function test_ver_editar_eliminar_y_restaurar(): void
+    {
+        $cliente = $this->crearNatural('0801199900002', 'Lucía');
+
+        $this->actingAs($this->usuario)->get("/clientes/{$cliente->id}")
+            ->assertOk()->assertSee('Lucía Prueba')->assertSee('Sin direcciones registradas.');
+        $this->actingAs($this->usuario)->get("/clientes/{$cliente->id}/edit")
+            ->assertOk()->assertSee('0801199900002')->assertSee('el tipo no se puede cambiar');
+
+        $this->actingAs($this->usuario)->put("/clientes/{$cliente->id}", [
+            'dni' => '0801199900002', 'nombre' => 'Lucía', 'apellido' => 'Mejía',
+        ])->assertRedirect(route('clientes.show', $cliente->id));
+        $this->assertSame('Mejía', $cliente->persona()->value('apellido'));
+
+        $this->actingAs($this->usuario)->delete("/clientes/{$cliente->id}")->assertRedirect(route('clientes.index'));
+        $this->assertSoftDeleted($cliente);
+        $this->actingAs($this->usuario)->get('/clientes?ver=eliminados')->assertSee('Restaurar');
+
+        $this->actingAs($this->usuario)->post("/clientes/{$cliente->id}/restaurar")->assertRedirect();
+        $this->assertNotSoftDeleted($cliente);
+    }
+}

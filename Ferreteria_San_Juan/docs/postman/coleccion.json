@@ -441,6 +441,282 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Clientes",
+      "description": "CRUD de clientes (auth:sanctum, 60/min). Un cliente es natural (persona) o jurídico (empresa), nunca ambos; se crea junto con su persona o empresa. DNI: 13 dígitos; RTN: 14 dígitos, sin guiones. La auditoría la asigna el servidor según el token.",
+      "item": [
+        {
+          "name": "Listar clientes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/clientes?q=&tipo=&ver=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clientes"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "tipo",
+                  "value": ""
+                },
+                {
+                  "key": "ver",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Paginado. q busca por palabras en nombre, apellido, razón social, DNI, RTN y correo. tipo: natural | juridico. ver=eliminados: papelera. per_page: 10, 15, 25 o 50."
+          },
+          "response": [
+            {
+              "name": "422 tipo inválido",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"The selected tipo is invalid.\",\n    \"errors\": {\"tipo\": [\"The selected tipo is invalid.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Papelera de clientes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/clientes?ver=eliminados&q=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clientes"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver cliente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/clientes/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clientes",
+                "1"
+              ]
+            },
+            "description": "Incluye persona o empresa y sus direcciones. 404 si no existe o está en la papelera."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear cliente natural",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"tipo\": \"natural\",\n    \"dni\": \"0801199912345\",\n    \"rtn\": null,\n    \"nombre\": \"Ana\",\n    \"apellido\": \"López\",\n    \"sexo\": \"F\",\n    \"correo\": \"ana@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/clientes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "description": "201. Crea la persona y el cliente en una transacción."
+          },
+          "response": [
+            {
+              "name": "422 DNI repetido",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Ya existe una persona con este DNI.\",\n    \"errors\": {\"dni\": [\"Ya existe una persona con este DNI.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Crear cliente jurídico",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"tipo\": \"juridico\",\n    \"razon_social\": \"Constructora El Sur S. de R.L.\",\n    \"rtn\": \"08019012345678\",\n    \"correo\": \"compras@elsur.hn\",\n    \"direccion\": \"Barrio El Centro, Choluteca\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/clientes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "description": "201. Crea la empresa y el cliente en una transacción."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar cliente",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"dni\": \"0801199912345\",\n    \"nombre\": \"Ana María\",\n    \"apellido\": \"López\",\n    \"sexo\": \"F\",\n    \"correo\": \"ana@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/clientes/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clientes",
+                "1"
+              ]
+            },
+            "description": "Reemplazo completo de los datos de su persona o empresa (los opcionales omitidos quedan vacíos). El tipo no cambia aunque se envíe."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar cliente",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/clientes/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clientes",
+                "1"
+              ]
+            },
+            "description": "Borrado suave: 204 sin cuerpo. La persona o empresa se conserva."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar cliente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/clientes/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clientes",
+                "1",
+                "restaurar"
+              ]
+            },
+            "description": "200. 422 si su persona o empresa está eliminada."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

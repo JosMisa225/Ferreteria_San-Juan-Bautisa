@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -84,6 +84,22 @@ CRUD completo sobre la migración `2026_12_12_200022_create_productos_table.php`
 - **Rutas API** (`auth:sanctum`, 60/min): `GET|POST /api/productos`, `GET|PUT|DELETE /api/productos/{id}`, `POST /api/productos/{id}/restaurar`. Papelera: `GET /api/productos?ver=eliminados`.
 - `existencia` no se edita en el CRUD: inicia en 0 y cambiará con compras, ventas y ajustes (kardex). `codigo` es único incluso frente a productos en la papelera (restaure en vez de duplicar).
 - Un producto solo puede referenciar catálogos activos, y no se restaura si alguno de ellos está eliminado.
+
+## Módulo Clientes
+
+CRUD sobre la migración `2026_12_12_200025_create_clientes_table.php`: un cliente apunta a **una persona o una empresa** (1:1, `unique` en cada FK y CHECK `chk_clientes_un_tipo`).
+
+| Capa | Archivo |
+|---|---|
+| Modelos | `Cliente` (belongsTo Persona/Empresa, hasMany DireccionCliente), `Empresa`, `DireccionCliente`; `Persona::cliente()` hasOne |
+| Validación | `app/Http/Requests/Cliente/{Index,Store,Update}ClienteRequest.php` (reglas según el tipo; DNI 13 dígitos, RTN 14) |
+| Listado | `app/Queries/ClienteQuery.php` |
+| Escrituras | `app/Services/ClienteService.php` (cliente + persona/empresa en una transacción) |
+| Web / API | `Web/ClienteController`, vistas `resources/views/clientes/*`; `Api/ClienteController`, `ClienteResource` |
+
+- **Búsqueda al escribir** por palabras en nombre, apellido, razón social, DNI, RTN y correo; **filtros** por tipo (natural/jurídico) y papelera; paginación 10/15/25/50.
+- **Rutas web** (`auth`): `/clientes` (CRUD) y `POST /clientes/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/clientes`, `GET|PUT|DELETE /api/clientes/{id}`, `POST /api/clientes/{id}/restaurar`.
+- El tipo se elige al crear y no cambia. Al eliminar un cliente su persona o empresa se conserva (puede ser empleado, contacto o proveedor). Direcciones y teléfonos se gestionarán en su propio CRUD; el detalle ya muestra las direcciones.
 
 ## Pruebas
 
