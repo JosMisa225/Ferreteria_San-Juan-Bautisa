@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\CaiController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CompraController;
 use App\Http\Controllers\Api\CotizacionController;
+use App\Http\Controllers\Api\InventarioController;
 use App\Http\Controllers\Api\ProductoController;
 use App\Http\Controllers\Api\ProveedorController;
 use App\Http\Controllers\Api\VentaController;
@@ -81,6 +82,14 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::put('/compras/{compra}', [CompraController::class, 'update'])->whereNumber('compra')->name('api.compras.update');
     Route::delete('/compras/{compra}', [CompraController::class, 'destroy'])->whereNumber('compra')->name('api.compras.destroy');
     Route::post('/compras/{compra}/restaurar', [CompraController::class, 'restore'])->whereNumber('compra')->name('api.compras.restore');
+
+    // Kardex y ajustes manuales. Papelera: GET /inventario?ver=eliminados.
+    Route::get('/inventario', [InventarioController::class, 'index'])->name('api.inventario.index');
+    Route::post('/inventario', [InventarioController::class, 'store'])->name('api.inventario.store');
+    Route::get('/inventario/{movimiento}', [InventarioController::class, 'show'])->whereNumber('movimiento')->name('api.inventario.show');
+    Route::put('/inventario/{movimiento}', [InventarioController::class, 'update'])->whereNumber('movimiento')->name('api.inventario.update');
+    Route::delete('/inventario/{movimiento}', [InventarioController::class, 'destroy'])->whereNumber('movimiento')->name('api.inventario.destroy');
+    Route::post('/inventario/{movimiento}/restaurar', [InventarioController::class, 'restore'])->whereNumber('movimiento')->name('api.inventario.restore');
 
     // Aquí se registrarán las rutas API de cada entidad de negocio.
 });

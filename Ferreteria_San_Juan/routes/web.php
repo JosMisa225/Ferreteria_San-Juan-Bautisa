@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\CaiController;
 use App\Http\Controllers\Web\ClienteController;
 use App\Http\Controllers\Web\CompraController;
 use App\Http\Controllers\Web\CotizacionController;
+use App\Http\Controllers\Web\InventarioController;
 use App\Http\Controllers\Web\ProductoController;
 use App\Http\Controllers\Web\ProveedorController;
 use App\Http\Controllers\Web\VentaController;
@@ -74,6 +75,13 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('compra')->name('compras.restore');
     Route::resource('compras', CompraController::class)
         ->where(['compra' => '[0-9]+']);
+
+    // Kardex y ajustes manuales (SSR). Papelera: ver=eliminados.
+    Route::post('/inventario/{movimiento}/restaurar', [InventarioController::class, 'restore'])
+        ->whereNumber('movimiento')->name('inventario.restore');
+    Route::resource('inventario', InventarioController::class)
+        ->parameters(['inventario' => 'movimiento'])
+        ->where(['movimiento' => '[0-9]+']);
 
     // Aquí se registrarán las rutas web de cada entidad de negocio.
 });

@@ -6,6 +6,7 @@
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold">{{ $producto->nombre }}</h1>
         <div class="flex gap-2">
+            <a href="{{ route('inventario.index', ['producto_id' => $producto->id]) }}" class="rounded border border-gray-300 px-4 py-2 hover:bg-gray-50">Ver kardex</a>
             <a href="{{ route('productos.edit', $producto->id) }}" class="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">Editar</a>
             <form method="POST" action="{{ route('productos.destroy', $producto->id) }}"
                   onsubmit="return confirm('¿Enviar este producto a la papelera?')">

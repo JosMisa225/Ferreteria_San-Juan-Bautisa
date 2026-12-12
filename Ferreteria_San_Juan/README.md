@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -121,6 +121,25 @@ CRUD sobre las migraciones `compras` y `detalle_compra`. Cardinalidades: Compra 
 - **Eliminar** (papelera) resta la mercadería con un «Ajuste negativo» ligado a la compra; si ya se vendió y no alcanza la existencia, no se elimina. **Restaurar** la vuelve a sumar.
 - **Búsqueda al escribir** por n.º de compra, factura, proveedor o producto; **filtros** por proveedor, rango de fechas y papelera; paginación.
 - **Rutas web** (`auth`): `/compras` (CRUD), `POST /compras/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/compras`.
+
+## Módulo Kardex (inventario)
+
+Sobre la migración `movimientos_inventario`. Cardinalidades: Movimiento → Producto, TipoMovimiento y Empleado exactamente 1; Movimiento → Compra, Venta o Pedido 0..1 (como máximo uno; ninguno = ajuste manual). La existencia del producto siempre es igual a la suma de sus movimientos activos: solo cambia en `InventarioService`.
+
+| Capa | Archivo |
+|---|---|
+| Modelos | `MovimientoInventario` (`esAjusteManual`, `cantidadConSigno`, `origen`), `TipoMovimiento` (constantes de ajuste) |
+| Validación | `app/Http/Requests/Inventario/{IndexMovimiento,StoreAjuste,UpdateAjuste}Request.php` |
+| Listado | `app/Queries/MovimientoQuery.php` (saldo por producto calculado en la base) |
+| Escrituras | `app/Services/AjusteInventarioService.php` y `InventarioService` (eliminar/restaurar movimientos) |
+| Web / API | `Web/InventarioController`, vistas `resources/views/inventario/*`; `Api/InventarioController`, `MovimientoResource` |
+
+- **Consulta**: todos los movimientos, del más reciente al más antiguo. Al filtrar por producto se muestra el **saldo** después de cada movimiento. El detalle de producto enlaza a su kardex.
+- **Ajustes manuales**: positivo (suma) o negativo (resta, nunca por debajo de cero) con motivo obligatorio; empleado y fecha los pone el servidor.
+- **Editar** un ajuste solo cambia el motivo. **Eliminar** (papelera) deshace su efecto en la existencia y falla si la dejaría negativa; **restaurar** lo vuelve a aplicar.
+- Los movimientos de compras y ventas solo se consultan: cambian desde su módulo.
+- **Búsqueda al escribir** por producto u observación; **filtros** por producto, tipo, origen, rango de fechas y papelera; paginación.
+- **Rutas web** (`auth`): `/inventario` (CRUD de ajustes), `POST /inventario/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/inventario`.
 
 ## Módulo Clientes
 

@@ -2134,6 +2134,289 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Kardex (inventario)",
+      "description": "Movimientos de inventario y ajustes manuales (auth:sanctum, 60/min). Los movimientos de compras y ventas solo se consultan; los ajustes manuales se registran (motivo obligatorio), se les corrige el motivo, se envían a la papelera (deshace su efecto; falla si dejaría existencia negativa) y se restauran. Con producto_id el listado incluye el saldo tras cada movimiento.",
+      "item": [
+        {
+          "name": "Listar movimientos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/inventario?q=&producto_id=&tipo_movimiento_id=&origen=&fecha_desde=&fecha_hasta=&ver=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventario"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "producto_id",
+                  "value": ""
+                },
+                {
+                  "key": "tipo_movimiento_id",
+                  "value": ""
+                },
+                {
+                  "key": "origen",
+                  "value": ""
+                },
+                {
+                  "key": "fecha_desde",
+                  "value": ""
+                },
+                {
+                  "key": "fecha_hasta",
+                  "value": ""
+                },
+                {
+                  "key": "ver",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Más reciente primero. q: producto (código/nombre) u observación. origen: compra | venta | pedido | ajuste. ver=eliminados: papelera."
+          },
+          "response": []
+        },
+        {
+          "name": "Kardex de un producto (con saldo)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/inventario?producto_id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventario"
+              ],
+              "query": [
+                {
+                  "key": "producto_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Papelera de ajustes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/inventario?ver=eliminados",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventario"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver movimiento",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/inventario/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventario",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar ajuste",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"producto_id\": 1,\n    \"sentido\": \"salida\",\n    \"cantidad\": 2,\n    \"observacion\": \"Conteo físico: 2 unidades dañadas\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventario",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventario"
+              ]
+            },
+            "description": "201. sentido: entrada (Ajuste positivo) o salida (Ajuste negativo)."
+          },
+          "response": [
+            {
+              "name": "422 existencia insuficiente",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Existencia insuficiente de Martillo: hay 1.\",\n    \"errors\": {\"cantidad\": [\"Existencia insuficiente de Martillo: hay 1.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Corregir motivo del ajuste",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"observacion\": \"Dañados en bodega\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inventario/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventario",
+                "1"
+              ]
+            },
+            "description": "Solo el motivo; producto, tipo y cantidad se ignoran."
+          },
+          "response": [
+            {
+              "name": "422 no es ajuste manual",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Este movimiento pertenece a Compra #3: solo cambia desde ese módulo.\",\n    \"errors\": {\"movimiento\": [\"Este movimiento pertenece a Compra #3: solo cambia desde ese módulo.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Eliminar ajuste",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/inventario/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventario",
+                "1"
+              ]
+            },
+            "description": "204. Deshace su efecto en la existencia."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar ajuste",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/inventario/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventario",
+                "1",
+                "restaurar"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }
