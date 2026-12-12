@@ -20,6 +20,7 @@ class InventarioService
     /**
      * @param  array{compra_id?:int,venta_id?:int,pedido_id?:int}  $origen  como máximo uno
      * @param  string  $campoError  campo donde se informa la falta de existencia
+     * @param  \DateTimeInterface|null  $fecha  fecha del movimiento (por defecto, ahora)
      */
     public function registrar(
         Producto $producto,
@@ -28,6 +29,7 @@ class InventarioService
         array $origen = [],
         ?string $observacion = null,
         string $campoError = 'cantidad',
+        ?\DateTimeInterface $fecha = null,
     ): MovimientoInventario {
         $tipoMovimiento = TipoMovimiento::where('nombre', $tipo)->firstOrFail();
         $existencia = (float) $producto->existencia;
@@ -49,7 +51,7 @@ class InventarioService
             'empleado_id' => Auth::user()->empleado_id,
             'cantidad' => $cantidad,
             'observacion' => $observacion,
-            'fecha' => now(),
+            'fecha' => $fecha ?? now(),
         ]);
     }
 }

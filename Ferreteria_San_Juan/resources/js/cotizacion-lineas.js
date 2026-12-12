@@ -1,5 +1,5 @@
 // Mejora progresiva de los formularios con líneas de productos
-// (cotizaciones y ventas): agregar/quitar líneas, proponer o mostrar el
+// (cotizaciones, ventas y compras): agregar/quitar líneas, proponer o mostrar el
 // precio del producto, avisar si falta existencia y calcular totales.
 // Sin JavaScript los formularios funcionan con las filas de reserva.
 const lempiras = new Intl.NumberFormat('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

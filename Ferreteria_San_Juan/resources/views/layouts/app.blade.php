@@ -16,6 +16,7 @@
                     <a href="{{ route('productos.index') }}" class="text-sm hover:underline @if (request()->routeIs('productos.*')) font-semibold text-blue-700 @endif">Productos</a>
                     <a href="{{ route('clientes.index') }}" class="text-sm hover:underline @if (request()->routeIs('clientes.*')) font-semibold text-blue-700 @endif">Clientes</a>
                     <a href="{{ route('proveedores.index') }}" class="text-sm hover:underline @if (request()->routeIs('proveedores.*')) font-semibold text-blue-700 @endif">Proveedores</a>
+                    <a href="{{ route('compras.index') }}" class="text-sm hover:underline @if (request()->routeIs('compras.*')) font-semibold text-blue-700 @endif">Compras</a>
                     <a href="{{ route('cotizaciones.index') }}" class="text-sm hover:underline @if (request()->routeIs('cotizaciones.*')) font-semibold text-blue-700 @endif">Cotizaciones</a>
                     <a href="{{ route('ventas.index') }}" class="text-sm hover:underline @if (request()->routeIs('ventas.*')) font-semibold text-blue-700 @endif">Ventas</a>
                     <a href="{{ route('cai.index') }}" class="text-sm hover:underline @if (request()->routeIs('cai.*')) font-semibold text-blue-700 @endif">CAI</a>

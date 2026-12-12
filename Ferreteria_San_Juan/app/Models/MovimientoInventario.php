@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Origen: como máximo uno de compra / venta / pedido (ninguno = ajuste).
  *   MovimientoInventario → Producto, TipoMovimiento, Empleado: exactamente 1
  *   MovimientoInventario → Venta 0..1 (N:1)
+ *   MovimientoInventario → Compra 0..1 (N:1)
  */
 class MovimientoInventario extends ModelBase
 {
@@ -48,5 +49,10 @@ class MovimientoInventario extends ModelBase
     public function venta(): BelongsTo
     {
         return $this->belongsTo(Venta::class, 'venta_id');
+    }
+
+    public function compra(): BelongsTo
+    {
+        return $this->belongsTo(Compra::class, 'compra_id')->withTrashed();
     }
 }

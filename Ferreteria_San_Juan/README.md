@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -103,6 +103,24 @@ CRUD sobre la migración `proveedores`, junto con `empresas`, `telefonos` y `con
 - Al eliminar un proveedor (papelera) su empresa se conserva, porque puede ser cliente.
 - **Búsqueda al escribir** por razón social, RTN, correo, teléfono o contacto; **filtro** «también es cliente» y papelera; paginación alfabética.
 - **Rutas web** (`auth`): `/proveedores` (CRUD), `POST /proveedores/{id}/restaurar`, `POST /proveedores/{id}/contactos`, `DELETE /proveedores/{id}/contactos/{contacto}`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/proveedores`.
+
+## Módulo Compras
+
+CRUD sobre las migraciones `compras` y `detalle_compra`. Cardinalidades: Compra → Proveedor exactamente 1 (N:1); Compra → Empleado exactamente 1 (quien recibió); Compra 1 → DetalleCompra 1..N; Compra 1 → MovimientoInventario 0..N. `unique(proveedor_id, numero_factura_proveedor)`: una factura del proveedor se registra una sola vez.
+
+| Capa | Archivo |
+|---|---|
+| Modelos | `Compra`, `DetalleCompra`; relaciones nuevas en `Proveedor` y `MovimientoInventario` |
+| Validación | `app/Http/Requests/Compra/{Index,Store,Update}CompraRequest.php` |
+| Listado | `app/Queries/CompraQuery.php` (total calculado en la base) |
+| Escrituras | `app/Services/CompraService.php`, usa `InventarioService` |
+| Web / API | `Web/CompraController`, vistas `resources/views/compras/*`; `Api/CompraController`, `CompraResource` |
+
+- **Registrar** suma la cantidad de cada línea a la existencia del producto («Entrada por compra», con la fecha de la compra). El empleado es el usuario autenticado y el total no se guarda: es la suma de cantidad × costo.
+- **Editar** solo cambia la factura del proveedor, la fecha y la observación; el proveedor y las líneas ya movieron el inventario.
+- **Eliminar** (papelera) resta la mercadería con un «Ajuste negativo» ligado a la compra; si ya se vendió y no alcanza la existencia, no se elimina. **Restaurar** la vuelve a sumar.
+- **Búsqueda al escribir** por n.º de compra, factura, proveedor o producto; **filtros** por proveedor, rango de fechas y papelera; paginación.
+- **Rutas web** (`auth`): `/compras` (CRUD), `POST /compras/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/compras`.
 
 ## Módulo Clientes
 

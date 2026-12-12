@@ -1881,6 +1881,259 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Compras",
+      "description": "Compras a proveedores (auth:sanctum, 60/min). Registrar suma la existencia de cada producto (Entrada por compra, con la fecha de la compra). El empleado que recibe es el usuario del token; el total lo calcula el servidor. Editar solo cambia factura, fecha y observación. Eliminar resta la mercadería del inventario (falla si ya se vendió) y restaurar la vuelve a sumar. Datos de ejemplo ficticios.",
+      "item": [
+        {
+          "name": "Listar compras",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/compras?q=&proveedor_id=&fecha_desde=&fecha_hasta=&ver=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "compras"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "proveedor_id",
+                  "value": ""
+                },
+                {
+                  "key": "fecha_desde",
+                  "value": ""
+                },
+                {
+                  "key": "fecha_hasta",
+                  "value": ""
+                },
+                {
+                  "key": "ver",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Paginado, más reciente primero. q busca por palabras en n.º de compra, factura del proveedor, proveedor (razón social/RTN) y productos. ver=eliminados: papelera."
+          },
+          "response": []
+        },
+        {
+          "name": "Papelera de compras",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/compras?ver=eliminados&q=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "compras"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver compra",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/compras/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "compras",
+                "1"
+              ]
+            },
+            "description": "Con líneas y total."
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar compra",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"proveedor_id\": 1,\n    \"numero_factura_proveedor\": \"000-001-01-00001234\",\n    \"fecha\": \"2026-12-10 09:30\",\n    \"observacion\": \"Pedido semanal\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": 20,\n            \"costo_unitario\": 120.5\n        },\n        {\n            \"producto_id\": 2,\n            \"cantidad\": 4.5,\n            \"costo_unitario\": 150\n        }\n    ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/compras",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "compras"
+              ]
+            },
+            "description": "201. Suma la existencia."
+          },
+          "response": [
+            {
+              "name": "422 factura repetida",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Esta factura del proveedor ya está registrada (revise también la papelera).\",\n    \"errors\": {\"numero_factura_proveedor\": [\"Esta factura del proveedor ya está registrada (revise también la papelera).\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Actualizar compra",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"numero_factura_proveedor\": \"000-001-01-00001235\",\n    \"fecha\": \"2026-12-10 10:00\",\n    \"observacion\": null\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/compras/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "compras",
+                "1"
+              ]
+            },
+            "description": "Solo encabezado; proveedor y líneas se ignoran."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar compra",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/compras/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "compras",
+                "1"
+              ]
+            },
+            "description": "204. Resta la mercadería (Ajuste negativo ligado a la compra)."
+          },
+          "response": [
+            {
+              "name": "422 ya se vendió",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Existencia insuficiente de Martillo: hay 3.\",\n    \"errors\": {\"compra\": [\"Existencia insuficiente de Martillo: hay 3.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Restaurar compra",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/compras/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "compras",
+                "1",
+                "restaurar"
+              ]
+            },
+            "description": "Vuelve a sumar la existencia."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

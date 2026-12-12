@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CaiController;
 use App\Http\Controllers\Api\ClienteController;
+use App\Http\Controllers\Api\CompraController;
 use App\Http\Controllers\Api\CotizacionController;
 use App\Http\Controllers\Api\ProductoController;
 use App\Http\Controllers\Api\ProveedorController;
@@ -72,6 +73,14 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::post('/proveedores/{proveedor}/restaurar', [ProveedorController::class, 'restore'])->whereNumber('proveedor')->name('api.proveedores.restore');
     Route::post('/proveedores/{proveedor}/contactos', [ProveedorController::class, 'agregarContacto'])->whereNumber('proveedor')->name('api.proveedores.contactos.store');
     Route::delete('/proveedores/{proveedor}/contactos/{contacto}', [ProveedorController::class, 'quitarContacto'])->whereNumber(['proveedor', 'contacto'])->name('api.proveedores.contactos.destroy');
+
+    // Compras. Papelera: GET /compras?ver=eliminados.
+    Route::get('/compras', [CompraController::class, 'index'])->name('api.compras.index');
+    Route::post('/compras', [CompraController::class, 'store'])->name('api.compras.store');
+    Route::get('/compras/{compra}', [CompraController::class, 'show'])->whereNumber('compra')->name('api.compras.show');
+    Route::put('/compras/{compra}', [CompraController::class, 'update'])->whereNumber('compra')->name('api.compras.update');
+    Route::delete('/compras/{compra}', [CompraController::class, 'destroy'])->whereNumber('compra')->name('api.compras.destroy');
+    Route::post('/compras/{compra}/restaurar', [CompraController::class, 'restore'])->whereNumber('compra')->name('api.compras.restore');
 
     // Aquí se registrarán las rutas API de cada entidad de negocio.
 });

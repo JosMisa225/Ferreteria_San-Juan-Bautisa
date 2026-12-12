@@ -3,6 +3,7 @@
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\CaiController;
 use App\Http\Controllers\Web\ClienteController;
+use App\Http\Controllers\Web\CompraController;
 use App\Http\Controllers\Web\CotizacionController;
 use App\Http\Controllers\Web\ProductoController;
 use App\Http\Controllers\Web\ProveedorController;
@@ -67,6 +68,12 @@ Route::middleware('auth')->group(function () {
     Route::resource('proveedores', ProveedorController::class)
         ->parameters(['proveedores' => 'proveedor'])
         ->where(['proveedor' => '[0-9]+']);
+
+    // Compras a proveedores (SSR). Papelera: ver=eliminados.
+    Route::post('/compras/{compra}/restaurar', [CompraController::class, 'restore'])
+        ->whereNumber('compra')->name('compras.restore');
+    Route::resource('compras', CompraController::class)
+        ->where(['compra' => '[0-9]+']);
 
     // Aquí se registrarán las rutas web de cada entidad de negocio.
 });
