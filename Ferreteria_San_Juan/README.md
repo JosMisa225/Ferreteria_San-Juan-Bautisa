@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -84,6 +84,25 @@ CRUD completo sobre la migración `2026_12_12_200022_create_productos_table.php`
 - **Rutas API** (`auth:sanctum`, 60/min): `GET|POST /api/productos`, `GET|PUT|DELETE /api/productos/{id}`, `POST /api/productos/{id}/restaurar`. Papelera: `GET /api/productos?ver=eliminados`.
 - `existencia` no se edita en el CRUD: inicia en 0 y cambiará con compras, ventas y ajustes (kardex). `codigo` es único incluso frente a productos en la papelera (restaure en vez de duplicar).
 - Un producto solo puede referenciar catálogos activos, y no se restaura si alguno de ellos está eliminado.
+
+## Módulo Proveedores
+
+CRUD sobre la migración `proveedores`, junto con `empresas`, `telefonos` y `contactos_empresa`. Cardinalidades: Proveedor → Empresa exactamente 1 (1:1, `unique`); Empresa 1 → Teléfonos 0..N; Empresa N:M Persona a través de `contactos_empresa` (entidad de asociación auditada con su cargo y `unique(empresa_id, persona_id)`).
+
+| Capa | Archivo |
+|---|---|
+| Modelos | `Proveedor`, `ContactoEmpresa`, `Telefono`; relaciones nuevas en `Empresa`, `Persona` y `CargoContacto` |
+| Validación | `app/Http/Requests/Proveedor/{Index,Store,Update}ProveedorRequest.php`, `StoreContactoRequest.php` |
+| Listado | `app/Queries/ProveedorQuery.php` |
+| Escrituras | `app/Services/ProveedorService.php` |
+| Web / API | `Web/ProveedorController`, vistas `resources/views/proveedores/*`; `Api/ProveedorController`, `ProveedorResource`, `ContactoResource` |
+
+- **Empresa compartida**: si el RTN ya es de un cliente jurídico, el proveedor usa esa misma empresa (y actualiza sus datos) en lugar de duplicarla.
+- **Teléfonos**: hasta 5 por empresa; al editar se conservan los que siguen, los quitados van a la papelera y se crean los nuevos.
+- **Contactos** desde el detalle del proveedor: nombre, cargo, DNI opcional, correo y teléfono. Con el DNI de una persona registrada se reutiliza; quitar un contacto conserva la persona y agregarlo de nuevo reactiva el mismo registro.
+- Al eliminar un proveedor (papelera) su empresa se conserva, porque puede ser cliente.
+- **Búsqueda al escribir** por razón social, RTN, correo, teléfono o contacto; **filtro** «también es cliente» y papelera; paginación alfabética.
+- **Rutas web** (`auth`): `/proveedores` (CRUD), `POST /proveedores/{id}/restaurar`, `POST /proveedores/{id}/contactos`, `DELETE /proveedores/{id}/contactos/{contacto}`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/proveedores`.
 
 ## Módulo Clientes
 

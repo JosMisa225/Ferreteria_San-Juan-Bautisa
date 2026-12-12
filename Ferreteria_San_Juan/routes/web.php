@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\CaiController;
 use App\Http\Controllers\Web\ClienteController;
 use App\Http\Controllers\Web\CotizacionController;
 use App\Http\Controllers\Web\ProductoController;
+use App\Http\Controllers\Web\ProveedorController;
 use App\Http\Controllers\Web\VentaController;
 use Illuminate\Support\Facades\Route;
 
@@ -55,6 +56,17 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('cai')->name('cai.restore');
     Route::resource('cai', CaiController::class)
         ->where(['cai' => '[0-9]+']);
+
+    // Proveedores (SSR) y sus contactos. Papelera: ver=eliminados.
+    Route::post('/proveedores/{proveedor}/restaurar', [ProveedorController::class, 'restore'])
+        ->whereNumber('proveedor')->name('proveedores.restore');
+    Route::post('/proveedores/{proveedor}/contactos', [ProveedorController::class, 'agregarContacto'])
+        ->whereNumber('proveedor')->name('proveedores.contactos.store');
+    Route::delete('/proveedores/{proveedor}/contactos/{contacto}', [ProveedorController::class, 'quitarContacto'])
+        ->whereNumber(['proveedor', 'contacto'])->name('proveedores.contactos.destroy');
+    Route::resource('proveedores', ProveedorController::class)
+        ->parameters(['proveedores' => 'proveedor'])
+        ->where(['proveedor' => '[0-9]+']);
 
     // Aquí se registrarán las rutas web de cada entidad de negocio.
 });

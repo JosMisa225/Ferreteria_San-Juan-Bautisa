@@ -1578,6 +1578,309 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Proveedores",
+      "description": "Proveedores y sus contactos (auth:sanctum, 60/min). Un proveedor es una empresa (1:1); si el RTN ya es de un cliente jurídico se reutiliza la misma empresa. Teléfonos: hasta 5, PUT los reemplaza todos. Contactos: personas con cargo (DNI opcional; con un DNI registrado se reutiliza la persona). Datos de ejemplo ficticios.",
+      "item": [
+        {
+          "name": "Listar proveedores",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/proveedores?q=&es_cliente=&ver=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "proveedores"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "es_cliente",
+                  "value": ""
+                },
+                {
+                  "key": "ver",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Paginado, alfabético. q busca por palabras en razón social, RTN, correo, teléfonos y contactos. es_cliente: si | no. ver=eliminados: papelera."
+          },
+          "response": []
+        },
+        {
+          "name": "Papelera de proveedores",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/proveedores?ver=eliminados&q=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "proveedores"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver proveedor",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/proveedores/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "proveedores",
+                "1"
+              ]
+            },
+            "description": "Con teléfonos y contactos."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear proveedor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"2552-0000\",\n        \"9999-1111\"\n    ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/proveedores",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "proveedores"
+              ]
+            },
+            "description": "201."
+          },
+          "response": [
+            {
+              "name": "422 ya es proveedor",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Esta empresa ya es proveedor (revise también la papelera).\",\n    \"errors\": {\"rtn\": [\"Esta empresa ya es proveedor (revise también la papelera).\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Actualizar proveedor",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"9999-1111\"\n    ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/proveedores/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "proveedores",
+                "1"
+              ]
+            },
+            "description": "Reemplazo completo: los opcionales omitidos quedan vacíos y los teléfonos quitados van a la papelera."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar proveedor",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/proveedores/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "proveedores",
+                "1"
+              ]
+            },
+            "description": "Borrado suave: 204. La empresa, sus teléfonos y contactos se conservan."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar proveedor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/proveedores/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "proveedores",
+                "1",
+                "restaurar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agregar contacto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Pedro\",\n    \"apellido\": \"Álvarez\",\n    \"dni\": null,\n    \"correo\": \"pedro@ejemplo.example\",\n    \"telefono\": \"9876-5432\",\n    \"cargo_contacto_id\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/proveedores/1/contactos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "proveedores",
+                "1",
+                "contactos"
+              ]
+            },
+            "description": "201. Con solo dni + cargo_contacto_id se reutiliza una persona registrada."
+          },
+          "response": [
+            {
+              "name": "422 ya es contacto",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Esta persona ya es contacto de la empresa.\",\n    \"errors\": {\"dni\": [\"Esta persona ya es contacto de la empresa.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Quitar contacto",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/proveedores/1/contactos/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "proveedores",
+                "1",
+                "contactos",
+                "1"
+              ]
+            },
+            "description": "204. La persona se conserva; agregarla de nuevo reactiva el mismo registro."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

@@ -23,7 +23,9 @@
 
 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
     @foreach ($campos as $nombre => [$etiqueta, $tipo, $columnas, $extra, $fijo])
-        @php($valor = old($nombre, $nombre === 'fecha_limite_emision' ? $cai->fecha_limite_emision?->toDateString() : $cai->$nombre))
+        @php
+            $valor = old($nombre, $nombre === 'fecha_limite_emision' ? $cai->fecha_limite_emision?->toDateString() : $cai->$nombre);
+        @endphp
         <div class="{{ $columnas }}">
             <label for="{{ $nombre }}" class="mb-1 block text-sm font-medium">{{ $etiqueta }} <span class="text-red-600" aria-hidden="true">*</span></label>
             <input id="{{ $nombre }}" name="{{ $nombre }}" type="{{ $tipo }}" value="{{ $valor }}" required

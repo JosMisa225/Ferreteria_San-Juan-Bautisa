@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\CaiController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CotizacionController;
 use App\Http\Controllers\Api\ProductoController;
+use App\Http\Controllers\Api\ProveedorController;
 use App\Http\Controllers\Api\VentaController;
 use Illuminate\Support\Facades\Route;
 
@@ -61,6 +62,16 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::post('/cai/{cai}/activar', [CaiController::class, 'activar'])->whereNumber('cai')->name('api.cai.activar');
     Route::delete('/cai/{cai}', [CaiController::class, 'destroy'])->whereNumber('cai')->name('api.cai.destroy');
     Route::post('/cai/{cai}/restaurar', [CaiController::class, 'restore'])->whereNumber('cai')->name('api.cai.restore');
+
+    // Proveedores y sus contactos. Papelera: GET /proveedores?ver=eliminados.
+    Route::get('/proveedores', [ProveedorController::class, 'index'])->name('api.proveedores.index');
+    Route::post('/proveedores', [ProveedorController::class, 'store'])->name('api.proveedores.store');
+    Route::get('/proveedores/{proveedor}', [ProveedorController::class, 'show'])->whereNumber('proveedor')->name('api.proveedores.show');
+    Route::put('/proveedores/{proveedor}', [ProveedorController::class, 'update'])->whereNumber('proveedor')->name('api.proveedores.update');
+    Route::delete('/proveedores/{proveedor}', [ProveedorController::class, 'destroy'])->whereNumber('proveedor')->name('api.proveedores.destroy');
+    Route::post('/proveedores/{proveedor}/restaurar', [ProveedorController::class, 'restore'])->whereNumber('proveedor')->name('api.proveedores.restore');
+    Route::post('/proveedores/{proveedor}/contactos', [ProveedorController::class, 'agregarContacto'])->whereNumber('proveedor')->name('api.proveedores.contactos.store');
+    Route::delete('/proveedores/{proveedor}/contactos/{contacto}', [ProveedorController::class, 'quitarContacto'])->whereNumber(['proveedor', 'contacto'])->name('api.proveedores.contactos.destroy');
 
     // Aquí se registrarán las rutas API de cada entidad de negocio.
 });
