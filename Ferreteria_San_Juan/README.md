@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -118,6 +118,26 @@ CRUD sobre las migraciones `cotizaciones` (encabezado) y `detalle_cotizacion` (l
 - Solo se editan las cotizaciones **Pendientes**; al editar, las líneas anteriores pasan a la papelera (borrado suave auditado) y se crean las nuevas. El estado **Convertida** lo asignará el módulo de Ventas: no se puede elegir ni eliminar.
 - El formulario funciona sin JavaScript (filas de reserva; las vacías se ignoran). Con JavaScript se agregan o quitan líneas, se propone el precio de venta y se calculan subtotales y total.
 - **Rutas web** (`auth`): `/cotizaciones` (CRUD) y `POST /cotizaciones/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/cotizaciones`, `GET|PUT|DELETE /api/cotizaciones/{id}`, `POST /api/cotizaciones/{id}/restaurar`.
+
+## Módulo Ventas
+
+CRUD sobre las migraciones `ventas` y `detalle_venta`, que además usa `facturas`, `cai` y `movimientos_inventario`. Cardinalidades: Venta → Cliente 0..1 (null = consumidor final); → Empleado, Método de pago y Estado exactamente 1; → Cotización 0..1 (1:1, `unique`); Venta 1 → Detalle 1..N; Venta 1 → Factura 0..1 (1:1); Venta 1 → Movimientos de inventario 0..N.
+
+| Capa | Archivo |
+|---|---|
+| Modelos | `Venta`, `DetalleVenta`, `Factura`, `Cai`, `MovimientoInventario`; inversas en `Cliente`, `Empleado`, `Cotizacion`, `Producto`, `MetodoPago`, `EstadoVenta` |
+| Validación | `app/Http/Requests/Venta/{Index,Store,Update}VentaRequest.php` |
+| Listado | `app/Queries/VentaQuery.php` |
+| Escrituras | `app/Services/VentaService.php`; `app/Services/InventarioService.php` (único punto que cambia la existencia) |
+| Web / API | `Web/VentaController`, vistas `resources/views/ventas/*`; `Api/VentaController`, `VentaResource` |
+
+- **Precios e ISV**: el servidor cobra el precio de venta vigente (o el cotizado, si viene de una cotización) y suma el ISV (`config('ferreteria.isv')`, 15 %). Subtotal, impuesto y total quedan guardados.
+- **Inventario**: cada línea registra una «Salida por venta» y exige existencia suficiente, con los productos bloqueados (`lockForUpdate`) para que dos cajas no vendan lo mismo. **Anular** registra «Devolución por anulación».
+- **Factura**: si hay un CAI activo, de tipo 01 y no vencido, se emite con el siguiente correlativo (`000-001-01-00000025`); si no, la venta queda sin factura y se avisa. El CRUD de CAI será su propio módulo.
+- **Cotización → venta**: botón «Convertir en venta» en el detalle de una cotización Pendiente o Aprobada; pasa a Convertida.
+- Editar solo cambia el método de pago; solo se eliminan (papelera) ventas anuladas.
+- **Búsqueda al escribir** por número de factura, n.º de venta, cotización o cliente; **filtros** por estado, método de pago, fechas y papelera.
+- **Rutas web** (`auth`): `/ventas` (CRUD), `POST /ventas/{id}/anular`, `POST /ventas/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/ventas`, `GET|PUT|DELETE /api/ventas/{id}`, `POST /api/ventas/{id}/anular`, `POST /api/ventas/{id}/restaurar`.
 
 ## Pruebas
 

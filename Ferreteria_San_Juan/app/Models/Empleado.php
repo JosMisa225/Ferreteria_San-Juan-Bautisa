@@ -45,4 +45,9 @@ class Empleado extends ModelBase
     {
         return $this->hasOne(User::class, 'empleado_id');
     }
+
+    public function ventas(): HasMany
+    {
+        return $this->hasMany(Venta::class, 'empleado_id');
+    }
 }

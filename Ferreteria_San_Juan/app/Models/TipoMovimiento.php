@@ -11,4 +11,9 @@ class TipoMovimiento extends ModelBase
     protected $table = 'tipos_movimiento';
 
     protected $fillable = ['nombre', 'naturaleza'];
+
+    public function esEntrada(): bool
+    {
+        return $this->naturaleza === 'entrada';
+    }
 }

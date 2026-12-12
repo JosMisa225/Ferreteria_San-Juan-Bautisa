@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CotizacionController;
 use App\Http\Controllers\Api\ProductoController;
+use App\Http\Controllers\Api\VentaController;
 use Illuminate\Support\Facades\Route;
 
 // Laravel agrega el prefijo /api automáticamente a este archivo.
@@ -41,6 +42,15 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::put('/cotizaciones/{cotizacion}', [CotizacionController::class, 'update'])->whereNumber('cotizacion')->name('api.cotizaciones.update');
     Route::delete('/cotizaciones/{cotizacion}', [CotizacionController::class, 'destroy'])->whereNumber('cotizacion')->name('api.cotizaciones.destroy');
     Route::post('/cotizaciones/{cotizacion}/restaurar', [CotizacionController::class, 'restore'])->whereNumber('cotizacion')->name('api.cotizaciones.restore');
+
+    // Ventas. Papelera: GET /ventas?ver=eliminados.
+    Route::get('/ventas', [VentaController::class, 'index'])->name('api.ventas.index');
+    Route::post('/ventas', [VentaController::class, 'store'])->name('api.ventas.store');
+    Route::get('/ventas/{venta}', [VentaController::class, 'show'])->whereNumber('venta')->name('api.ventas.show');
+    Route::put('/ventas/{venta}', [VentaController::class, 'update'])->whereNumber('venta')->name('api.ventas.update');
+    Route::post('/ventas/{venta}/anular', [VentaController::class, 'anular'])->whereNumber('venta')->name('api.ventas.anular');
+    Route::delete('/ventas/{venta}', [VentaController::class, 'destroy'])->whereNumber('venta')->name('api.ventas.destroy');
+    Route::post('/ventas/{venta}/restaurar', [VentaController::class, 'restore'])->whereNumber('venta')->name('api.ventas.restore');
 
     // Aquí se registrarán las rutas API de cada entidad de negocio.
 });

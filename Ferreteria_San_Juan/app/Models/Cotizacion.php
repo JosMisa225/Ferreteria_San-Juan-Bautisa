@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Cotización (encabezado) con sus líneas de detalle.
@@ -13,12 +14,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *   Cotizacion → Empleado         exactamente 1 (N:1, quien la elaboró)
  *   Cotizacion → EstadoCotizacion exactamente 1 (N:1)
  *   Cotizacion 1 → DetalleCotizacion 1..N (al menos una línea, regla de la aplicación)
+ *   Cotizacion 1 → Venta 0..1 (1:1, unique en ventas.cotizacion_id)
  *
  * El total no se guarda: es la suma de cantidad × precio_unitario de sus líneas.
  */
 class Cotizacion extends ModelBase
 {
     public const PENDIENTE = 'Pendiente';
+
+    public const APROBADA = 'Aprobada';
 
     public const CONVERTIDA = 'Convertida';
 
@@ -72,5 +76,17 @@ class Cotizacion extends ModelBase
     public function calcularTotal(): float
     {
         return round($this->detalles->sum(fn ($d) => $d->subtotal()), 2);
+    }
+
+    /** 1:1 — la venta en la que se convirtió (si ya se convirtió). */
+    public function venta(): HasOne
+    {
+        return $this->hasOne(Venta::class, 'cotizacion_id');
+    }
+
+    /** Solo Pendiente o Aprobada se pueden convertir en venta. */
+    public function sePuedeConvertir(): bool
+    {
+        return in_array($this->estado?->nombre, [self::PENDIENTE, self::APROBADA], true);
     }
 }

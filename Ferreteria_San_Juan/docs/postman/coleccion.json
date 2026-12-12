@@ -983,6 +983,332 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Ventas",
+      "description": "Ventas de mostrador (auth:sanctum, 60/min). El servidor pone precios (precio de venta vigente o el cotizado), ISV 15 % sumado al subtotal, totales, empleado (el del token), estado Pagada y la factura si hay un CAI vigente. Cada línea descuenta inventario y se exige existencia suficiente. Anular devuelve el inventario; solo se eliminan ventas anuladas.",
+      "item": [
+        {
+          "name": "Listar ventas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ventas?q=&estado_venta_id=&metodo_pago_id=&fecha_desde=&fecha_hasta=&ver=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "estado_venta_id",
+                  "value": ""
+                },
+                {
+                  "key": "metodo_pago_id",
+                  "value": ""
+                },
+                {
+                  "key": "fecha_desde",
+                  "value": ""
+                },
+                {
+                  "key": "fecha_hasta",
+                  "value": ""
+                },
+                {
+                  "key": "ver",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Paginado, más recientes primero. q busca por palabras: número de factura (000-001-01-00000025, 00000025 o 25), n.º de venta, código de cotización o cliente. Filtros: estado, método de pago, rango de fechas, ver=eliminados."
+          },
+          "response": []
+        },
+        {
+          "name": "Papelera de ventas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ventas?ver=eliminados&q=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver venta",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ventas/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas",
+                "1"
+              ]
+            },
+            "description": "Con líneas, vendedor, factura, subtotal, ISV y total."
+          },
+          "response": []
+        },
+        {
+          "name": "Venta directa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"cliente_id\": null,\n    \"metodo_pago_id\": 1,\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        },\n        {\n            \"producto_id\": 5,\n            \"cantidad\": \"10\"\n        }\n    ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/ventas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas"
+              ]
+            },
+            "description": "201. cliente_id null = consumidor final. Solo producto y cantidad: el precio lo pone el servidor."
+          },
+          "response": [
+            {
+              "name": "422 existencia insuficiente",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Existencia insuficiente de Cemento gris: hay 3.\",\n    \"errors\": {\"detalles.1.cantidad\": [\"Existencia insuficiente de Cemento gris: hay 3.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Convertir cotización en venta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"cotizacion_id\": 3,\n    \"metodo_pago_id\": 2\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/ventas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas"
+              ]
+            },
+            "description": "201. Solo cotizacion_id y método de pago: cliente y líneas salen de la cotización (precio cotizado). La cotización pasa a Convertida."
+          },
+          "response": [
+            {
+              "name": "422 ya convertida",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Esta cotización ya se convirtió en venta.\",\n    \"errors\": {\"cotizacion_id\": [\"Esta cotización ya se convirtió en venta.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Cambiar método de pago",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"metodo_pago_id\": 2\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/ventas/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas",
+                "1"
+              ]
+            },
+            "description": "Solo ventas Pagadas; productos y montos no se modifican."
+          },
+          "response": []
+        },
+        {
+          "name": "Anular venta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ventas/1/anular",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas",
+                "1",
+                "anular"
+              ]
+            },
+            "description": "Estado Anulada; devuelve los productos al inventario. 422 si ya estaba anulada."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar venta anulada",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ventas/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas",
+                "1"
+              ]
+            },
+            "description": "Borrado suave: 204. 422 si la venta está Pagada (anúlela primero)."
+          },
+          "response": [
+            {
+              "name": "422 pagada",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Anule la venta antes de enviarla a la papelera.\",\n    \"errors\": {\"venta\": [\"Anule la venta antes de enviarla a la papelera.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Restaurar venta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ventas/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas",
+                "1",
+                "restaurar"
+              ]
+            },
+            "description": "200. Vuelve como Anulada."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

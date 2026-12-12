@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *   Exactamente uno de los dos (CHECK chk_clientes_un_tipo en MySQL/MariaDB).
  *   Cliente 1 → DireccionCliente 0..N
  *   Cliente 1 → Cotizacion 0..N
+ *   Cliente 1 → Venta 0..N
  */
 class Cliente extends ModelBase
 {
@@ -67,5 +68,10 @@ class Cliente extends ModelBase
     public function correo(): ?string
     {
         return $this->persona ? $this->persona->correo : $this->empresa?->correo;
+    }
+
+    public function ventas(): HasMany
+    {
+        return $this->hasMany(Venta::class, 'cliente_id');
     }
 }

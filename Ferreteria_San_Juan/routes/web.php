@@ -4,6 +4,7 @@ use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\ClienteController;
 use App\Http\Controllers\Web\CotizacionController;
 use App\Http\Controllers\Web\ProductoController;
+use App\Http\Controllers\Web\VentaController;
 use Illuminate\Support\Facades\Route;
 
 // Solo para visitantes sin sesión.
@@ -37,6 +38,14 @@ Route::middleware('auth')->group(function () {
     Route::resource('cotizaciones', CotizacionController::class)
         ->parameters(['cotizaciones' => 'cotizacion'])
         ->where(['cotizacion' => '[0-9]+']);
+
+    // Ventas (SSR). Papelera: ver=eliminados.
+    Route::post('/ventas/{venta}/anular', [VentaController::class, 'anular'])
+        ->whereNumber('venta')->name('ventas.anular');
+    Route::post('/ventas/{venta}/restaurar', [VentaController::class, 'restore'])
+        ->whereNumber('venta')->name('ventas.restore');
+    Route::resource('ventas', VentaController::class)
+        ->where(['venta' => '[0-9]+']);
 
     // Aquí se registrarán las rutas web de cada entidad de negocio.
 });

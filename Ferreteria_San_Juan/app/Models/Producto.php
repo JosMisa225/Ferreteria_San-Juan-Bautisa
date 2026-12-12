@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Producto del inventario.
@@ -67,5 +68,10 @@ class Producto extends ModelBase
     public function bajoExistencia(): bool
     {
         return (float) $this->existencia <= (float) $this->existencia_minima;
+    }
+
+    public function movimientos(): HasMany
+    {
+        return $this->hasMany(MovimientoInventario::class, 'producto_id');
     }
 }

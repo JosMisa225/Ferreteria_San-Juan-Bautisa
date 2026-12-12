@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Venta\IndexVentaRequest;
+use App\Http\Requests\Venta\StoreVentaRequest;
+use App\Http\Requests\Venta\UpdateVentaRequest;
+use App\Http\Resources\VentaResource;
+use App\Models\Venta;
+use App\Queries\VentaQuery;
+use App\Services\VentaService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+
+/**
+ * API de ventas (JSON, protegida con auth:sanctum).
+ */
+class VentaController extends Controller
+{
+    public function __construct(
+        private VentaQuery $consulta,
+        private VentaService $servicio,
+    ) {}
+
+    /** GET /api/ventas — paginado; ver=eliminados para la papelera. */
+    public function index(IndexVentaRequest $request): AnonymousResourceCollection
+    {
+        return VentaResource::collection($this->consulta->paginar($request->filtros()));
+    }
+
+    /** GET /api/ventas/{id} — con líneas, empleado y factura. */
+    public function show(int $venta): VentaResource
+    {
+        return new VentaResource(Venta::with(VentaService::RELACIONES)->findOrFail($venta));
+    }
+
+    /** POST /api/ventas — 201; directa o desde cotización. */
+    public function store(StoreVentaRequest $request): JsonResponse
+    {
+        return (new VentaResource($this->servicio->crear($request->validated())))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    /** PUT /api/ventas/{id} — solo el método de pago. */
+    public function update(UpdateVentaRequest $request, int $venta): VentaResource
+    {
+        return new VentaResource($this->servicio->actualizar($venta, $request->validated()));
+    }
+
+    /** POST /api/ventas/{id}/anular — devuelve el inventario. */
+    public function anular(int $venta): VentaResource
+    {
+        return new VentaResource($this->servicio->anular($venta));
+    }
+
+    /** DELETE /api/ventas/{id} — borrado suave de una venta anulada, 204. */
+    public function destroy(int $venta): Response
+    {
+        $this->servicio->eliminar($venta);
+
+        return response()->noContent();
+    }
+
+    /** POST /api/ventas/{id}/restaurar */
+    public function restore(int $venta): VentaResource
+    {
+        return new VentaResource($this->servicio->restaurar($venta));
+    }
+}

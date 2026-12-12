@@ -9,6 +9,7 @@ use App\Http\Requests\Cotizacion\UpdateCotizacionRequest;
 use App\Models\Cliente;
 use App\Models\Cotizacion;
 use App\Models\EstadoCotizacion;
+use App\Models\MetodoPago;
 use App\Models\Producto;
 use App\Queries\CotizacionQuery;
 use App\Services\CotizacionService;
@@ -63,8 +64,9 @@ class CotizacionController extends Controller
     public function show(int $cotizacion): View
     {
         return view('cotizaciones.show', [
-            'cotizacion' => Cotizacion::with(['cliente.persona', 'cliente.empresa', 'empleado.persona', 'estado', 'detalles.producto.unidadMedida'])
+            'cotizacion' => Cotizacion::with(['cliente.persona', 'cliente.empresa', 'empleado.persona', 'estado', 'detalles.producto.unidadMedida', 'venta'])
                 ->findOrFail($cotizacion),
+            'metodos' => MetodoPago::orderBy('id')->get(['id', 'nombre']),
         ]);
     }
 

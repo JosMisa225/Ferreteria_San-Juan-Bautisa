@@ -30,7 +30,8 @@ class ProductosSeederTest extends TestCase
 
         $this->assertSame(20, Producto::count());
         $this->assertSame(0, Producto::where('created_by', '!=', $admin->id)->count());
-        $this->assertSame(0, Producto::where('existencia', '!=', 0)->count());
+        // ProductosSeeder no inventa existencias: las pone InventarioInicialSeeder con su kardex.
+        $this->assertSame(0, Producto::where('existencia', '!=', 0)->whereDoesntHave('movimientos')->count());
         Categoria::all()->each(fn ($c) => $this->assertSame(4, $c->productos()->count(), $c->nombre));
         $this->assertFalse(Auth::check());
     }

@@ -5,6 +5,12 @@
 | Los valores reales van en .env (nunca en el repositorio).
 */
 return [
+    /*
+    | ISV (Impuesto Sobre Ventas) de Honduras. Los precios de los productos
+    | NO lo incluyen: se suma al subtotal de cada venta.
+    */
+    'isv' => 0.15,
+
     'admin' => [
         'usuario' => env('ADMIN_USUARIO', 'admin'),
         'email' => env('ADMIN_EMAIL'),
