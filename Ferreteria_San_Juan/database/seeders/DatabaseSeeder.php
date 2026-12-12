@@ -24,6 +24,8 @@ class DatabaseSeeder extends Seeder
             CotizacionesSeeder::class, // datos de prueba
             InventarioInicialSeeder::class, // datos de prueba
             VentasSeeder::class, // datos de prueba
+            ProveedoresSeeder::class, // datos de prueba
+            ComprasSeeder::class, // datos de prueba
         ]);
     }
 }

@@ -32,7 +32,7 @@ class VentasSeederTest extends TestCase
         $this->seed();
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
-        $this->assertSame(20, MovimientoInventario::whereNull('venta_id')->count()); // inventario inicial
+        $this->assertSame(20, MovimientoInventario::whereNull('venta_id')->whereNull('compra_id')->count()); // inventario inicial
         $this->assertSame(10, Venta::count());
         $this->assertSame(3, Venta::whereNull('cliente_id')->count());
         $this->assertSame(3, Venta::whereNotNull('cotizacion_id')->count());
@@ -62,6 +62,6 @@ class VentasSeederTest extends TestCase
         $this->seed([InventarioInicialSeeder::class, VentasSeeder::class]);
 
         $this->assertSame(10, Venta::count());
-        $this->assertSame(20, MovimientoInventario::whereNull('venta_id')->count());
+        $this->assertSame(20, MovimientoInventario::whereNull('venta_id')->whereNull('compra_id')->count());
     }
 }
