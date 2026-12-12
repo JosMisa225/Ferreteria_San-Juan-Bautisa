@@ -97,13 +97,14 @@ class InicializacionSistemaTest extends TestCase
         $this->seed();
         Auth::setUser(User::firstOrFail());
         $cargo = Cargo::where('nombre', 'Vendedor')->firstOrFail();
+        $antes = $cargo->empleados()->count(); // el seeder de prueba ya puede traer vendedores
 
         foreach (['0801199900010', '0801199900011'] as $dni) {
             $persona = Persona::create(['dni' => $dni, 'nombre' => 'N', 'apellido' => 'A']);
             Empleado::create(['persona_id' => $persona->id, 'cargo_id' => $cargo->id, 'fecha_contratacion' => now()->toDateString()]);
         }
 
-        $this->assertSame(2, $cargo->empleados()->count());
+        $this->assertSame($antes + 2, $cargo->empleados()->count());
     }
 
     public function test_un_empleado_admite_un_solo_usuario_1_a_1(): void
