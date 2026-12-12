@@ -1,0 +1,45 @@
+{{-- Menú principal agrupado. Se usa en el lateral (escritorio) y en el desplegable (celular). --}}
+@php
+    // grupo => [prefijo de ruta, texto, icono]
+    $grupos = [
+        'Ventas' => [
+            ['ventas', 'Ventas', 'venta'],
+            ['cotizaciones', 'Cotizaciones', 'documento'],
+            ['clientes', 'Clientes', 'personas'],
+            ['direcciones', 'Direcciones', 'ubicacion'],
+            ['cai', 'CAI', 'numeral'],
+        ],
+        'Inventario' => [
+            ['productos', 'Productos', 'producto'],
+            ['compras', 'Compras', 'entrada'],
+            ['proveedores', 'Proveedores', 'empresa'],
+            ['inventario', 'Kardex', 'movimiento'],
+        ],
+        'Reparto' => [
+            ['vehiculos', 'Vehículos', 'camion'],
+        ],
+    ];
+    if (auth()->user()->can('administrar-empleados')) {
+        $grupos['Administración'] = [['empleados', 'Empleados', 'usuario']];
+    }
+@endphp
+
+<nav aria-label="Principal" class="space-y-4">
+    <a href="{{ route('dashboard') }}" class="menu-enlace" @if (request()->routeIs('dashboard')) aria-current="page" @endif>
+        <x-icono nombre="inicio" /> Inicio
+    </a>
+    @foreach ($grupos as $grupo => $enlaces)
+        <div>
+            <p class="mb-1 px-3 text-sm text-slate-400">{{ $grupo }}</p>
+            <ul>
+                @foreach ($enlaces as [$ruta, $texto, $icono])
+                    <li>
+                        <a href="{{ route($ruta.'.index') }}" class="menu-enlace" @if (request()->routeIs($ruta.'.*')) aria-current="page" @endif>
+                            <x-icono :nombre="$icono" /> {{ $texto }}
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endforeach
+</nav>

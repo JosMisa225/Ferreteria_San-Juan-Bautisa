@@ -1,0 +1,18 @@
+{
+    "(and :count more error)": "(y :count error más)",
+    "(and :count more errors)": "(y :count errores más)",
+    "Forbidden": "Acceso denegado",
+    "Go to page :page": "Ir a la página :page",
+    "Not Found": "No encontrado",
+    "Page Expired": "La página expiró",
+    "Pagination Navigation": "Paginación",
+    "Payment Required": "Pago requerido",
+    "Server Error": "Error del servidor",
+    "Service Unavailable": "Servicio no disponible",
+    "Showing": "Mostrando",
+    "Too Many Requests": "Demasiadas solicitudes",
+    "Unauthorized": "No autorizado",
+    "of": "de",
+    "results": "resultados",
+    "to": "a"
+}

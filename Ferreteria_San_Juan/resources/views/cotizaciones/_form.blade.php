@@ -1,7 +1,5 @@
 {{-- Formulario compartido de crear/editar. Variables: $cotizacion, $clientes, $productos, $estados (solo editar). --}}
 @php
-    $campo = 'w-full rounded border px-3 py-2 focus:border-blue-500 focus:outline-none';
-    $borde = fn ($nombre) => $errors->has($nombre) ? 'border-red-500' : 'border-gray-300';
     $lineas = old('detalles', $cotizacion->relationLoaded('detalles')
         ? $cotizacion->detalles->map->only(['producto_id', 'cantidad', 'precio_unitario'])->all()
         : []);
@@ -11,8 +9,8 @@
 
 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <div class="sm:col-span-2">
-        <label for="cliente_id" class="mb-1 block text-sm font-medium">Cliente <span class="text-red-600" aria-hidden="true">*</span></label>
-        <select id="cliente_id" name="cliente_id" required class="{{ $campo }} {{ $borde('cliente_id') }}"
+        <label for="cliente_id" class="etiqueta">Cliente <span class="text-red-600" aria-hidden="true">*</span></label>
+        <select id="cliente_id" name="cliente_id" required class="campo"
                 @error('cliente_id') aria-invalid="true" aria-describedby="cliente_id-error" @enderror>
             <option value="">Seleccione…</option>
             @foreach ($clientes as $cliente)
@@ -21,36 +19,36 @@
                 </option>
             @endforeach
         </select>
-        @error('cliente_id')<p id="cliente_id-error" class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+        @error('cliente_id')<p id="cliente_id-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
     @foreach (['fecha' => 'Fecha', 'fecha_vencimiento' => 'Vence'] as $nombre => $etiqueta)
         <div>
-            <label for="{{ $nombre }}" class="mb-1 block text-sm font-medium">{{ $etiqueta }} <span class="text-red-600" aria-hidden="true">*</span></label>
+            <label for="{{ $nombre }}" class="etiqueta">{{ $etiqueta }} <span class="text-red-600" aria-hidden="true">*</span></label>
             <input id="{{ $nombre }}" name="{{ $nombre }}" type="date" required
                    value="{{ old($nombre, $cotizacion->$nombre?->toDateString() ?? $cotizacion->$nombre) }}"
-                   class="{{ $campo }} {{ $borde($nombre) }}"
+                   class="campo"
                    @error($nombre) aria-invalid="true" aria-describedby="{{ $nombre }}-error" @enderror>
-            @error($nombre)<p id="{{ $nombre }}-error" class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @error($nombre)<p id="{{ $nombre }}-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
     @endforeach
 
     @isset($estados)
         <div>
-            <label for="estado_cotizacion_id" class="mb-1 block text-sm font-medium">Estado <span class="text-red-600" aria-hidden="true">*</span></label>
-            <select id="estado_cotizacion_id" name="estado_cotizacion_id" required class="{{ $campo }} {{ $borde('estado_cotizacion_id') }}">
+            <label for="estado_cotizacion_id" class="etiqueta">Estado <span class="text-red-600" aria-hidden="true">*</span></label>
+            <select id="estado_cotizacion_id" name="estado_cotizacion_id" required class="campo" @error('estado_cotizacion_id') aria-invalid="true" @enderror>
                 @foreach ($estados as $estado)
                     <option value="{{ $estado->id }}" @selected(old('estado_cotizacion_id', $cotizacion->estado_cotizacion_id) == $estado->id)>{{ $estado->nombre }}</option>
                 @endforeach
             </select>
-            @error('estado_cotizacion_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-            <p class="mt-1 text-xs text-gray-500">Al dejar de estar Pendiente ya no se podrá editar.</p>
+            @error('estado_cotizacion_id')<p class="campo-error">{{ $message }}</p>@enderror
+            <p class="mt-1 text-sm text-tinta-suave">Al dejar de estar Pendiente ya no se podrá editar.</p>
         </div>
     @endisset
 
     <div class="sm:col-span-2 lg:col-span-4">
-        <label for="observacion" class="mb-1 block text-sm font-medium">Observación</label>
-        <textarea id="observacion" name="observacion" rows="2" maxlength="2000" class="{{ $campo }} {{ $borde('observacion') }}">{{ old('observacion', $cotizacion->observacion) }}</textarea>
-        @error('observacion')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+        <label for="observacion" class="etiqueta">Observación</label>
+        <textarea id="observacion" name="observacion" rows="2" maxlength="2000" class="campo" @error('observacion') aria-invalid="true" @enderror>{{ old('observacion', $cotizacion->observacion) }}</textarea>
+        @error('observacion')<p class="campo-error">{{ $message }}</p>@enderror
     </div>
 </div>
 
@@ -60,12 +58,12 @@
 
     <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
-            <thead class="text-left text-gray-600">
+            <thead class="text-left text-tinta-suave">
                 <tr>
                     <th scope="col" class="pb-1">Producto</th>
-                    <th scope="col" class="w-32 pb-1 text-right">Cantidad</th>
-                    <th scope="col" class="w-36 pb-1 text-right">Precio (L)</th>
-                    <th scope="col" class="w-32 pb-1 text-right">Subtotal</th>
+                    <th scope="col" class="w-32 pb-1 pr-2 text-right">Cantidad</th>
+                    <th scope="col" class="w-36 pb-1 pr-2 text-right">Precio (L)</th>
+                    <th scope="col" class="w-32 pb-1 pr-2 text-right">Subtotal</th>
                     <th scope="col" class="w-16 pb-1"><span class="sr-only">Quitar</span></th>
                 </tr>
             </thead>
@@ -88,6 +86,6 @@
         @include('cotizaciones._linea', ['i' => '__INDICE__', 'linea' => []])
     </template>
 
-    <button type="button" data-agregar-linea class="mt-2 hidden rounded border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50">+ Agregar producto</button>
-    <p class="mt-1 text-xs text-gray-500">Las filas sin producto ni cantidad se ignoran. Al elegir un producto se propone su precio de venta.</p>
+    <button type="button" data-agregar-linea class="btn btn-secundario mt-2 hidden">+ Agregar producto</button>
+    <p class="mt-1 text-sm text-tinta-suave">Las filas sin producto ni cantidad se ignoran. Al elegir un producto se propone su precio de venta.</p>
 </fieldset>

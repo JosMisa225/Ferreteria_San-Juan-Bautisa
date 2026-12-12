@@ -1,60 +1,60 @@
 @php($papelera = ($filtros['ver'] ?? null) === 'eliminados')
 
-<p class="mb-2 text-sm text-gray-600">
+<p class="mb-2 text-sm text-tinta-suave">
     {{ $productos->total() }} {{ $productos->total() === 1 ? 'producto' : 'productos' }}{{ $papelera ? ' en la papelera' : '' }}
 </p>
 
 @if ($productos->isEmpty())
-    <p class="rounded border border-dashed border-gray-300 p-6 text-center text-gray-500">
+    <p class="rounded border border-dashed border-linea p-6 text-center text-tinta-suave">
         No se encontraron productos con esos criterios.
     </p>
 @else
     <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200 text-sm">
+        <table class="tabla">
             <caption class="sr-only">Listado de productos</caption>
-            <thead class="bg-gray-50 text-left">
+            <thead>
                 <tr>
-                    <th scope="col" class="px-3 py-2">Código</th>
-                    <th scope="col" class="px-3 py-2">Nombre</th>
-                    <th scope="col" class="px-3 py-2">Categoría</th>
-                    <th scope="col" class="px-3 py-2">Marca</th>
-                    <th scope="col" class="px-3 py-2 text-right">Precio (L)</th>
-                    <th scope="col" class="px-3 py-2 text-right">Existencia</th>
-                    <th scope="col" class="px-3 py-2">Estado</th>
-                    <th scope="col" class="px-3 py-2"><span class="sr-only">Acciones</span></th>
+                    <th scope="col">Código</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Categoría</th>
+                    <th scope="col">Marca</th>
+                    <th scope="col" class="text-right">Precio (L)</th>
+                    <th scope="col" class="text-right">Existencia</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col"><span class="sr-only">Acciones</span></th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100">
+            <tbody>
                 @foreach ($productos as $producto)
                     <tr>
-                        <td class="px-3 py-2 font-mono">{{ $producto->codigo }}</td>
-                        <td class="px-3 py-2">{{ $producto->nombre }}</td>
-                        <td class="px-3 py-2">{{ $producto->categoria?->nombre ?? '—' }}</td>
-                        <td class="px-3 py-2">{{ $producto->marca?->nombre ?? 'Genérico' }}</td>
-                        <td class="px-3 py-2 text-right">{{ number_format((float) $producto->precio_venta, 2) }}</td>
-                        <td class="px-3 py-2 text-right">
+                        <td class="font-mono">{{ $producto->codigo }}</td>
+                        <td>{{ $producto->nombre }}</td>
+                        <td>{{ $producto->categoria?->nombre ?? '—' }}</td>
+                        <td>{{ $producto->marca?->nombre ?? 'Genérico' }}</td>
+                        <td class="text-right">{{ number_format((float) $producto->precio_venta, 2) }}</td>
+                        <td class="text-right">
                             {{ rtrim(rtrim(number_format((float) $producto->existencia, 2), '0'), '.') }}
                             {{ $producto->unidadMedida?->abreviatura }}
                             @if ($producto->bajoExistencia())
-                                <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">Bajo mínimo</span>
+                                <span class="insignia ml-1 bg-amber-100 text-amber-800">Bajo mínimo</span>
                             @endif
                         </td>
-                        <td class="px-3 py-2">{{ $producto->estadoProducto?->nombre ?? '—' }}</td>
-                        <td class="px-3 py-2">
-                            <div class="flex justify-end gap-2">
+                        <td>{{ $producto->estadoProducto?->nombre ?? '—' }}</td>
+                        <td>
+                            <div class="flex justify-end gap-1">
                                 @if ($papelera)
                                     <form method="POST" action="{{ route('productos.restore', $producto->id) }}">
                                         @csrf
-                                        <button type="submit" class="text-green-700 hover:underline">Restaurar</button>
+                                        <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
                                     </form>
                                 @else
-                                    <a href="{{ route('productos.show', $producto->id) }}" class="text-blue-700 hover:underline">Ver</a>
-                                    <a href="{{ route('productos.edit', $producto->id) }}" class="text-blue-700 hover:underline">Editar</a>
+                                    <a href="{{ route('productos.show', $producto->id) }}" class="tabla-accion text-marca">Ver</a>
+                                    <a href="{{ route('productos.edit', $producto->id) }}" class="tabla-accion text-marca">Editar</a>
                                     <form method="POST" action="{{ route('productos.destroy', $producto->id) }}"
                                           onsubmit="return confirm('¿Enviar «{{ addslashes($producto->nombre) }}» a la papelera?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="text-red-700 hover:underline">Eliminar</button>
+                                        <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
                                     </form>
                                 @endif
                             </div>

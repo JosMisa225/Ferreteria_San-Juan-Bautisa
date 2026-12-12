@@ -1,7 +1,5 @@
 {{-- Formulario compartido de crear/editar. Con facturas emitidas, los datos fiscales quedan de solo lectura. --}}
 @php
-    $campo = 'w-full rounded border px-3 py-2 focus:border-blue-500 focus:outline-none read-only:bg-gray-100';
-    $borde = fn ($nombre) => $errors->has($nombre) ? 'border-red-500' : 'border-gray-300';
     $bloqueado = $cai->exists && $cai->tieneFacturas();
     $campos = [
         'codigo' => ['Código CAI', 'text', 'sm:col-span-2 lg:col-span-4', ['maxlength' => 40, 'placeholder' => 'Ej. 35A1B2-C3D4E5-F6A7B8-C9D0E1-F2A3B4-C5'], true],
@@ -15,7 +13,7 @@
 @endphp
 
 @if ($bloqueado)
-    <p class="rounded border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+    <p class="aviso-atencion text-sm">
         Este CAI ya tiene facturas (último correlativo {{ $cai->ultimoCorrelativo() }}): solo se pueden cambiar la fecha límite,
         el rango final (desde {{ $cai->ultimoCorrelativo() }}) y si está activo.
     </p>
@@ -27,13 +25,13 @@
             $valor = old($nombre, $nombre === 'fecha_limite_emision' ? $cai->fecha_limite_emision?->toDateString() : $cai->$nombre);
         @endphp
         <div class="{{ $columnas }}">
-            <label for="{{ $nombre }}" class="mb-1 block text-sm font-medium">{{ $etiqueta }} <span class="text-red-600" aria-hidden="true">*</span></label>
+            <label for="{{ $nombre }}" class="etiqueta">{{ $etiqueta }} <span class="text-red-600" aria-hidden="true">*</span></label>
             <input id="{{ $nombre }}" name="{{ $nombre }}" type="{{ $tipo }}" value="{{ $valor }}" required
                    @foreach ($extra as $atributo => $v) {{ $atributo }}="{{ $v }}" @endforeach
                    @if ($bloqueado && $fijo) readonly @endif
-                   class="{{ $campo }} {{ $borde($nombre) }} {{ in_array($nombre, ['codigo', 'establecimiento', 'punto_emision', 'tipo_documento']) ? 'font-mono uppercase' : '' }}"
+                   class="campo {{ in_array($nombre, ['codigo', 'establecimiento', 'punto_emision', 'tipo_documento']) ? 'font-mono uppercase' : '' }}"
                    @error($nombre) aria-invalid="true" aria-describedby="{{ $nombre }}-error" @enderror>
-            @error($nombre)<p id="{{ $nombre }}-error" class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @error($nombre)<p id="{{ $nombre }}-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
     @endforeach
 

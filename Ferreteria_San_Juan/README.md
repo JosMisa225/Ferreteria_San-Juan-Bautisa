@@ -66,6 +66,22 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 
 Todos los usuarios autenticados comparten el mismo acceso, excepto el módulo Empleados, que es solo para el rol Administrador (ver abajo).
 
+## Diseño de las pantallas
+
+Gris industrial con naranja de seguridad, definido con la skill `ui-ux-pro-max`. Blade y Tailwind, sin librerías de componentes.
+
+| Pieza | Archivo |
+|---|---|
+| Colores, tipografía y clases comunes | `resources/css/app.css` (`btn`, `btn-primario`, `btn-secundario`, `btn-peligro`, `titulo`, `tarjeta`, `etiqueta`, `campo`, `campo-error`, `tabla`, `tabla-accion`, `enlace`, `aviso-exito`, `aviso-error`, `aviso-atencion`, `insignia`, `placa`) |
+| Menú lateral (desplegable en celular) | `resources/views/layouts/{app,_menu,_cuenta}.blade.php`; los enlaces nuevos se agregan en `_menu` |
+| Iconos | `<x-icono nombre="camion" />` (`resources/views/components/icono.blade.php`, Heroicons) |
+| Nombre del negocio | `config('ferreteria.nombre')` |
+
+- Las fuentes Fira Sans y Fira Code vienen de npm (`@fontsource`): tras actualizar el proyecto ejecute `npm install` y `npm run build`.
+- Los formularios marcan un campo con error mediante `aria-invalid="true"`; la clase `campo` le pone el borde rojo.
+- Todos los módulos usan estas clases. En celular, las líneas de venta, compra y cotización se apilan para ver cantidad y total sin desplazarse de lado.
+- **Idioma:** los mensajes de validación, la paginación y los errores están en español (`lang/es` y `lang/es.json`); el idioma se fija en `config/app.php`.
+
 ## Módulo Productos
 
 CRUD completo sobre la migración `2026_12_12_200022_create_productos_table.php`.

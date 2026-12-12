@@ -48,7 +48,7 @@ class VehiculoWebTest extends TestCase
         $this->post(route('vehiculos.store'), $this->datos())
             ->assertRedirect(route('vehiculos.show', Vehiculo::sole()->id));
 
-        $this->get(route('vehiculos.show', Vehiculo::sole()->id))->assertOk()->assertSee('Vehículo HAA1234')->assertSee('Toyota');
+        $this->get(route('vehiculos.show', Vehiculo::sole()->id))->assertOk()->assertSee('Vehículo HAA1234 ·')->assertSee('Toyota');
         $this->get(route('vehiculos.create'))->assertSee('<option value="Toyota">', false);
     }
 

@@ -1,55 +1,55 @@
 @php($papelera = ($filtros['ver'] ?? null) === 'eliminados')
 
-<p class="mb-2 text-sm text-gray-600">
+<p class="mb-2 text-sm text-tinta-suave">
     {{ $cotizaciones->total() }} {{ $cotizaciones->total() === 1 ? 'cotización' : 'cotizaciones' }}{{ $papelera ? ' en la papelera' : '' }}
 </p>
 
 @if ($cotizaciones->isEmpty())
-    <p class="rounded border border-dashed border-gray-300 p-6 text-center text-gray-500">
+    <p class="rounded border border-dashed border-linea p-6 text-center text-tinta-suave">
         No se encontraron cotizaciones con esos criterios.
     </p>
 @else
     <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200 text-sm">
+        <table class="tabla">
             <caption class="sr-only">Listado de cotizaciones</caption>
-            <thead class="bg-gray-50 text-left">
+            <thead>
                 <tr>
-                    <th scope="col" class="px-3 py-2">Código</th>
-                    <th scope="col" class="px-3 py-2">Cliente</th>
-                    <th scope="col" class="px-3 py-2">Fecha</th>
-                    <th scope="col" class="px-3 py-2">Vence</th>
-                    <th scope="col" class="px-3 py-2">Estado</th>
-                    <th scope="col" class="px-3 py-2 text-right">Total (L)</th>
-                    <th scope="col" class="px-3 py-2"><span class="sr-only">Acciones</span></th>
+                    <th scope="col">Código</th>
+                    <th scope="col">Cliente</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Vence</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col" class="text-right">Total (L)</th>
+                    <th scope="col"><span class="sr-only">Acciones</span></th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100">
+            <tbody>
                 @foreach ($cotizaciones as $cotizacion)
                     <tr>
-                        <td class="px-3 py-2 font-mono">{{ $cotizacion->codigo }}</td>
-                        <td class="px-3 py-2">{{ $cotizacion->cliente?->nombreMostrar() ?? '—' }}</td>
-                        <td class="px-3 py-2">{{ $cotizacion->fecha?->format('d/m/Y') }}</td>
-                        <td class="px-3 py-2">{{ $cotizacion->fecha_vencimiento?->format('d/m/Y') }}</td>
-                        <td class="px-3 py-2">@include('cotizaciones._estado', ['estado' => $cotizacion->estado])</td>
-                        <td class="px-3 py-2 text-right">{{ number_format((float) $cotizacion->total, 2) }}</td>
-                        <td class="px-3 py-2">
-                            <div class="flex justify-end gap-2">
+                        <td class="font-mono">{{ $cotizacion->codigo }}</td>
+                        <td>{{ $cotizacion->cliente?->nombreMostrar() ?? '—' }}</td>
+                        <td>{{ $cotizacion->fecha?->format('d/m/Y') }}</td>
+                        <td>{{ $cotizacion->fecha_vencimiento?->format('d/m/Y') }}</td>
+                        <td>@include('cotizaciones._estado', ['estado' => $cotizacion->estado])</td>
+                        <td class="text-right">{{ number_format((float) $cotizacion->total, 2) }}</td>
+                        <td>
+                            <div class="flex justify-end gap-1">
                                 @if ($papelera)
                                     <form method="POST" action="{{ route('cotizaciones.restore', $cotizacion->id) }}">
                                         @csrf
-                                        <button type="submit" class="text-green-700 hover:underline">Restaurar</button>
+                                        <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
                                     </form>
                                 @else
-                                    <a href="{{ route('cotizaciones.show', $cotizacion->id) }}" class="text-blue-700 hover:underline">Ver</a>
+                                    <a href="{{ route('cotizaciones.show', $cotizacion->id) }}" class="tabla-accion text-marca">Ver</a>
                                     @if ($cotizacion->esPendiente())
-                                        <a href="{{ route('cotizaciones.edit', $cotizacion->id) }}" class="text-blue-700 hover:underline">Editar</a>
+                                        <a href="{{ route('cotizaciones.edit', $cotizacion->id) }}" class="tabla-accion text-marca">Editar</a>
                                     @endif
                                     @if ($cotizacion->estado?->nombre !== 'Convertida')
                                         <form method="POST" action="{{ route('cotizaciones.destroy', $cotizacion->id) }}"
                                               onsubmit="return confirm('¿Enviar la cotización {{ $cotizacion->codigo }} a la papelera?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="text-red-700 hover:underline">Eliminar</button>
+                                            <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
                                         </form>
                                     @endif
                                 @endif

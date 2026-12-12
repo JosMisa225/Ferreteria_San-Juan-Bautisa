@@ -9,26 +9,26 @@
 
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-semibold">{{ $empresa->razon_social }}</h1>
-            <p class="mt-1 text-sm text-gray-600">
+            <h1 class="titulo">{{ $empresa->razon_social }}</h1>
+            <p class="mt-1 text-sm text-tinta-suave">
                 Proveedor · RTN <span class="font-mono">{{ $empresa->rtn }}</span>
                 @if ($empresa->cliente)
-                    · <a href="{{ route('clientes.show', $empresa->cliente->id) }}" class="text-blue-700 hover:underline">también es cliente</a>
+                    · <a href="{{ route('clientes.show', $empresa->cliente->id) }}" class="enlace">también es cliente</a>
                 @endif
             </p>
         </div>
-        <div class="flex gap-2">
-            <a href="{{ route('proveedores.edit', $proveedor->id) }}" class="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">Editar</a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('proveedores.edit', $proveedor->id) }}" class="btn btn-primario">Editar</a>
             <form method="POST" action="{{ route('proveedores.destroy', $proveedor->id) }}"
                   onsubmit="return confirm('¿Enviar este proveedor a la papelera? La empresa y sus contactos se conservan.')">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="rounded border border-red-300 px-4 py-2 text-red-700 hover:bg-red-50">Eliminar</button>
+                <button type="submit" class="btn btn-peligro">Eliminar</button>
             </form>
         </div>
     </div>
 
-    <dl class="grid gap-x-6 gap-y-3 rounded bg-white p-6 shadow sm:grid-cols-2 lg:grid-cols-4">
+    <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-2 lg:grid-cols-4">
         @foreach ([
             'Correo' => $empresa->correo ?? '—',
             'Dirección' => $empresa->direccion ?? '—',
@@ -36,43 +36,43 @@
             'Registrado' => $proveedor->created_at?->format('d/m/Y H:i').' por usuario #'.$proveedor->created_by,
         ] as $etiqueta => $valor)
             <div>
-                <dt class="text-sm text-gray-500">{{ $etiqueta }}</dt>
+                <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>
                 <dd class="font-medium">{{ $valor }}</dd>
             </div>
         @endforeach
     </dl>
 
-    <section class="mt-6 rounded bg-white p-6 shadow">
+    <section class="mt-6 tarjeta">
         <h2 class="mb-3 text-lg font-medium">Contactos</h2>
 
         @if ($proveedor->contactos->isEmpty())
-            <p class="mb-4 text-sm text-gray-500">Este proveedor todavía no tiene contactos.</p>
+            <p class="mb-4 text-sm text-tinta-suave">Este proveedor todavía no tiene contactos.</p>
         @else
             <div class="mb-6 overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <table class="tabla">
                     <caption class="sr-only">Contactos del proveedor</caption>
-                    <thead class="bg-gray-50 text-left">
+                    <thead>
                         <tr>
-                            <th scope="col" class="px-3 py-2">Nombre</th>
-                            <th scope="col" class="px-3 py-2">Cargo</th>
-                            <th scope="col" class="px-3 py-2">Teléfonos</th>
-                            <th scope="col" class="px-3 py-2">Correo</th>
-                            <th scope="col" class="px-3 py-2"><span class="sr-only">Acciones</span></th>
+                            <th scope="col">Nombre</th>
+                            <th scope="col">Cargo</th>
+                            <th scope="col">Teléfonos</th>
+                            <th scope="col">Correo</th>
+                            <th scope="col"><span class="sr-only">Acciones</span></th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody>
                         @foreach ($proveedor->contactos as $contacto)
                             <tr>
-                                <td class="px-3 py-2">{{ $contacto->persona->nombreCompleto() }}</td>
-                                <td class="px-3 py-2">{{ $contacto->cargo?->nombre }}</td>
-                                <td class="px-3 py-2">{{ $contacto->persona->telefonos->pluck('numero')->join(', ') ?: '—' }}</td>
-                                <td class="px-3 py-2">{{ $contacto->persona->correo ?? '—' }}</td>
-                                <td class="px-3 py-2 text-right">
+                                <td>{{ $contacto->persona->nombreCompleto() }}</td>
+                                <td>{{ $contacto->cargo?->nombre }}</td>
+                                <td>{{ $contacto->persona->telefonos->pluck('numero')->join(', ') ?: '—' }}</td>
+                                <td>{{ $contacto->persona->correo ?? '—' }}</td>
+                                <td class="text-right">
                                     <form method="POST" action="{{ route('proveedores.contactos.destroy', [$proveedor->id, $contacto->id]) }}"
                                           onsubmit="return confirm('¿Quitar a {{ $contacto->persona->nombreCompleto() }} como contacto?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="text-red-700 hover:underline">Quitar</button>
+                                        <button type="submit" class="tabla-accion text-red-700">Quitar</button>
                                     </form>
                                 </td>
                             </tr>
@@ -82,14 +82,10 @@
             </div>
         @endif
 
-        @php
-            $campo = 'w-full rounded border px-3 py-2 focus:border-blue-500 focus:outline-none';
-            $borde = fn ($nombre) => $errors->has($nombre) ? 'border-red-500' : 'border-gray-300';
-        @endphp
-        <form method="POST" action="{{ route('proveedores.contactos.store', $proveedor->id) }}" class="space-y-3 border-t border-gray-200 pt-4" novalidate>
+                <form method="POST" action="{{ route('proveedores.contactos.store', $proveedor->id) }}" class="space-y-3 border-t border-slate-200 pt-4" novalidate>
             @csrf
             <h3 class="font-medium">Agregar contacto</h3>
-            <p class="text-xs text-gray-500">El DNI es opcional. Si ya existe una persona con ese DNI, se usa la registrada y no hace falta escribir su nombre.</p>
+            <p class="text-sm text-tinta-suave">El DNI es opcional. Si ya existe una persona con ese DNI, se usa la registrada y no hace falta escribir su nombre.</p>
             <div class="grid gap-3 sm:grid-cols-3">
                 @foreach ([
                     'nombre' => ['Nombre', 'text', 100],
@@ -99,26 +95,26 @@
                     'telefono' => ['Teléfono', 'tel', 20],
                 ] as $nombre => [$etiqueta, $tipo, $max])
                     <div>
-                        <label for="contacto-{{ $nombre }}" class="mb-1 block text-sm">{{ $etiqueta }}</label>
+                        <label for="contacto-{{ $nombre }}" class="etiqueta">{{ $etiqueta }}</label>
                         <input id="contacto-{{ $nombre }}" name="{{ $nombre }}" type="{{ $tipo }}" maxlength="{{ $max }}" value="{{ old($nombre) }}"
-                               class="{{ $campo }} {{ $borde($nombre) }}"
+                               class="campo"
                                @error($nombre) aria-invalid="true" aria-describedby="contacto-{{ $nombre }}-error" @enderror>
-                        @error($nombre)<p id="contacto-{{ $nombre }}-error" class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                        @error($nombre)<p id="contacto-{{ $nombre }}-error" class="campo-error">{{ $message }}</p>@enderror
                     </div>
                 @endforeach
                 <div>
-                    <label for="cargo_contacto_id" class="mb-1 block text-sm">Cargo <span class="text-red-600" aria-hidden="true">*</span></label>
-                    <select id="cargo_contacto_id" name="cargo_contacto_id" required class="{{ $campo }} {{ $borde('cargo_contacto_id') }}">
+                    <label for="cargo_contacto_id" class="etiqueta">Cargo <span class="text-red-600" aria-hidden="true">*</span></label>
+                    <select id="cargo_contacto_id" name="cargo_contacto_id" required class="campo" @error('cargo_contacto_id') aria-invalid="true" @enderror>
                         @foreach ($cargos as $cargo)
                             <option value="{{ $cargo->id }}" @selected(old('cargo_contacto_id') == $cargo->id)>{{ $cargo->nombre }}</option>
                         @endforeach
                     </select>
-                    @error('cargo_contacto_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    @error('cargo_contacto_id')<p class="campo-error">{{ $message }}</p>@enderror
                 </div>
             </div>
-            <button type="submit" class="rounded bg-gray-800 px-4 py-2 text-white hover:bg-gray-700">Agregar contacto</button>
+            <button type="submit" class="btn btn-secundario">Agregar contacto</button>
         </form>
     </section>
 
-    <a href="{{ route('proveedores.index') }}" class="mt-6 inline-block text-blue-700 hover:underline">← Volver al listado</a>
+    <a href="{{ route('proveedores.index') }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al listado</a>
 @endsection

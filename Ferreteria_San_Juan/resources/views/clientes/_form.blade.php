@@ -4,8 +4,6 @@
     Variables: $tipo ('natural' | 'juridico'), $cliente.
 --}}
 @php
-    $campo = 'w-full rounded border px-3 py-2 focus:border-blue-500 focus:outline-none';
-    $borde = fn ($nombre) => $errors->has($nombre) ? 'border-red-500' : 'border-gray-300';
     $origen = $tipo === 'natural' ? $cliente->persona : $cliente->empresa;
     $valor = fn ($nombre) => old($nombre, $origen?->$nombre);
     $campos = $tipo === 'natural'
@@ -31,24 +29,24 @@
 
     @foreach ($campos as [$nombre, $etiqueta, $tipoInput, $max, $requerido, $modo])
         <div>
-            <label for="{{ $nombre }}" class="mb-1 block text-sm font-medium">{{ $etiqueta }} @if ($requerido)<span class="text-red-600" aria-hidden="true">*</span>@endif</label>
+            <label for="{{ $nombre }}" class="etiqueta">{{ $etiqueta }} @if ($requerido)<span class="text-red-600" aria-hidden="true">*</span>@endif</label>
             <input id="{{ $nombre }}" name="{{ $nombre }}" type="{{ $tipoInput }}" maxlength="{{ $max }}" @required($requerido)
                    @if ($modo) inputmode="{{ $modo }}" @endif
-                   value="{{ $valor($nombre) }}" class="{{ $campo }} {{ $borde($nombre) }}"
+                   value="{{ $valor($nombre) }}" class="campo"
                    @error($nombre) aria-invalid="true" aria-describedby="{{ $nombre }}-error" @enderror>
-            @error($nombre)<p id="{{ $nombre }}-error" class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @error($nombre)<p id="{{ $nombre }}-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
     @endforeach
 
     @if ($tipo === 'natural')
         <div>
-            <label for="sexo" class="mb-1 block text-sm font-medium">Sexo</label>
-            <select id="sexo" name="sexo" class="{{ $campo }} {{ $borde('sexo') }}">
+            <label for="sexo" class="etiqueta">Sexo</label>
+            <select id="sexo" name="sexo" class="campo" @error('sexo') aria-invalid="true" @enderror>
                 <option value="">Sin especificar</option>
                 <option value="M" @selected($valor('sexo') === 'M')>Masculino</option>
                 <option value="F" @selected($valor('sexo') === 'F')>Femenino</option>
             </select>
-            @error('sexo')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+            @error('sexo')<p class="campo-error">{{ $message }}</p>@enderror
         </div>
     @endif
 </fieldset>
@@ -62,7 +60,7 @@
 <fieldset>
     <legend class="mb-2 text-lg font-medium">Teléfonos</legend>
     @if ($tipo === 'juridico')
-        <p class="mb-2 text-xs text-gray-500">Son los teléfonos de la empresa: si también es proveedor, se comparten.</p>
+        <p class="mb-2 text-sm text-tinta-suave">Son los teléfonos de la empresa: si también es proveedor, se comparten.</p>
     @endif
     @error('telefonos')<p class="mb-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
     <div class="grid gap-3 sm:grid-cols-5">
@@ -70,8 +68,8 @@
             <div>
                 <label for="telefonos-{{ $i }}" class="sr-only">Teléfono {{ $i + 1 }}</label>
                 <input id="telefonos-{{ $i }}" name="telefonos[]" type="tel" maxlength="20" value="{{ $numero }}"
-                       placeholder="9999-0000" class="{{ $campo }} {{ $borde("telefonos.$i") }}">
-                @error("telefonos.$i")<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                       placeholder="9999-0000" class="campo" @error("telefonos.$i") aria-invalid="true" @enderror>
+                @error("telefonos.$i")<p class="campo-error">{{ $message }}</p>@enderror
             </div>
         @endforeach
     </div>

@@ -5,6 +5,9 @@
 | Los valores reales van en .env (nunca en el repositorio).
 */
 return [
+    // Nombre del negocio que se muestra en las pantallas.
+    'nombre' => 'Ferretería San Juan Bautista',
+
     /*
     | ISV (Impuesto Sobre Ventas) de Honduras. Los precios de los productos
     | NO lo incluyen: se suma al subtotal de cada venta.

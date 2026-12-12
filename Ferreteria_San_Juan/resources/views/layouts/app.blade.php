@@ -1,53 +1,50 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="es">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Inicio') · {{ config('app.name') }}</title>
+    <title>@yield('title', 'Inicio') · {{ config('ferreteria.nombre') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-gray-100 text-gray-900">
+<body class="min-h-screen bg-fondo text-tinta">
     @auth
-        <header class="bg-white shadow">
-            <nav class="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3" aria-label="Principal">
-                <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-                    <a href="{{ route('dashboard') }}" class="font-semibold">{{ config('app.name') }}</a>
-                    <a href="{{ route('productos.index') }}" class="text-sm hover:underline @if (request()->routeIs('productos.*')) font-semibold text-blue-700 @endif">Productos</a>
-                    <a href="{{ route('clientes.index') }}" class="text-sm hover:underline @if (request()->routeIs('clientes.*')) font-semibold text-blue-700 @endif">Clientes</a>
-                    <a href="{{ route('direcciones.index') }}" class="text-sm hover:underline @if (request()->routeIs('direcciones.*')) font-semibold text-blue-700 @endif">Direcciones</a>
-                    <a href="{{ route('proveedores.index') }}" class="text-sm hover:underline @if (request()->routeIs('proveedores.*')) font-semibold text-blue-700 @endif">Proveedores</a>
-                    <a href="{{ route('compras.index') }}" class="text-sm hover:underline @if (request()->routeIs('compras.*')) font-semibold text-blue-700 @endif">Compras</a>
-                    <a href="{{ route('inventario.index') }}" class="text-sm hover:underline @if (request()->routeIs('inventario.*')) font-semibold text-blue-700 @endif">Kardex</a>
-                    <a href="{{ route('vehiculos.index') }}" class="text-sm hover:underline @if (request()->routeIs('vehiculos.*')) font-semibold text-blue-700 @endif">Vehículos</a>
-                    @can('administrar-empleados')
-                        <a href="{{ route('empleados.index') }}" class="text-sm hover:underline @if (request()->routeIs('empleados.*')) font-semibold text-blue-700 @endif">Empleados</a>
-                    @endcan
-                    <a href="{{ route('cotizaciones.index') }}" class="text-sm hover:underline @if (request()->routeIs('cotizaciones.*')) font-semibold text-blue-700 @endif">Cotizaciones</a>
-                    <a href="{{ route('ventas.index') }}" class="text-sm hover:underline @if (request()->routeIs('ventas.*')) font-semibold text-blue-700 @endif">Ventas</a>
-                    <a href="{{ route('cai.index') }}" class="text-sm hover:underline @if (request()->routeIs('cai.*')) font-semibold text-blue-700 @endif">CAI</a>
+        <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2">Saltar al contenido</a>
+
+        {{-- Celular y tableta: barra superior; <details> abre el menú sin JavaScript. --}}
+        <header class="sticky top-0 z-30 bg-acero text-white lg:hidden">
+            <div class="franja h-1.5" aria-hidden="true"></div>
+            <details>
+                <summary class="flex min-h-14 list-none items-center justify-between gap-3 px-4 [&::-webkit-details-marker]:hidden">
+                    <span class="font-semibold">{{ config('ferreteria.nombre') }}</span>
+                    <span class="flex items-center gap-2"><x-icono nombre="menu" class="size-6" /> Menú</span>
+                </summary>
+                <div class="max-h-[calc(100dvh-3.875rem)] overflow-y-auto border-t border-acero-claro scheme-dark">
+                    <div class="p-3">@include('layouts._menu')</div>
+                    @include('layouts._cuenta')
                 </div>
-                <div class="flex shrink-0 items-center gap-4">
-                    <span class="text-sm text-gray-600">{{ auth()->user()->name }}</span>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="rounded bg-gray-800 px-3 py-1.5 text-sm text-white hover:bg-gray-700">
-                            Cerrar sesión
-                        </button>
-                    </form>
-                </div>
-            </nav>
+            </details>
         </header>
+
+        {{-- Escritorio: menú lateral fijo. --}}
+        <aside class="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col bg-acero lg:flex">
+            <div class="franja h-1.5 shrink-0" aria-hidden="true"></div>
+            <a href="{{ route('dashboard') }}" class="block shrink-0 px-6 py-5 text-lg leading-tight font-semibold text-white">{{ config('ferreteria.nombre') }}</a>
+            <div class="flex-1 overflow-y-auto px-3 pb-4 scheme-dark">
+                @include('layouts._menu')
+            </div>
+            @include('layouts._cuenta')
+        </aside>
     @endauth
 
-    <main class="mx-auto max-w-6xl px-4 py-8">
-        @if (session('status'))
-            <div class="mb-4 rounded border border-green-300 bg-green-50 px-4 py-2 text-green-800" role="status">
-                {{ session('status') }}
-            </div>
-        @endif
+    <main id="contenido" class="px-4 py-6 sm:px-6 lg:py-8 @auth lg:ml-60 lg:px-8 @endauth">
+        <div class="mx-auto max-w-6xl">
+            @if (session('status'))
+                <div class="aviso-exito" role="status">{{ session('status') }}</div>
+            @endif
 
-        @yield('content')
+            @yield('content')
+        </div>
     </main>
 </body>
 </html>

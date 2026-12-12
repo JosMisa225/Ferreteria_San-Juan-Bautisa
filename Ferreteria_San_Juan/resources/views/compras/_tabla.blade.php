@@ -2,54 +2,54 @@
     $papelera = ($filtros['ver'] ?? null) === 'eliminados';
 @endphp
 
-<p class="mb-2 text-sm text-gray-600">
+<p class="mb-2 text-sm text-tinta-suave">
     {{ $compras->total() }} {{ $compras->total() === 1 ? 'compra' : 'compras' }}{{ $papelera ? ' en la papelera' : '' }}
 </p>
 
 @if ($compras->isEmpty())
-    <p class="rounded border border-dashed border-gray-300 p-6 text-center text-gray-500">
+    <p class="rounded border border-dashed border-linea p-6 text-center text-tinta-suave">
         No se encontraron compras con esos criterios.
     </p>
 @else
     <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200 text-sm">
+        <table class="tabla">
             <caption class="sr-only">Listado de compras</caption>
-            <thead class="bg-gray-50 text-left">
+            <thead>
                 <tr>
-                    <th scope="col" class="px-3 py-2">N.º</th>
-                    <th scope="col" class="px-3 py-2">Fecha</th>
-                    <th scope="col" class="px-3 py-2">Proveedor</th>
-                    <th scope="col" class="px-3 py-2">Factura del proveedor</th>
-                    <th scope="col" class="px-3 py-2 text-right">Líneas</th>
-                    <th scope="col" class="px-3 py-2 text-right">Total (L)</th>
-                    <th scope="col" class="px-3 py-2"><span class="sr-only">Acciones</span></th>
+                    <th scope="col">N.º</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Proveedor</th>
+                    <th scope="col">Factura del proveedor</th>
+                    <th scope="col" class="text-right">Líneas</th>
+                    <th scope="col" class="text-right">Total (L)</th>
+                    <th scope="col"><span class="sr-only">Acciones</span></th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100">
+            <tbody>
                 @foreach ($compras as $compra)
                     <tr>
-                        <td class="px-3 py-2 font-mono">#{{ $compra->id }}</td>
-                        <td class="px-3 py-2">{{ $compra->fecha?->format('d/m/Y H:i') }}</td>
-                        <td class="px-3 py-2">{{ $compra->proveedor?->empresa?->razon_social }}</td>
-                        <td class="px-3 py-2 font-mono">{{ $compra->numero_factura_proveedor }}</td>
-                        <td class="px-3 py-2 text-right">{{ $compra->detalles_count }}</td>
-                        <td class="px-3 py-2 text-right font-mono">{{ number_format((float) $compra->total_calculado, 2) }}</td>
-                        <td class="px-3 py-2">
-                            <div class="flex justify-end gap-2">
+                        <td class="font-mono">#{{ $compra->id }}</td>
+                        <td>{{ $compra->fecha?->format('d/m/Y H:i') }}</td>
+                        <td>{{ $compra->proveedor?->empresa?->razon_social }}</td>
+                        <td class="font-mono">{{ $compra->numero_factura_proveedor }}</td>
+                        <td class="text-right">{{ $compra->detalles_count }}</td>
+                        <td class="text-right font-mono">{{ number_format((float) $compra->total_calculado, 2) }}</td>
+                        <td>
+                            <div class="flex justify-end gap-1">
                                 @if ($papelera)
                                     <form method="POST" action="{{ route('compras.restore', $compra->id) }}"
                                           onsubmit="return confirm('¿Restaurar la compra #{{ $compra->id }}? Su mercadería se sumará de nuevo al inventario.')">
                                         @csrf
-                                        <button type="submit" class="text-green-700 hover:underline">Restaurar</button>
+                                        <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
                                     </form>
                                 @else
-                                    <a href="{{ route('compras.show', $compra->id) }}" class="text-blue-700 hover:underline">Ver</a>
-                                    <a href="{{ route('compras.edit', $compra->id) }}" class="text-blue-700 hover:underline">Editar</a>
+                                    <a href="{{ route('compras.show', $compra->id) }}" class="tabla-accion text-marca">Ver</a>
+                                    <a href="{{ route('compras.edit', $compra->id) }}" class="tabla-accion text-marca">Editar</a>
                                     <form method="POST" action="{{ route('compras.destroy', $compra->id) }}"
                                           onsubmit="return confirm('¿Enviar la compra #{{ $compra->id }} a la papelera? Su mercadería se restará del inventario.')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="text-red-700 hover:underline">Eliminar</button>
+                                        <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
                                     </form>
                                 @endif
                             </div>
