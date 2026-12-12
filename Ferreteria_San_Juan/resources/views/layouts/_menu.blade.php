@@ -16,6 +16,7 @@
             ['inventario', 'Kardex', 'movimiento'],
         ],
         'Reparto' => [
+            ['rutas', 'Rutas', 'mapa'],
             ['vehiculos', 'Vehículos', 'camion'],
         ],
     ];

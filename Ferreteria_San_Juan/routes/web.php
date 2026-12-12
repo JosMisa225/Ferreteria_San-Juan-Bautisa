@@ -10,6 +10,7 @@ use App\Http\Controllers\Web\EmpleadoController;
 use App\Http\Controllers\Web\InventarioController;
 use App\Http\Controllers\Web\ProductoController;
 use App\Http\Controllers\Web\ProveedorController;
+use App\Http\Controllers\Web\RutaController;
 use App\Http\Controllers\Web\VehiculoController;
 use App\Http\Controllers\Web\VentaController;
 use Illuminate\Support\Facades\Route;
@@ -98,6 +99,15 @@ Route::middleware(['auth', 'acceso'])->group(function () {
         ->whereNumber('vehiculo')->name('vehiculos.restore');
     Route::resource('vehiculos', VehiculoController::class)
         ->where(['vehiculo' => '[0-9]+']);
+
+    // Rutas de reparto (SSR). Papelera: ver=eliminados. El estado solo cambia con iniciar, finalizar y cancelar.
+    foreach (['iniciar', 'finalizar', 'cancelar'] as $accion) {
+        Route::post("/rutas/{ruta}/$accion", [RutaController::class, $accion])->whereNumber('ruta')->name("rutas.$accion");
+    }
+    Route::post('/rutas/{ruta}/restaurar', [RutaController::class, 'restore'])
+        ->whereNumber('ruta')->name('rutas.restore');
+    Route::resource('rutas', RutaController::class)
+        ->where(['ruta' => '[0-9]+']);
 
     // Empleados y cuentas de acceso (SSR): solo el rol Administrador.
     Route::middleware('can:administrar-empleados')->group(function () {

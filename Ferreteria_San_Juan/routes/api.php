@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\EmpleadoController;
 use App\Http\Controllers\Api\InventarioController;
 use App\Http\Controllers\Api\ProductoController;
 use App\Http\Controllers\Api\ProveedorController;
+use App\Http\Controllers\Api\RutaController;
 use App\Http\Controllers\Api\VehiculoController;
 use App\Http\Controllers\Api\VentaController;
 use Illuminate\Support\Facades\Route;
@@ -110,6 +111,18 @@ Route::middleware(['auth:sanctum', 'acceso', 'throttle:60,1'])->group(function (
     Route::put('/vehiculos/{vehiculo}', [VehiculoController::class, 'update'])->whereNumber('vehiculo')->name('api.vehiculos.update');
     Route::delete('/vehiculos/{vehiculo}', [VehiculoController::class, 'destroy'])->whereNumber('vehiculo')->name('api.vehiculos.destroy');
     Route::post('/vehiculos/{vehiculo}/restaurar', [VehiculoController::class, 'restore'])->whereNumber('vehiculo')->name('api.vehiculos.restore');
+
+    // Rutas de reparto. Papelera: GET /rutas?ver=eliminados. El estado solo cambia con iniciar, finalizar y cancelar.
+    Route::get('/rutas', [RutaController::class, 'index'])->name('api.rutas.index');
+    Route::get('/rutas/catalogos', [RutaController::class, 'catalogos'])->name('api.rutas.catalogos');
+    Route::post('/rutas', [RutaController::class, 'store'])->name('api.rutas.store');
+    Route::get('/rutas/{ruta}', [RutaController::class, 'show'])->whereNumber('ruta')->name('api.rutas.show');
+    Route::put('/rutas/{ruta}', [RutaController::class, 'update'])->whereNumber('ruta')->name('api.rutas.update');
+    Route::delete('/rutas/{ruta}', [RutaController::class, 'destroy'])->whereNumber('ruta')->name('api.rutas.destroy');
+    Route::post('/rutas/{ruta}/restaurar', [RutaController::class, 'restore'])->whereNumber('ruta')->name('api.rutas.restore');
+    foreach (['iniciar', 'finalizar', 'cancelar'] as $accion) {
+        Route::post("/rutas/{ruta}/$accion", [RutaController::class, $accion])->whereNumber('ruta')->name("api.rutas.$accion");
+    }
 
     // Empleados y cuentas de acceso: solo el rol Administrador (403 para los demás).
     Route::middleware('can:administrar-empleados')->group(function () {

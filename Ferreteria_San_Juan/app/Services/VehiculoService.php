@@ -46,6 +46,11 @@ class VehiculoService
     {
         DB::transaction(function () use ($id) {
             $vehiculo = Vehiculo::lockForUpdate()->findOrFail($id);
+            if ($vehiculo->rutas()->abiertas()->exists()) {
+                throw ValidationException::withMessages([
+                    'vehiculo' => 'No se puede eliminar: tiene rutas programadas o en curso.',
+                ]);
+            }
             if ($vehiculo->delete() === false) {
                 throw new \RuntimeException('No se pudo eliminar el vehículo.');
             }

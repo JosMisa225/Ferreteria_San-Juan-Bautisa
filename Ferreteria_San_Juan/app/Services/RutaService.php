@@ -1,0 +1,220 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Empleado;
+use App\Models\EstadoRuta;
+use App\Models\Ruta;
+use App\Models\RutaEmpleado;
+use App\Models\Vehiculo;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Escrituras de rutas de reparto (SSR y API). La ruta y su personal se
+ * guardan en una sola transacción.
+ *
+ * Reglas:
+ * - Solo se editan rutas programadas.
+ * - Un vehículo o empleado no puede estar en dos rutas en curso a la vez.
+ * - La hora de salida y la de regreso las pone el servidor.
+ */
+class RutaService
+{
+    public const RELACIONES = ['vehiculo.modelo.marca', 'estado', 'personal.rol', 'personal.empleado.persona'];
+
+    /**
+     * @param  array{vehiculo_id:int,fecha:string,observacion?:string|null,personal:list<array{empleado_id:int,rol_ruta_id:int}>}  $datos
+     */
+    public function crear(array $datos): Ruta
+    {
+        return DB::transaction(function () use ($datos) {
+            $ruta = Ruta::create([
+                'codigo' => $this->siguienteCodigo(),
+                'vehiculo_id' => $datos['vehiculo_id'],
+                'estado_ruta_id' => $this->estadoId(Ruta::PROGRAMADA),
+                'fecha' => $datos['fecha'],
+                'observacion' => $datos['observacion'] ?? null,
+            ]);
+            $this->sincronizarPersonal($ruta, $datos['personal']);
+
+            return $ruta->load(self::RELACIONES);
+        });
+    }
+
+    /**
+     * Reemplazo completo, personal incluido. Solo rutas programadas.
+     *
+     * @param  array{vehiculo_id:int,fecha:string,observacion?:string|null,personal:list<array{empleado_id:int,rol_ruta_id:int}>}  $datos
+     */
+    public function actualizar(int $id, array $datos): Ruta
+    {
+        return DB::transaction(function () use ($id, $datos) {
+            $ruta = $this->bloquear($id);
+            $this->exigirEstado($ruta, 'Solo se pueden editar rutas programadas.', Ruta::PROGRAMADA);
+
+            $ruta->update([
+                'vehiculo_id' => $datos['vehiculo_id'],
+                'fecha' => $datos['fecha'],
+                'observacion' => $datos['observacion'] ?? null,
+            ]);
+            $this->sincronizarPersonal($ruta, $datos['personal']);
+
+            return $ruta->load(self::RELACIONES);
+        });
+    }
+
+    /** Programada → En curso. Registra la hora de salida. */
+    public function iniciar(int $id, ?CarbonInterface $hora = null): Ruta
+    {
+        $hora ??= now();
+
+        return DB::transaction(function () use ($id, $hora) {
+            $ruta = $this->bloquear($id);
+            $this->exigirEstado($ruta, 'Solo se puede iniciar una ruta programada.', Ruta::PROGRAMADA);
+
+            if (! $ruta->fecha->isSameDay($hora)) {
+                $this->rechazar('La ruta está programada para el '.$ruta->fecha->format('d/m/Y').'. Cambie la fecha antes de iniciarla.');
+            }
+
+            // Se bloquean vehículo y empleados para que dos salidas simultáneas no los compartan.
+            $empleados = $ruta->personal()->pluck('empleado_id');
+            $vehiculoActivo = Vehiculo::whereKey($ruta->vehiculo_id)->lockForUpdate()->first();
+            $activos = Empleado::whereKey($empleados)->orderBy('id')->lockForUpdate()->get();
+            if (! $vehiculoActivo || $activos->count() !== $empleados->count()) {
+                $this->rechazar('No se puede iniciar: el vehículo o alguien del personal está dado de baja.');
+            }
+
+            if (Ruta::enCurso()->where('vehiculo_id', $ruta->vehiculo_id)->exists()) {
+                $this->rechazar('No se puede iniciar: el vehículo ya está en otra ruta en curso.');
+            }
+            $ocupado = RutaEmpleado::with('empleado.persona')->whereIn('empleado_id', $empleados)
+                ->whereHas('ruta', fn ($r) => $r->enCurso())->first();
+            if ($ocupado) {
+                $this->rechazar('No se puede iniciar: '.$ocupado->nombreEmpleado().' ya está en otra ruta en curso.');
+            }
+
+            $ruta->update(['estado_ruta_id' => $this->estadoId(Ruta::EN_CURSO), 'hora_salida' => $hora]);
+
+            return $ruta->load(self::RELACIONES);
+        });
+    }
+
+    /** En curso → Finalizada. Registra la hora de regreso. */
+    public function finalizar(int $id, ?CarbonInterface $hora = null): Ruta
+    {
+        $hora ??= now();
+
+        return DB::transaction(function () use ($id, $hora) {
+            $ruta = $this->bloquear($id);
+            $this->exigirEstado($ruta, 'Solo se puede finalizar una ruta en curso.', Ruta::EN_CURSO);
+            $ruta->update(['estado_ruta_id' => $this->estadoId(Ruta::FINALIZADA), 'hora_regreso' => $hora]);
+
+            return $ruta->load(self::RELACIONES);
+        });
+    }
+
+    /** Programada → Cancelada. */
+    public function cancelar(int $id): Ruta
+    {
+        return DB::transaction(function () use ($id) {
+            $ruta = $this->bloquear($id);
+            $this->exigirEstado($ruta, 'Solo se puede cancelar una ruta programada.', Ruta::PROGRAMADA);
+            $ruta->update(['estado_ruta_id' => $this->estadoId(Ruta::CANCELADA)]);
+
+            return $ruta->load(self::RELACIONES);
+        });
+    }
+
+    /** Las rutas en curso o finalizadas se conservan como historial. */
+    public function eliminar(int $id): void
+    {
+        DB::transaction(function () use ($id) {
+            $ruta = $this->bloquear($id);
+            $this->exigirEstado($ruta, 'Solo se pueden eliminar rutas programadas o canceladas.', Ruta::PROGRAMADA, Ruta::CANCELADA);
+            if ($ruta->delete() === false) {
+                throw new \RuntimeException('No se pudo eliminar la ruta.');
+            }
+        });
+    }
+
+    /** Restaura desde la papelera si su vehículo y su personal siguen activos. */
+    public function restaurar(int $id): Ruta
+    {
+        return DB::transaction(function () use ($id) {
+            $ruta = Ruta::onlyTrashed()->lockForUpdate()->findOrFail($id);
+
+            $empleados = $ruta->personal()->pluck('empleado_id');
+            if (! Vehiculo::whereKey($ruta->vehiculo_id)->exists() || Empleado::whereKey($empleados)->count() !== $empleados->count()) {
+                $this->rechazar('No se puede restaurar: su vehículo o alguien del personal está dado de baja.');
+            }
+            if ($ruta->restore() === false) {
+                throw new \RuntimeException('No se pudo restaurar la ruta.');
+            }
+
+            return $ruta->load(self::RELACIONES);
+        });
+    }
+
+    /**
+     * Deja exactamente el personal indicado. Como unique(ruta_id, empleado_id)
+     * cuenta también la papelera, quien vuelve a la ruta se restaura.
+     *
+     * @param  list<array{empleado_id:int,rol_ruta_id:int}>  $personal
+     */
+    private function sincronizarPersonal(Ruta $ruta, array $personal): void
+    {
+        $actuales = RutaEmpleado::withTrashed()->where('ruta_id', $ruta->id)->lockForUpdate()->get()->keyBy('empleado_id');
+
+        foreach ($personal as $fila) {
+            $actual = $actuales->pull((int) $fila['empleado_id']);
+            if ($actual === null) {
+                $ruta->personal()->create(['empleado_id' => $fila['empleado_id'], 'rol_ruta_id' => $fila['rol_ruta_id']]);
+
+                continue;
+            }
+            if ($actual->trashed()) {
+                $actual->restore();
+            }
+            $actual->update(['rol_ruta_id' => $fila['rol_ruta_id']]);
+        }
+
+        foreach ($actuales as $sobrante) {
+            if (! $sobrante->trashed()) {
+                $sobrante->delete();
+            }
+        }
+    }
+
+    private function bloquear(int $id): Ruta
+    {
+        return Ruta::with('estado')->lockForUpdate()->findOrFail($id);
+    }
+
+    private function exigirEstado(Ruta $ruta, string $mensaje, string ...$estados): void
+    {
+        if (! $ruta->tieneEstado(...$estados)) {
+            $this->rechazar($mensaje);
+        }
+    }
+
+    private function rechazar(string $mensaje): never
+    {
+        throw ValidationException::withMessages(['ruta' => $mensaje]);
+    }
+
+    private function estadoId(string $nombre): int
+    {
+        return EstadoRuta::where('nombre', $nombre)->firstOrFail()->id;
+    }
+
+    /** RUT-000001, RUT-000002… El unique de "codigo" protege ante cualquier choque. */
+    private function siguienteCodigo(): string
+    {
+        $ultimo = Ruta::withTrashed()->lockForUpdate()->orderByDesc('id')->value('codigo');
+        $numero = $ultimo ? ((int) substr($ultimo, 4)) + 1 : 1;
+
+        return 'RUT-'.str_pad((string) $numero, 6, '0', STR_PAD_LEFT);
+    }
+}

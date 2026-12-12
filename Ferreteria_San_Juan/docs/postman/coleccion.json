@@ -2928,6 +2928,365 @@
       ]
     },
     {
+      "name": "Rutas",
+      "description": "Rutas de reparto con su vehículo y personal. Programada → En curso → Finalizada, o Programada → Cancelada. Búsqueda q (código, placa, personal, observación), filtros estado_ruta_id, vehiculo_id, fecha_desde, fecha_hasta y ver=eliminados.",
+      "item": [
+        {
+          "name": "Listar rutas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rutas?q=&estado_ruta_id=&vehiculo_id=&fecha_desde=&fecha_hasta=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rutas"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "estado_ruta_id",
+                  "value": ""
+                },
+                {
+                  "key": "vehiculo_id",
+                  "value": ""
+                },
+                {
+                  "key": "fecha_desde",
+                  "value": ""
+                },
+                {
+                  "key": "fecha_hasta",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "401 sin token",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Unauthenticated.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Papelera de rutas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rutas?ver=eliminados",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rutas"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogos para el formulario",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rutas/catalogos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rutas",
+                "catalogos"
+              ]
+            },
+            "description": "Estados, roles, vehículos y empleados activos: use sus id en las demás peticiones."
+          },
+          "response": []
+        },
+        {
+          "name": "Ver ruta",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rutas/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rutas",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Programar ruta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rutas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rutas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona norte\",\n    \"personal\": [\n        {\n            \"empleado_id\": 5,\n            \"rol_ruta_id\": 1\n        },\n        {\n            \"empleado_id\": 6,\n            \"rol_ruta_id\": 2\n        }\n    ]\n}"
+            },
+            "description": "201. Código, estado y horas los asigna el servidor. La fecha no puede ser anterior a hoy. De 1 a 5 empleados, sin repetir y con exactamente un conductor."
+          },
+          "response": [
+            {
+              "name": "422 sin conductor",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"La ruta debe llevar exactamente un conductor.\",\n    \"errors\": {\n        \"personal\": [\n            \"La ruta debe llevar exactamente un conductor.\"\n        ]\n    }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Actualizar ruta",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rutas/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rutas",
+                "1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona sur\",\n    \"personal\": [\n        {\n            \"empleado_id\": 5,\n            \"rol_ruta_id\": 1\n        },\n        {\n            \"empleado_id\": 6,\n            \"rol_ruta_id\": 2\n        }\n    ]\n}"
+            },
+            "description": "Reemplazo completo, personal incluido. Solo rutas programadas."
+          },
+          "response": []
+        },
+        {
+          "name": "Iniciar ruta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rutas/1/iniciar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rutas",
+                "1",
+                "iniciar"
+              ]
+            },
+            "description": "Programada → En curso; registra la hora de salida. Solo el día programado y si el vehículo y el personal no están en otra ruta en curso."
+          },
+          "response": [
+            {
+              "name": "422 vehículo ocupado",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"No se puede iniciar: el vehículo ya está en otra ruta en curso.\",\n    \"errors\": {\n        \"ruta\": [\n            \"No se puede iniciar: el vehículo ya está en otra ruta en curso.\"\n        ]\n    }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Finalizar ruta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rutas/1/finalizar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rutas",
+                "1",
+                "finalizar"
+              ]
+            },
+            "description": "En curso → Finalizada; registra la hora de regreso."
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar ruta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rutas/1/cancelar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rutas",
+                "1",
+                "cancelar"
+              ]
+            },
+            "description": "Programada → Cancelada."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar ruta",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rutas/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rutas",
+                "1"
+              ]
+            },
+            "description": "204. Borrado suave; solo rutas programadas o canceladas."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar ruta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rutas/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rutas",
+                "1",
+                "restaurar"
+              ]
+            },
+            "description": "422 si su vehículo o alguien del personal está dado de baja."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Empleados y cuentas",
       "description": "Solo rol Administrador (auth:sanctum + can:administrar-empleados; 403 para los demás). Un empleado es una persona (DNI obligatorio; si ya existe, se reutiliza) con cargo y, opcionalmente, una cuenta de acceso (users). La contraseña nunca se devuelve. Dar de baja (DELETE) corta el acceso: revoca tokens, cierra sesiones y bloquea el login; restaurar lo devuelve. Nadie puede darse de baja ni quitarse el rol de administrador. Reemplace las contraseñas de ejemplo; no guarde contraseñas reales en la colección.",
       "item": [

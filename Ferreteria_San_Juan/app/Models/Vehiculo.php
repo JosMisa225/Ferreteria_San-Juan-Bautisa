@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Vehículo de reparto de la ferretería.
  * Vehiculo → TipoVehiculo exactamente 1 (N:1)
  * Vehiculo → ModeloVehiculo exactamente 1 (N:1); la marca se obtiene del modelo.
- * Vehiculo 1 → Ruta 0..N (cuando exista el módulo de rutas)
+ * Vehiculo 1 → Ruta 0..N
  */
 class Vehiculo extends ModelBase
 {
@@ -29,6 +30,11 @@ class Vehiculo extends ModelBase
     public function modelo(): BelongsTo
     {
         return $this->belongsTo(ModeloVehiculo::class, 'modelo_vehiculo_id')->withTrashed();
+    }
+
+    public function rutas(): HasMany
+    {
+        return $this->hasMany(Ruta::class, 'vehiculo_id');
     }
 
     /** Texto en una línea: «Toyota Hilux 2020 · HAA1234». */

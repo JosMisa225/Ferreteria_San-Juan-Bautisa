@@ -27,7 +27,7 @@ php artisan migrate --seed          # base nueva
 php artisan migrate:fresh --seed    # reconstruir: BORRA todos los datos locales
 ```
 
-`AdministradorInicialSeeder` crea Persona → Empleado → Usuario con rol y cargo «Administrador»; `CatalogosAccesoSeeder` carga cargos y roles. `CatalogosSeeder` carga los demás catálogos con los valores del diseño DBML (categorías, unidades, estados, tipos de movimiento, métodos de pago…); marcas y marcas de vehículo quedan vacías. Todos son idempotentes: `php artisan db:seed --class=CatalogosSeeder` no duplica registros. `ProductosSeeder` agrega 20 productos de prueba fijos (4 por categoría, sin marca y con existencia 0). `ClientesSeeder` agrega 10 clientes de prueba (7 naturales y 3 jurídicos, DNI y RTN ficticios). `DireccionesClientesSeeder` les agrega 8 direcciones de entrega (6 clientes) y 1–2 teléfonos ficticios; no repite direcciones ni cambia teléfonos que ya tengan. `EmpleadosSeeder` agrega 5 empleados sin cuenta, uno por cargo. `CotizacionesSeeder` agrega 10 cotizaciones de prueba, una por cliente, con 28 líneas y estados variados (marca `[Prueba NN]` en la observación). `VehiculosSeeder` agrega 5 vehículos de reparto con placas ficticias, junto con sus marcas y modelos. Los seeders se niegan a ejecutarse en producción.
+`AdministradorInicialSeeder` crea Persona → Empleado → Usuario con rol y cargo «Administrador»; `CatalogosAccesoSeeder` carga cargos y roles. `CatalogosSeeder` carga los demás catálogos con los valores del diseño DBML (categorías, unidades, estados, tipos de movimiento, métodos de pago…); marcas y marcas de vehículo quedan vacías. Todos son idempotentes: `php artisan db:seed --class=CatalogosSeeder` no duplica registros. `ProductosSeeder` agrega 20 productos de prueba fijos (4 por categoría, sin marca y con existencia 0). `ClientesSeeder` agrega 10 clientes de prueba (7 naturales y 3 jurídicos, DNI y RTN ficticios). `DireccionesClientesSeeder` les agrega 8 direcciones de entrega (6 clientes) y 1–2 teléfonos ficticios; no repite direcciones ni cambia teléfonos que ya tengan. `EmpleadosSeeder` agrega 5 empleados sin cuenta, uno por cargo. `CotizacionesSeeder` agrega 10 cotizaciones de prueba, una por cliente, con 28 líneas y estados variados (marca `[Prueba NN]` en la observación). `VehiculosSeeder` agrega 5 vehículos de reparto con placas ficticias, junto con sus marcas y modelos. `RutasSeeder` agrega 5 rutas, al menos una por estado, con esos vehículos y empleados (marca `[Prueba N]`). Los seeders se niegan a ejecutarse en producción.
 
 ## Base ISC305
 
@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*`, `Empleados/*`, `Direcciones/*`, `Vehiculos/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*`, `Empleados/*`, `Direcciones/*`, `Vehiculos/*`, `Rutas/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -81,6 +81,7 @@ Gris industrial con naranja de seguridad, definido con la skill `ui-ux-pro-max`.
 - Los formularios marcan un campo con error mediante `aria-invalid="true"`; la clase `campo` le pone el borde rojo.
 - Todos los módulos usan estas clases. En celular, las líneas de venta, compra y cotización se apilan para ver cantidad y total sin desplazarse de lado.
 - **Idioma:** los mensajes de validación, la paginación y los errores están en español (`lang/es` y `lang/es.json`); el idioma se fija en `config/app.php`.
+- **Hora:** el sistema usa la de Honduras (`America/Tegucigalpa`, en `config/app.php`). Los registros creados antes de este cambio conservan su hora en UTC (6 horas más).
 
 ## Módulo Productos
 
@@ -214,7 +215,7 @@ CRUD sobre la migración `2026_12_12_200026_create_direcciones_cliente_table.php
 
 ## Módulo Vehículos
 
-CRUD sobre las migraciones `vehiculos`, `modelos_vehiculo` y `marcas_vehiculo`. Cardinalidades: Vehículo → Tipo exactamente 1 (N:1); Vehículo → Modelo exactamente 1 (N:1); Modelo → Marca exactamente 1 (N:1, `unique(marca_vehiculo_id, nombre)`). La marca no se guarda en el vehículo: se obtiene de su modelo. Más adelante cada ruta de reparto usará un vehículo.
+CRUD sobre las migraciones `vehiculos`, `modelos_vehiculo` y `marcas_vehiculo`. Cardinalidades: Vehículo → Tipo exactamente 1 (N:1); Vehículo → Modelo exactamente 1 (N:1); Modelo → Marca exactamente 1 (N:1, `unique(marca_vehiculo_id, nombre)`). La marca no se guarda en el vehículo: se obtiene de su modelo. Cada ruta de reparto usa un vehículo; no se elimina uno con rutas programadas o en curso.
 
 | Capa | Archivo |
 |---|---|
@@ -229,6 +230,27 @@ CRUD sobre las migraciones `vehiculos`, `modelos_vehiculo` y `marcas_vehiculo`. 
 - Año (desde 1950 hasta el próximo) y color son opcionales. Restaurar exige que el tipo, el modelo y la marca estén activos.
 - **Búsqueda al escribir** por placa, marca, modelo o color; **filtros** por tipo, marca y papelera; paginación 10/15/25/50.
 - **Rutas web** (`auth`): `/vehiculos` (CRUD) y `POST /vehiculos/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/vehiculos` y `GET /api/vehiculos/catalogos` (tipos, marcas y modelos).
+
+## Módulo Rutas
+
+CRUD sobre las migraciones `rutas` y `ruta_empleados`. Cardinalidades: Ruta → Vehículo y Estado exactamente 1 (N:1); Ruta N:M Empleado a través de `ruta_empleados` (entidad de asociación auditada con su rol y `unique(ruta_id, empleado_id)`). Los pedidos se asignarán a una ruta en su propio módulo.
+
+| Capa | Archivo |
+|---|---|
+| Modelos | `Ruta`, `RutaEmpleado`; inversas en `Vehiculo`, `Empleado`, `EstadoRuta` y `RolRuta` |
+| Validación | `app/Http/Requests/Ruta/{Index,Store,Update}RutaRequest.php` |
+| Listado | `app/Queries/RutaQuery.php` |
+| Escrituras | `app/Services/RutaService.php` (ruta + personal en una transacción y cambios de estado) |
+| Web / API | `Web/RutaController`, vistas `resources/views/rutas/*`; `Api/RutaController`, `RutaResource` |
+
+- **Estados:** Programada → En curso → Finalizada, o Programada → Cancelada. Solo cambian con «Iniciar», «Finalizar» y «Cancelar»; el servidor registra las horas de salida y regreso.
+- **Iniciar** exige que sea el día programado y que ni el vehículo ni el personal estén en otra ruta en curso.
+- **Personal:** de 1 a 5 empleados sin repetir, con exactamente un conductor. Cualquier empleado activo puede conducir: el cargo no lo restringe.
+- Solo se editan rutas programadas (fecha de hoy en adelante) y solo se eliminan programadas o canceladas. Restaurar exige vehículo y personal activos.
+- No se puede eliminar un vehículo ni dar de baja a un empleado con rutas programadas o en curso.
+- El código `RUT-000001` lo asigna el servidor.
+- **Búsqueda al escribir** por código, placa, personal u observación; **filtros** por estado, vehículo, fechas y papelera; paginación 10/15/25/50.
+- **Rutas web** (`auth`): `/rutas` (CRUD) y `POST /rutas/{id}/{iniciar|finalizar|cancelar|restaurar}`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/rutas` y `GET /api/rutas/catalogos`.
 
 ## Módulo Cotizaciones
 

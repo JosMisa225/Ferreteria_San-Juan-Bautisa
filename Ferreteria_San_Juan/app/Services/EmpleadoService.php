@@ -95,6 +95,9 @@ class EmpleadoService
             if ($empleado->usuario?->id === Auth::id()) {
                 throw ValidationException::withMessages(['empleado' => 'No puede darse de baja a sí mismo.']);
             }
+            if ($empleado->participacionesRuta()->whereHas('ruta', fn ($r) => $r->abiertas())->exists()) {
+                throw ValidationException::withMessages(['empleado' => 'No se puede dar de baja: está asignado a una ruta programada o en curso.']);
+            }
             if ($empleado->delete() === false) {
                 throw new \RuntimeException('No se pudo eliminar el empleado.');
             }
