@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -133,11 +133,29 @@ CRUD sobre las migraciones `ventas` y `detalle_venta`, que además usa `facturas
 
 - **Precios e ISV**: el servidor cobra el precio de venta vigente (o el cotizado, si viene de una cotización) y suma el ISV (`config('ferreteria.isv')`, 15 %). Subtotal, impuesto y total quedan guardados.
 - **Inventario**: cada línea registra una «Salida por venta» y exige existencia suficiente, con los productos bloqueados (`lockForUpdate`) para que dos cajas no vendan lo mismo. **Anular** registra «Devolución por anulación».
-- **Factura**: si hay un CAI activo, de tipo 01 y no vencido, se emite con el siguiente correlativo (`000-001-01-00000025`); si no, la venta queda sin factura y se avisa. El CRUD de CAI será su propio módulo.
+- **Factura**: si hay un CAI activo, de tipo 01 y no vencido, se emite con el siguiente correlativo (`000-001-01-00000025`); si no, la venta queda sin factura y se avisa. El CAI se administra en su propio módulo (ver abajo).
 - **Cotización → venta**: botón «Convertir en venta» en el detalle de una cotización Pendiente o Aprobada; pasa a Convertida.
 - Editar solo cambia el método de pago; solo se eliminan (papelera) ventas anuladas.
 - **Búsqueda al escribir** por número de factura, n.º de venta, cotización o cliente; **filtros** por estado, método de pago, fechas y papelera.
 - **Rutas web** (`auth`): `/ventas` (CRUD), `POST /ventas/{id}/anular`, `POST /ventas/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/ventas`, `GET|PUT|DELETE /api/ventas/{id}`, `POST /api/ventas/{id}/anular`, `POST /api/ventas/{id}/restaurar`.
+
+## Módulo CAI
+
+CRUD sobre la migración `cai`: Clave de Autorización de Impresión del SAR, que define el rango de correlativos y la fecha límite de las facturas. Cardinalidad: CAI 1 → Factura 0..N.
+
+| Capa | Archivo |
+|---|---|
+| Modelo | `Cai` (uso del rango, situación y avisos) |
+| Validación | `app/Http/Requests/Cai/{Index,Store,Update}CaiRequest.php` |
+| Listado | `app/Queries/CaiQuery.php` |
+| Escrituras | `app/Services/CaiService.php` |
+| Web / API | `Web/CaiController`, vistas `resources/views/cai/*`; `Api/CaiController`, `CaiResource` |
+
+- **Solo un CAI activo**: al activar uno (casilla o botón «Activar») los demás se desactivan en la misma transacción. No se activa uno vencido o agotado.
+- **Sin rangos cruzados** entre CAI del mismo establecimiento, punto y tipo (darían números de factura repetidos).
+- **Con facturas emitidas**: código, establecimiento, punto, tipo y rango inicial quedan fijos; el rango final no baja del último correlativo; no se puede eliminar (solo desactivar).
+- Listado y detalle muestran usados, disponibles, siguiente número y avisos (≤ 50 correlativos o ≤ 30 días). Búsqueda al escribir por código o `000-001-01`; filtro por situación (activo, inactivo, vencido) y papelera. Al restaurar vuelve inactivo.
+- **Rutas web** (`auth`): `/cai` (CRUD), `POST /cai/{id}/activar`, `POST /cai/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/cai`, `GET|PUT|DELETE /api/cai/{id}`, `POST /api/cai/{id}/activar`, `POST /api/cai/{id}/restaurar`.
 
 ## Pruebas
 

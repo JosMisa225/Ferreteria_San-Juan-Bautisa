@@ -17,6 +17,7 @@
                     <a href="{{ route('clientes.index') }}" class="text-sm hover:underline @if (request()->routeIs('clientes.*')) font-semibold text-blue-700 @endif">Clientes</a>
                     <a href="{{ route('cotizaciones.index') }}" class="text-sm hover:underline @if (request()->routeIs('cotizaciones.*')) font-semibold text-blue-700 @endif">Cotizaciones</a>
                     <a href="{{ route('ventas.index') }}" class="text-sm hover:underline @if (request()->routeIs('ventas.*')) font-semibold text-blue-700 @endif">Ventas</a>
+                    <a href="{{ route('cai.index') }}" class="text-sm hover:underline @if (request()->routeIs('cai.*')) font-semibold text-blue-700 @endif">CAI</a>
                 </div>
                 <div class="flex items-center gap-4">
                     <span class="text-sm text-gray-600">{{ auth()->user()->name }}</span>

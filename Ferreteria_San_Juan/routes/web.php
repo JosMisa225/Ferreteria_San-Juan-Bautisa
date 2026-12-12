@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\CaiController;
 use App\Http\Controllers\Web\ClienteController;
 use App\Http\Controllers\Web\CotizacionController;
 use App\Http\Controllers\Web\ProductoController;
@@ -46,6 +47,14 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('venta')->name('ventas.restore');
     Route::resource('ventas', VentaController::class)
         ->where(['venta' => '[0-9]+']);
+
+    // CAI (SSR). Papelera: ver=eliminados.
+    Route::post('/cai/{cai}/activar', [CaiController::class, 'activar'])
+        ->whereNumber('cai')->name('cai.activar');
+    Route::post('/cai/{cai}/restaurar', [CaiController::class, 'restore'])
+        ->whereNumber('cai')->name('cai.restore');
+    Route::resource('cai', CaiController::class)
+        ->where(['cai' => '[0-9]+']);
 
     // Aquí se registrarán las rutas web de cada entidad de negocio.
 });

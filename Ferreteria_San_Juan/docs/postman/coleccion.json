@@ -1309,6 +1309,275 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "CAI",
+      "description": "Autorizaciones del SAR para numerar facturas (auth:sanctum, 60/min). Solo un CAI activo: al activar uno se desactivan los demás. No se permiten rangos cruzados del mismo establecimiento/punto/tipo. Con facturas emitidas, el código, los datos fiscales y el rango inicial no cambian; el rango final no baja del último correlativo y no se puede eliminar. Los ejemplos son ficticios.",
+      "item": [
+        {
+          "name": "Listar CAI",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cai?q=&situacion=&ver=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cai"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "situacion",
+                  "value": ""
+                },
+                {
+                  "key": "ver",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Paginado, el activo primero. q: código o 000-001-01. situacion: activo | inactivo | vencido. ver=eliminados: papelera. Incluye usados, disponibles, siguiente_numero y aviso."
+          },
+          "response": []
+        },
+        {
+          "name": "Papelera de CAI",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cai?ver=eliminados&q=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cai"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver CAI",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cai/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cai",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear CAI",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"codigo\": \"EJEMPLO-0000-0000-0000-01\",\n    \"establecimiento\": \"000\",\n    \"punto_emision\": \"001\",\n    \"tipo_documento\": \"01\",\n    \"rango_inicial\": 5001,\n    \"rango_final\": 10000,\n    \"fecha_limite_emision\": \"2027-12-31\",\n    \"activo\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/cai",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cai"
+              ]
+            },
+            "description": "201. Establecimiento y punto de 3 dígitos, tipo de 2 (01 = factura), rango_final ≥ rango_inicial."
+          },
+          "response": [
+            {
+              "name": "422 rango cruzado",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"El rango se cruza con el CAI PRUEBA-0000-0000-0000-0000-01 (1–5000) del mismo punto de emisión.\",\n    \"errors\": {\"rango_inicial\": [\"El rango se cruza con el CAI PRUEBA-0000-0000-0000-0000-01 (1–5000) del mismo punto de emisión.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Actualizar CAI",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"codigo\": \"EJEMPLO-0000-0000-0000-01\",\n    \"establecimiento\": \"000\",\n    \"punto_emision\": \"001\",\n    \"tipo_documento\": \"01\",\n    \"rango_inicial\": 5001,\n    \"rango_final\": 12000,\n    \"fecha_limite_emision\": \"2027-12-31\",\n    \"activo\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/cai/2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cai",
+                "2"
+              ]
+            },
+            "description": "Envía todos los campos. Con facturas solo cambian fecha límite, rango final (≥ último usado) y activo."
+          },
+          "response": [
+            {
+              "name": "422 con facturas",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"No se puede cambiar: este CAI ya tiene facturas emitidas.\",\n    \"errors\": {\"codigo\": [\"No se puede cambiar: este CAI ya tiene facturas emitidas.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Activar CAI",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cai/2/activar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cai",
+                "2",
+                "activar"
+              ]
+            },
+            "description": "Desactiva el activo actual. 422 si está vencido o agotado."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar CAI",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cai/2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cai",
+                "2"
+              ]
+            },
+            "description": "Borrado suave: 204. 422 si tiene facturas (desactívelo)."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar CAI",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cai/2/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cai",
+                "2",
+                "restaurar"
+              ]
+            },
+            "description": "200. Vuelve inactivo."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

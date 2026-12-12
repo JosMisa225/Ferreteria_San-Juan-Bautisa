@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CaiController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CotizacionController;
 use App\Http\Controllers\Api\ProductoController;
@@ -51,6 +52,15 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::post('/ventas/{venta}/anular', [VentaController::class, 'anular'])->whereNumber('venta')->name('api.ventas.anular');
     Route::delete('/ventas/{venta}', [VentaController::class, 'destroy'])->whereNumber('venta')->name('api.ventas.destroy');
     Route::post('/ventas/{venta}/restaurar', [VentaController::class, 'restore'])->whereNumber('venta')->name('api.ventas.restore');
+
+    // CAI. Papelera: GET /cai?ver=eliminados.
+    Route::get('/cai', [CaiController::class, 'index'])->name('api.cai.index');
+    Route::post('/cai', [CaiController::class, 'store'])->name('api.cai.store');
+    Route::get('/cai/{cai}', [CaiController::class, 'show'])->whereNumber('cai')->name('api.cai.show');
+    Route::put('/cai/{cai}', [CaiController::class, 'update'])->whereNumber('cai')->name('api.cai.update');
+    Route::post('/cai/{cai}/activar', [CaiController::class, 'activar'])->whereNumber('cai')->name('api.cai.activar');
+    Route::delete('/cai/{cai}', [CaiController::class, 'destroy'])->whereNumber('cai')->name('api.cai.destroy');
+    Route::post('/cai/{cai}/restaurar', [CaiController::class, 'restore'])->whereNumber('cai')->name('api.cai.restore');
 
     // Aquí se registrarán las rutas API de cada entidad de negocio.
 });

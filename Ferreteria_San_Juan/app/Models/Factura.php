@@ -36,7 +36,6 @@ class Factura extends ModelBase
     /** Formato SAR: 000-001-01-00000025 */
     public function numero(): string
     {
-        return sprintf('%s-%s-%s-%08d',
-            $this->cai->establecimiento, $this->cai->punto_emision, $this->cai->tipo_documento, $this->correlativo);
+        return $this->cai->numero($this->correlativo);
     }
 }
