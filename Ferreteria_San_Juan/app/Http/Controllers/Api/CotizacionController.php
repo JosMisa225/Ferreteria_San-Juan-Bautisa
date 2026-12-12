@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Cotizacion\IndexCotizacionRequest;
+use App\Http\Requests\Cotizacion\StoreCotizacionRequest;
+use App\Http\Requests\Cotizacion\UpdateCotizacionRequest;
+use App\Http\Resources\CotizacionResource;
+use App\Models\Cotizacion;
+use App\Queries\CotizacionQuery;
+use App\Services\CotizacionService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+
+/**
+ * API de cotizaciones (JSON, protegida con auth:sanctum).
+ */
+class CotizacionController extends Controller
+{
+    public function __construct(
+        private CotizacionQuery $consulta,
+        private CotizacionService $servicio,
+    ) {}
+
+    /** GET /api/cotizaciones — paginado con total; ver=eliminados para la papelera. */
+    public function index(IndexCotizacionRequest $request): AnonymousResourceCollection
+    {
+        return CotizacionResource::collection($this->consulta->paginar($request->filtros()));
+    }
+
+    /** GET /api/cotizaciones/{id} — con líneas, empleado y total. */
+    public function show(int $cotizacion): CotizacionResource
+    {
+        return new CotizacionResource(
+            Cotizacion::with(['cliente.persona', 'cliente.empresa', 'empleado.persona', 'estado', 'detalles.producto'])->findOrFail($cotizacion)
+        );
+    }
+
+    /** POST /api/cotizaciones — 201, estado Pendiente */
+    public function store(StoreCotizacionRequest $request): JsonResponse
+    {
+        return (new CotizacionResource($this->servicio->crear($request->validated())))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    /** PUT /api/cotizaciones/{id} — reemplaza datos y líneas (solo Pendiente) */
+    public function update(UpdateCotizacionRequest $request, int $cotizacion): CotizacionResource
+    {
+        return new CotizacionResource($this->servicio->actualizar($cotizacion, $request->validated()));
+    }
+
+    /** DELETE /api/cotizaciones/{id} — borrado suave, 204 */
+    public function destroy(int $cotizacion): Response
+    {
+        $this->servicio->eliminar($cotizacion);
+
+        return response()->noContent();
+    }
+
+    /** POST /api/cotizaciones/{id}/restaurar */
+    public function restore(int $cotizacion): CotizacionResource
+    {
+        return new CotizacionResource($this->servicio->restaurar($cotizacion));
+    }
+}

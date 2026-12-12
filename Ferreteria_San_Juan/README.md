@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -100,6 +100,24 @@ CRUD sobre la migración `2026_12_12_200025_create_clientes_table.php`: un clien
 - **Búsqueda al escribir** por palabras en nombre, apellido, razón social, DNI, RTN y correo; **filtros** por tipo (natural/jurídico) y papelera; paginación 10/15/25/50.
 - **Rutas web** (`auth`): `/clientes` (CRUD) y `POST /clientes/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/clientes`, `GET|PUT|DELETE /api/clientes/{id}`, `POST /api/clientes/{id}/restaurar`.
 - El tipo se elige al crear y no cambia. Al eliminar un cliente su persona o empresa se conserva (puede ser empleado, contacto o proveedor). Direcciones y teléfonos se gestionarán en su propio CRUD; el detalle ya muestra las direcciones.
+
+## Módulo Cotizaciones
+
+CRUD sobre las migraciones `cotizaciones` (encabezado) y `detalle_cotizacion` (líneas). Cardinalidades: Cotización → Cliente, Empleado y Estado exactamente 1 (N:1); Cotización 1 → Detalle 1..N (mínimo una línea, regla de la aplicación); Detalle → Producto exactamente 1.
+
+| Capa | Archivo |
+|---|---|
+| Modelos | `Cotizacion`, `DetalleCotizacion`; inversas en `Cliente`, `Empleado` y `EstadoCotizacion` |
+| Validación | `app/Http/Requests/Cotizacion/{Index,Store,Update}CotizacionRequest.php` |
+| Listado | `app/Queries/CotizacionQuery.php` (total calculado en la BD) |
+| Escrituras | `app/Services/CotizacionService.php` (encabezado + líneas en una transacción) |
+| Web / API | `Web/CotizacionController`, vistas `resources/views/cotizaciones/*`, `resources/js/cotizacion-lineas.js`; `Api/CotizacionController`, `CotizacionResource` |
+
+- El servidor asigna el **código** (`COT-000001`…), el **empleado** (el del usuario con sesión o token), el estado inicial **Pendiente** y la auditoría. El **total** no se guarda: es la suma de cantidad × precio de las líneas.
+- **Búsqueda al escribir** por código y datos del cliente; **filtros** por estado, rango de fechas y papelera; paginación 10/15/25/50, más recientes primero.
+- Solo se editan las cotizaciones **Pendientes**; al editar, las líneas anteriores pasan a la papelera (borrado suave auditado) y se crean las nuevas. El estado **Convertida** lo asignará el módulo de Ventas: no se puede elegir ni eliminar.
+- El formulario funciona sin JavaScript (filas de reserva; las vacías se ignoran). Con JavaScript se agregan o quitan líneas, se propone el precio de venta y se calculan subtotales y total.
+- **Rutas web** (`auth`): `/cotizaciones` (CRUD) y `POST /cotizaciones/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/cotizaciones`, `GET|PUT|DELETE /api/cotizaciones/{id}`, `POST /api/cotizaciones/{id}/restaurar`.
 
 ## Pruebas
 

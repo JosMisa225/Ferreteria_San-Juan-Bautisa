@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClienteController;
+use App\Http\Controllers\Api\CotizacionController;
 use App\Http\Controllers\Api\ProductoController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,14 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     Route::put('/clientes/{cliente}', [ClienteController::class, 'update'])->whereNumber('cliente')->name('api.clientes.update');
     Route::delete('/clientes/{cliente}', [ClienteController::class, 'destroy'])->whereNumber('cliente')->name('api.clientes.destroy');
     Route::post('/clientes/{cliente}/restaurar', [ClienteController::class, 'restore'])->whereNumber('cliente')->name('api.clientes.restore');
+
+    // Cotizaciones. Papelera: GET /cotizaciones?ver=eliminados.
+    Route::get('/cotizaciones', [CotizacionController::class, 'index'])->name('api.cotizaciones.index');
+    Route::post('/cotizaciones', [CotizacionController::class, 'store'])->name('api.cotizaciones.store');
+    Route::get('/cotizaciones/{cotizacion}', [CotizacionController::class, 'show'])->whereNumber('cotizacion')->name('api.cotizaciones.show');
+    Route::put('/cotizaciones/{cotizacion}', [CotizacionController::class, 'update'])->whereNumber('cotizacion')->name('api.cotizaciones.update');
+    Route::delete('/cotizaciones/{cotizacion}', [CotizacionController::class, 'destroy'])->whereNumber('cotizacion')->name('api.cotizaciones.destroy');
+    Route::post('/cotizaciones/{cotizacion}/restaurar', [CotizacionController::class, 'restore'])->whereNumber('cotizacion')->name('api.cotizaciones.restore');
 
     // Aquí se registrarán las rutas API de cada entidad de negocio.
 });

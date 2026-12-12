@@ -717,6 +717,272 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Cotizaciones",
+      "description": "CRUD de cotizaciones con sus líneas (auth:sanctum, 60/min). El servidor asigna código (COT-000001…), empleado (el del token), estado inicial Pendiente, total y auditoría. Solo se editan las Pendientes; 'Convertida' la asigna Ventas y no se puede eliminar.",
+      "item": [
+        {
+          "name": "Listar cotizaciones",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cotizaciones?q=&estado_cotizacion_id=&fecha_desde=&fecha_hasta=&ver=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cotizaciones"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "estado_cotizacion_id",
+                  "value": ""
+                },
+                {
+                  "key": "fecha_desde",
+                  "value": ""
+                },
+                {
+                  "key": "fecha_hasta",
+                  "value": ""
+                },
+                {
+                  "key": "ver",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Paginado, más recientes primero, incluye total. q busca por palabras en código y cliente (nombre, apellido, DNI, razón social, RTN). Filtros: estado_cotizacion_id, fecha_desde/fecha_hasta (Y-m-d), ver=eliminados (papelera)."
+          },
+          "response": [
+            {
+              "name": "422 rango de fechas",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"The fecha hasta field must be a date after or equal to fecha desde.\",\n    \"errors\": {\"fecha_hasta\": [\"The fecha hasta field must be a date after or equal to fecha desde.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Papelera de cotizaciones",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cotizaciones?ver=eliminados&q=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cotizaciones"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver cotización",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cotizaciones/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cotizaciones",
+                "1"
+              ]
+            },
+            "description": "Con líneas, subtotales, empleado y total."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear cotización",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"cliente_id\": 1,\n    \"fecha\": \"2026-12-12\",\n    \"fecha_vencimiento\": \"2026-12-27\",\n    \"observacion\": \"Entrega en obra\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\",\n            \"precio_unitario\": \"185.50\"\n        },\n        {\n            \"producto_id\": 2,\n            \"cantidad\": \"1.5\",\n            \"precio_unitario\": \"240.00\"\n        }\n    ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/cotizaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cotizaciones"
+              ]
+            },
+            "description": "201. Al menos una línea; productos activos y sin repetir; cantidad > 0; vencimiento ≥ fecha."
+          },
+          "response": [
+            {
+              "name": "422 sin líneas",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Agregue al menos una línea con producto y cantidad.\",\n    \"errors\": {\"detalles\": [\"Agregue al menos una línea con producto y cantidad.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Actualizar cotización",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"cliente_id\": 1,\n    \"fecha\": \"2026-12-12\",\n    \"fecha_vencimiento\": \"2026-12-27\",\n    \"observacion\": null,\n    \"estado_cotizacion_id\": 2,\n    \"detalles\": [\n        {\n            \"producto_id\": 2,\n            \"cantidad\": \"3\",\n            \"precio_unitario\": \"230.00\"\n        }\n    ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/cotizaciones/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cotizaciones",
+                "1"
+              ]
+            },
+            "description": "Reemplaza datos y líneas (las anteriores van a la papelera). Requiere estado_cotizacion_id (no 'Convertida'). 422 si ya no está Pendiente."
+          },
+          "response": [
+            {
+              "name": "422 no pendiente",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Solo se pueden editar cotizaciones en estado Pendiente.\",\n    \"errors\": {\"cotizacion\": [\"Solo se pueden editar cotizaciones en estado Pendiente.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Eliminar cotización",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cotizaciones/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cotizaciones",
+                "1"
+              ]
+            },
+            "description": "Borrado suave: 204. 422 si está Convertida."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar cotización",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cotizaciones/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cotizaciones",
+                "1",
+                "restaurar"
+              ]
+            },
+            "description": "200. 422 si su cliente está eliminado."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }
