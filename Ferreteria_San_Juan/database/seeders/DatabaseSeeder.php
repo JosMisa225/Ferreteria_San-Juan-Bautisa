@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             CatalogosAccesoSeeder::class,
             CatalogosSeeder::class,
             ProductosSeeder::class, // datos de prueba
+            ClientesSeeder::class, // datos de prueba
         ]);
     }
 }
