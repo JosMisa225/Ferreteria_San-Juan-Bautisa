@@ -2665,6 +2665,269 @@
       ]
     },
     {
+      "name": "Vehículos",
+      "description": "Vehículos de reparto con su tipo, marca y modelo. Búsqueda q (placa, marca, modelo, color), filtros tipo_vehiculo_id, marca_vehiculo_id y ver=eliminados.",
+      "item": [
+        {
+          "name": "Listar vehículos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vehiculos?q=&tipo_vehiculo_id=&marca_vehiculo_id=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vehiculos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "tipo_vehiculo_id",
+                  "value": ""
+                },
+                {
+                  "key": "marca_vehiculo_id",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "401 sin token",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Unauthenticated.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Papelera de vehículos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vehiculos?ver=eliminados",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vehiculos"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogos para el formulario",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vehiculos/catalogos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vehiculos",
+                "catalogos"
+              ]
+            },
+            "description": "Tipos activos y las marcas y modelos en uso."
+          },
+          "response": []
+        },
+        {
+          "name": "Ver vehículo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vehiculos/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vehiculos",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear vehículo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vehiculos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vehiculos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"tipo_vehiculo_id\": 2,\n    \"marca\": \"Toyota\",\n    \"modelo\": \"Hilux\",\n    \"placa\": \"HAA1234\",\n    \"anio\": 2020,\n    \"color\": \"Blanco\"\n}"
+            },
+            "description": "201. La marca y el modelo se envían por nombre: se reutilizan si existen (sin distinguir mayúsculas) o se crean. La placa se guarda en mayúsculas, sin espacios ni guiones."
+          },
+          "response": [
+            {
+              "name": "422 placa repetida",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Ya existe un vehículo con esta placa (revise también la papelera).\",\n    \"errors\": {\n        \"placa\": [\n            \"Ya existe un vehículo con esta placa (revise también la papelera).\"\n        ]\n    }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Actualizar vehículo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vehiculos/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vehiculos",
+                "1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"tipo_vehiculo_id\": 2,\n    \"marca\": \"Toyota\",\n    \"modelo\": \"Hilux\",\n    \"placa\": \"HAA1234\",\n    \"anio\": 2020,\n    \"color\": \"Gris\"\n}"
+            },
+            "description": "Reemplazo completo: año y color omitidos quedan vacíos."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar vehículo",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vehiculos/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vehiculos",
+                "1"
+              ]
+            },
+            "description": "204. Borrado suave."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar vehículo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vehiculos/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vehiculos",
+                "1",
+                "restaurar"
+              ]
+            },
+            "description": "422 si su tipo, modelo o marca está en la papelera."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Empleados y cuentas",
       "description": "Solo rol Administrador (auth:sanctum + can:administrar-empleados; 403 para los demás). Un empleado es una persona (DNI obligatorio; si ya existe, se reutiliza) con cargo y, opcionalmente, una cuenta de acceso (users). La contraseña nunca se devuelve. Dar de baja (DELETE) corta el acceso: revoca tokens, cierra sesiones y bloquea el login; restaurar lo devuelve. Nadie puede darse de baja ni quitarse el rol de administrador. Reemplace las contraseñas de ejemplo; no guarde contraseñas reales en la colección.",
       "item": [

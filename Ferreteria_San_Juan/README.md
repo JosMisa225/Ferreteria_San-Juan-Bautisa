@@ -27,7 +27,7 @@ php artisan migrate --seed          # base nueva
 php artisan migrate:fresh --seed    # reconstruir: BORRA todos los datos locales
 ```
 
-`AdministradorInicialSeeder` crea Persona → Empleado → Usuario con rol y cargo «Administrador»; `CatalogosAccesoSeeder` carga cargos y roles. `CatalogosSeeder` carga los demás catálogos con los valores del diseño DBML (categorías, unidades, estados, tipos de movimiento, métodos de pago…); marcas y marcas de vehículo quedan vacías. Todos son idempotentes: `php artisan db:seed --class=CatalogosSeeder` no duplica registros. `ProductosSeeder` agrega 20 productos de prueba fijos (4 por categoría, sin marca y con existencia 0). `ClientesSeeder` agrega 10 clientes de prueba (7 naturales y 3 jurídicos, DNI y RTN ficticios). `DireccionesClientesSeeder` les agrega 8 direcciones de entrega (6 clientes) y 1–2 teléfonos ficticios; no repite direcciones ni cambia teléfonos que ya tengan. `EmpleadosSeeder` agrega 5 empleados sin cuenta, uno por cargo. `CotizacionesSeeder` agrega 10 cotizaciones de prueba, una por cliente, con 28 líneas y estados variados (marca `[Prueba NN]` en la observación). Los seeders se niegan a ejecutarse en producción.
+`AdministradorInicialSeeder` crea Persona → Empleado → Usuario con rol y cargo «Administrador»; `CatalogosAccesoSeeder` carga cargos y roles. `CatalogosSeeder` carga los demás catálogos con los valores del diseño DBML (categorías, unidades, estados, tipos de movimiento, métodos de pago…); marcas y marcas de vehículo quedan vacías. Todos son idempotentes: `php artisan db:seed --class=CatalogosSeeder` no duplica registros. `ProductosSeeder` agrega 20 productos de prueba fijos (4 por categoría, sin marca y con existencia 0). `ClientesSeeder` agrega 10 clientes de prueba (7 naturales y 3 jurídicos, DNI y RTN ficticios). `DireccionesClientesSeeder` les agrega 8 direcciones de entrega (6 clientes) y 1–2 teléfonos ficticios; no repite direcciones ni cambia teléfonos que ya tengan. `EmpleadosSeeder` agrega 5 empleados sin cuenta, uno por cargo. `CotizacionesSeeder` agrega 10 cotizaciones de prueba, una por cliente, con 28 líneas y estados variados (marca `[Prueba NN]` en la observación). `VehiculosSeeder` agrega 5 vehículos de reparto con placas ficticias, junto con sus marcas y modelos. Los seeders se niegan a ejecutarse en producción.
 
 ## Base ISC305
 
@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*`, `Empleados/*`, `Direcciones/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*`, `Empleados/*`, `Direcciones/*`, `Vehiculos/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -64,7 +64,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 
 ### Acceso
 
-Todos los usuarios autenticados comparten el mismo acceso: aún no hay roles ni políticas.
+Todos los usuarios autenticados comparten el mismo acceso, excepto el módulo Empleados, que es solo para el rol Administrador (ver abajo).
 
 ## Módulo Productos
 
@@ -195,6 +195,24 @@ CRUD sobre la migración `2026_12_12_200026_create_direcciones_cliente_table.php
 - Desde el detalle del cliente: «+ Agregar dirección», editar y eliminar vuelven a ese cliente. La ciudad sugiere las ya registradas (Choluteca por defecto).
 - El cliente de una dirección no cambia al editarla. Restaurar exige que el cliente esté activo.
 - **Rutas web** (`auth`): `/direcciones` (CRUD) y `POST /direcciones/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/direcciones`, `GET|PUT|DELETE /api/direcciones/{id}`, `POST /api/direcciones/{id}/restaurar`.
+
+## Módulo Vehículos
+
+CRUD sobre las migraciones `vehiculos`, `modelos_vehiculo` y `marcas_vehiculo`. Cardinalidades: Vehículo → Tipo exactamente 1 (N:1); Vehículo → Modelo exactamente 1 (N:1); Modelo → Marca exactamente 1 (N:1, `unique(marca_vehiculo_id, nombre)`). La marca no se guarda en el vehículo: se obtiene de su modelo. Más adelante cada ruta de reparto usará un vehículo.
+
+| Capa | Archivo |
+|---|---|
+| Modelos | `Vehiculo`, `ModeloVehiculo`, `MarcaVehiculo`; inversa en `TipoVehiculo` |
+| Validación | `app/Http/Requests/Vehiculo/{Index,Store,Update}VehiculoRequest.php` |
+| Listado | `app/Queries/VehiculoQuery.php` |
+| Escrituras | `app/Services/VehiculoService.php` (vehículo + marca y modelo en una transacción) |
+| Web / API | `Web/VehiculoController`, vistas `resources/views/vehiculos/*`; `Api/VehiculoController`, `VehiculoResource` |
+
+- **Marca y modelo** se escriben en el formulario, con sugerencias de los que ya usa algún vehículo. Si existen se reutilizan sin distinguir mayúsculas; si no, se crean al guardar. No tienen pantalla propia.
+- **Placa** única (también frente a la papelera), de 5 a 10 letras y números; se guarda en mayúsculas, sin espacios ni guiones: `haa-1234` y `HAA 1234` son `HAA1234`.
+- Año (desde 1950 hasta el próximo) y color son opcionales. Restaurar exige que el tipo, el modelo y la marca estén activos.
+- **Búsqueda al escribir** por placa, marca, modelo o color; **filtros** por tipo, marca y papelera; paginación 10/15/25/50.
+- **Rutas web** (`auth`): `/vehiculos` (CRUD) y `POST /vehiculos/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/vehiculos` y `GET /api/vehiculos/catalogos` (tipos, marcas y modelos).
 
 ## Módulo Cotizaciones
 

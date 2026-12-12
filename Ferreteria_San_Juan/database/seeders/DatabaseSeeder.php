@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             ProveedoresSeeder::class, // datos de prueba
             ComprasSeeder::class, // datos de prueba
             AjustesInventarioSeeder::class, // datos de prueba
+            VehiculosSeeder::class, // datos de prueba
         ]);
     }
 }

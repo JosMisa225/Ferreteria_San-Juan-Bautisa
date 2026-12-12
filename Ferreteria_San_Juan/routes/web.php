@@ -10,6 +10,7 @@ use App\Http\Controllers\Web\EmpleadoController;
 use App\Http\Controllers\Web\InventarioController;
 use App\Http\Controllers\Web\ProductoController;
 use App\Http\Controllers\Web\ProveedorController;
+use App\Http\Controllers\Web\VehiculoController;
 use App\Http\Controllers\Web\VentaController;
 use Illuminate\Support\Facades\Route;
 
@@ -91,6 +92,12 @@ Route::middleware(['auth', 'acceso'])->group(function () {
     Route::resource('inventario', InventarioController::class)
         ->parameters(['inventario' => 'movimiento'])
         ->where(['movimiento' => '[0-9]+']);
+
+    // Vehículos de reparto (SSR). Papelera: ver=eliminados.
+    Route::post('/vehiculos/{vehiculo}/restaurar', [VehiculoController::class, 'restore'])
+        ->whereNumber('vehiculo')->name('vehiculos.restore');
+    Route::resource('vehiculos', VehiculoController::class)
+        ->where(['vehiculo' => '[0-9]+']);
 
     // Empleados y cuentas de acceso (SSR): solo el rol Administrador.
     Route::middleware('can:administrar-empleados')->group(function () {

@@ -10,8 +10,8 @@
 <body class="min-h-screen bg-gray-100 text-gray-900">
     @auth
         <header class="bg-white shadow">
-            <nav class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3" aria-label="Principal">
-                <div class="flex items-center gap-6">
+            <nav class="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3" aria-label="Principal">
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
                     <a href="{{ route('dashboard') }}" class="font-semibold">{{ config('app.name') }}</a>
                     <a href="{{ route('productos.index') }}" class="text-sm hover:underline @if (request()->routeIs('productos.*')) font-semibold text-blue-700 @endif">Productos</a>
                     <a href="{{ route('clientes.index') }}" class="text-sm hover:underline @if (request()->routeIs('clientes.*')) font-semibold text-blue-700 @endif">Clientes</a>
@@ -19,6 +19,7 @@
                     <a href="{{ route('proveedores.index') }}" class="text-sm hover:underline @if (request()->routeIs('proveedores.*')) font-semibold text-blue-700 @endif">Proveedores</a>
                     <a href="{{ route('compras.index') }}" class="text-sm hover:underline @if (request()->routeIs('compras.*')) font-semibold text-blue-700 @endif">Compras</a>
                     <a href="{{ route('inventario.index') }}" class="text-sm hover:underline @if (request()->routeIs('inventario.*')) font-semibold text-blue-700 @endif">Kardex</a>
+                    <a href="{{ route('vehiculos.index') }}" class="text-sm hover:underline @if (request()->routeIs('vehiculos.*')) font-semibold text-blue-700 @endif">Vehículos</a>
                     @can('administrar-empleados')
                         <a href="{{ route('empleados.index') }}" class="text-sm hover:underline @if (request()->routeIs('empleados.*')) font-semibold text-blue-700 @endif">Empleados</a>
                     @endcan
@@ -26,7 +27,7 @@
                     <a href="{{ route('ventas.index') }}" class="text-sm hover:underline @if (request()->routeIs('ventas.*')) font-semibold text-blue-700 @endif">Ventas</a>
                     <a href="{{ route('cai.index') }}" class="text-sm hover:underline @if (request()->routeIs('cai.*')) font-semibold text-blue-700 @endif">CAI</a>
                 </div>
-                <div class="flex items-center gap-4">
+                <div class="flex shrink-0 items-center gap-4">
                     <span class="text-sm text-gray-600">{{ auth()->user()->name }}</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

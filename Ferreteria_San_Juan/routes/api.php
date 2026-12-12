@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\EmpleadoController;
 use App\Http\Controllers\Api\InventarioController;
 use App\Http\Controllers\Api\ProductoController;
 use App\Http\Controllers\Api\ProveedorController;
+use App\Http\Controllers\Api\VehiculoController;
 use App\Http\Controllers\Api\VentaController;
 use Illuminate\Support\Facades\Route;
 
@@ -100,6 +101,15 @@ Route::middleware(['auth:sanctum', 'acceso', 'throttle:60,1'])->group(function (
     Route::put('/inventario/{movimiento}', [InventarioController::class, 'update'])->whereNumber('movimiento')->name('api.inventario.update');
     Route::delete('/inventario/{movimiento}', [InventarioController::class, 'destroy'])->whereNumber('movimiento')->name('api.inventario.destroy');
     Route::post('/inventario/{movimiento}/restaurar', [InventarioController::class, 'restore'])->whereNumber('movimiento')->name('api.inventario.restore');
+
+    // Vehículos de reparto. Papelera: GET /vehiculos?ver=eliminados.
+    Route::get('/vehiculos', [VehiculoController::class, 'index'])->name('api.vehiculos.index');
+    Route::get('/vehiculos/catalogos', [VehiculoController::class, 'catalogos'])->name('api.vehiculos.catalogos');
+    Route::post('/vehiculos', [VehiculoController::class, 'store'])->name('api.vehiculos.store');
+    Route::get('/vehiculos/{vehiculo}', [VehiculoController::class, 'show'])->whereNumber('vehiculo')->name('api.vehiculos.show');
+    Route::put('/vehiculos/{vehiculo}', [VehiculoController::class, 'update'])->whereNumber('vehiculo')->name('api.vehiculos.update');
+    Route::delete('/vehiculos/{vehiculo}', [VehiculoController::class, 'destroy'])->whereNumber('vehiculo')->name('api.vehiculos.destroy');
+    Route::post('/vehiculos/{vehiculo}/restaurar', [VehiculoController::class, 'restore'])->whereNumber('vehiculo')->name('api.vehiculos.restore');
 
     // Empleados y cuentas de acceso: solo el rol Administrador (403 para los demás).
     Route::middleware('can:administrar-empleados')->group(function () {
