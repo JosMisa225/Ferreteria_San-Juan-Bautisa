@@ -18,7 +18,7 @@
             <div class="lg:col-span-2">
                 <label for="q" class="mb-1 block text-sm font-medium">Buscar</label>
                 <input id="q" name="q" type="search" value="{{ $filtros['q'] ?? '' }}" maxlength="100" autocomplete="off"
-                       placeholder="Nombre, razón social, DNI, RTN o correo"
+                       placeholder="Nombre, razón social, DNI, RTN, correo o teléfono"
                        class="w-full rounded border border-gray-300 px-3 py-2">
             </div>
             <div>

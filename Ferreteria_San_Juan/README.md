@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*`, `Empleados/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*`, `Empleados/*`, `Direcciones/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -176,7 +176,25 @@ CRUD sobre la migración `2026_12_12_200025_create_clientes_table.php`: un clien
 
 - **Búsqueda al escribir** por palabras en nombre, apellido, razón social, DNI, RTN y correo; **filtros** por tipo (natural/jurídico) y papelera; paginación 10/15/25/50.
 - **Rutas web** (`auth`): `/clientes` (CRUD) y `POST /clientes/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/clientes`, `GET|PUT|DELETE /api/clientes/{id}`, `POST /api/clientes/{id}/restaurar`.
-- El tipo se elige al crear y no cambia. Al eliminar un cliente su persona o empresa se conserva (puede ser empleado, contacto o proveedor). Direcciones y teléfonos se gestionarán en su propio CRUD; el detalle ya muestra las direcciones.
+- El tipo se elige al crear y no cambia. Al eliminar un cliente su persona o empresa se conserva (puede ser empleado, contacto o proveedor).
+- **Teléfonos** (`telefonos[]`, hasta 5): se guardan en la persona o la empresa con `TelefonoService` (el mismo que usa Proveedores), así que un cliente jurídico que también es proveedor comparte los números. El listado los muestra y la búsqueda los encuentra.
+
+## Módulo Direcciones de clientes
+
+CRUD sobre la migración `2026_12_12_200026_create_direcciones_cliente_table.php`: **DireccionCliente → Cliente exactamente 1 (N:1)**; un cliente tiene 0..N direcciones. Más adelante cada pedido a domicilio apuntará a una de ellas.
+
+| Capa | Archivo |
+|---|---|
+| Modelo | `DireccionCliente` (belongsTo Cliente con papelera, `textoCompleto()`) |
+| Validación | `app/Http/Requests/Direccion/{Index,Store,Update}DireccionRequest.php` (cliente activo; dirección 5–255, ciudad 3–100) |
+| Listado | `app/Queries/DireccionQuery.php` |
+| Escrituras | `app/Services/DireccionService.php` |
+| Web / API | `Web/DireccionController`, vistas `resources/views/direcciones/*`; `Api/DireccionController`, `DireccionResource` |
+
+- **Búsqueda al escribir** por palabras en dirección, referencia, ciudad y nombre/DNI/RTN del cliente; **filtros** por ciudad, cliente (`cliente_id`) y papelera; paginación 10/15/25/50.
+- Desde el detalle del cliente: «+ Agregar dirección», editar y eliminar vuelven a ese cliente. La ciudad sugiere las ya registradas (Choluteca por defecto).
+- El cliente de una dirección no cambia al editarla. Restaurar exige que el cliente esté activo.
+- **Rutas web** (`auth`): `/direcciones` (CRUD) y `POST /direcciones/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/direcciones`, `GET|PUT|DELETE /api/direcciones/{id}`, `POST /api/direcciones/{id}/restaurar`.
 
 ## Módulo Cotizaciones
 

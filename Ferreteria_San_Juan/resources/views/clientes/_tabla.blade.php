@@ -17,6 +17,7 @@
                     <th scope="col" class="px-3 py-2">Cliente</th>
                     <th scope="col" class="px-3 py-2">Tipo</th>
                     <th scope="col" class="px-3 py-2">DNI / RTN</th>
+                    <th scope="col" class="px-3 py-2">Teléfonos</th>
                     <th scope="col" class="px-3 py-2">Correo</th>
                     <th scope="col" class="px-3 py-2">Registrado</th>
                     <th scope="col" class="px-3 py-2"><span class="sr-only">Acciones</span></th>
@@ -32,6 +33,7 @@
                             </span>
                         </td>
                         <td class="px-3 py-2 font-mono">{{ $cliente->documento() ?? '—' }}</td>
+                        <td class="px-3 py-2">{{ implode(', ', $cliente->numerosTelefono()) ?: '—' }}</td>
                         <td class="px-3 py-2">{{ $cliente->correo() ?? '—' }}</td>
                         <td class="px-3 py-2">{{ $cliente->created_at?->format('d/m/Y') }}</td>
                         <td class="px-3 py-2">

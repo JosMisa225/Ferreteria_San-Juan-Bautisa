@@ -19,6 +19,8 @@ class ProveedorService
 {
     public const RELACIONES = ['empresa.telefonos', 'empresa.cliente', 'contactos.persona.telefonos', 'contactos.cargo'];
 
+    public function __construct(private TelefonoService $telefonos) {}
+
     private const CAMPOS_EMPRESA = ['razon_social', 'rtn', 'correo', 'direccion'];
 
     /**
@@ -47,7 +49,7 @@ class ProveedorService
             }
 
             $proveedor = Proveedor::create(['empresa_id' => $empresa->id]);
-            $this->sincronizarTelefonos($empresa, $datos['telefonos'] ?? []);
+            $this->telefonos->sincronizar($empresa, $datos['telefonos'] ?? []);
 
             return $proveedor->load(self::RELACIONES);
         });
@@ -65,7 +67,7 @@ class ProveedorService
             $empresa = Empresa::lockForUpdate()->findOrFail($proveedor->empresa_id);
 
             $empresa->update($this->datosEmpresa($datos));
-            $this->sincronizarTelefonos($empresa, $datos['telefonos'] ?? []);
+            $this->telefonos->sincronizar($empresa, $datos['telefonos'] ?? []);
 
             // Los cambios están en la empresa: se marca también el proveedor como editado.
             // (touch() no dispara "updating" si nada cambió en el mismo segundo.)
@@ -185,20 +187,6 @@ class ProveedorService
      *
      * @param  list<string>  $numeros
      */
-    private function sincronizarTelefonos(Empresa $empresa, array $numeros): void
-    {
-        $actuales = $empresa->telefonos()->get();
-
-        foreach ($actuales as $telefono) {
-            if (! in_array($telefono->numero, $numeros, true)) {
-                $telefono->delete();
-            }
-        }
-        foreach (array_diff($numeros, $actuales->pluck('numero')->all()) as $numero) {
-            $empresa->telefonos()->create(['numero' => $numero]);
-        }
-    }
-
     /**
      * @param  array<string, mixed>  $datos
      * @return array<string, mixed>

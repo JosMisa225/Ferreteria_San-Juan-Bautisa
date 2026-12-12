@@ -13,6 +13,12 @@ class Telefono extends ModelBase
 {
     protected $table = 'telefonos';
 
+    /** Formato aceptado: 2782-0000, 9999 1111 o +504 9999-9999 (8 a 20 caracteres). */
+    public const REGEX = '/^\+?[0-9][0-9 -]{6,18}[0-9]$/';
+
+    /** Máximo de teléfonos por persona o empresa en los formularios. */
+    public const MAXIMO = 5;
+
     protected $fillable = ['persona_id', 'empresa_id', 'numero'];
 
     public function persona(): BelongsTo

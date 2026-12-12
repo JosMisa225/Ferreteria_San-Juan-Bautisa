@@ -15,6 +15,7 @@
                     <a href="{{ route('dashboard') }}" class="font-semibold">{{ config('app.name') }}</a>
                     <a href="{{ route('productos.index') }}" class="text-sm hover:underline @if (request()->routeIs('productos.*')) font-semibold text-blue-700 @endif">Productos</a>
                     <a href="{{ route('clientes.index') }}" class="text-sm hover:underline @if (request()->routeIs('clientes.*')) font-semibold text-blue-700 @endif">Clientes</a>
+                    <a href="{{ route('direcciones.index') }}" class="text-sm hover:underline @if (request()->routeIs('direcciones.*')) font-semibold text-blue-700 @endif">Direcciones</a>
                     <a href="{{ route('proveedores.index') }}" class="text-sm hover:underline @if (request()->routeIs('proveedores.*')) font-semibold text-blue-700 @endif">Proveedores</a>
                     <a href="{{ route('compras.index') }}" class="text-sm hover:underline @if (request()->routeIs('compras.*')) font-semibold text-blue-700 @endif">Compras</a>
                     <a href="{{ route('inventario.index') }}" class="text-sm hover:underline @if (request()->routeIs('inventario.*')) font-semibold text-blue-700 @endif">Kardex</a>

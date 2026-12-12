@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Cliente;
 
+use App\Http\Requests\Concerns\ValidaTelefonos;
 use App\Models\Cliente;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -12,6 +13,13 @@ use Illuminate\Validation\Rule;
  */
 class StoreClienteRequest extends FormRequest
 {
+    use ValidaTelefonos;
+
+    protected function prepareForValidation(): void
+    {
+        $this->prepararTelefonos();
+    }
+
     public function authorize(): bool
     {
         return true;
@@ -65,7 +73,8 @@ class StoreClienteRequest extends FormRequest
             ];
         }
 
-        return $reglas;
+        // Teléfonos de la persona (natural) o de la empresa (jurídico).
+        return $reglas + $this->reglasTelefonos();
     }
 
     /**
@@ -83,7 +92,7 @@ class StoreClienteRequest extends FormRequest
             'correo' => 'correo',
             'razon_social' => 'razón social',
             'direccion' => 'dirección',
-        ];
+        ] + $this->atributosTelefonos();
     }
 
     /**
@@ -97,6 +106,6 @@ class StoreClienteRequest extends FormRequest
             'dni.unique' => 'Ya existe una persona con este DNI.',
             'rtn.unique' => 'Ya existe un registro con este RTN.',
             'correo.unique' => 'Ya existe una persona con este correo.',
-        ];
+        ] + $this->mensajesTelefonos();
     }
 }

@@ -74,4 +74,15 @@ class Cliente extends ModelBase
     {
         return $this->hasMany(Venta::class, 'cliente_id');
     }
+
+    /**
+     * Números de teléfono del cliente: los de su persona (natural) o los de
+     * su empresa (jurídico). Si la empresa también es proveedor, los comparte.
+     *
+     * @return list<string>
+     */
+    public function numerosTelefono(): array
+    {
+        return ($this->persona ?? $this->empresa)?->telefonos->pluck('numero')->all() ?? [];
+    }
 }

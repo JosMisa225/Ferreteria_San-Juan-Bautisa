@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Proveedor;
 
+use App\Models\Telefono;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,7 +13,8 @@ use Illuminate\Validation\Rule;
  */
 class StoreProveedorRequest extends FormRequest
 {
-    public const REGEX_TELEFONO = '/^\+?[0-9][0-9 -]{6,18}[0-9]$/';
+    /** @deprecated usar Telefono::REGEX */
+    public const REGEX_TELEFONO = Telefono::REGEX;
 
     public function authorize(): bool
     {

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\CaiController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CompraController;
 use App\Http\Controllers\Api\CotizacionController;
+use App\Http\Controllers\Api\DireccionController;
 use App\Http\Controllers\Api\EmpleadoController;
 use App\Http\Controllers\Api\InventarioController;
 use App\Http\Controllers\Api\ProductoController;
@@ -39,6 +40,14 @@ Route::middleware(['auth:sanctum', 'acceso', 'throttle:60,1'])->group(function (
     Route::put('/clientes/{cliente}', [ClienteController::class, 'update'])->whereNumber('cliente')->name('api.clientes.update');
     Route::delete('/clientes/{cliente}', [ClienteController::class, 'destroy'])->whereNumber('cliente')->name('api.clientes.destroy');
     Route::post('/clientes/{cliente}/restaurar', [ClienteController::class, 'restore'])->whereNumber('cliente')->name('api.clientes.restore');
+
+    // Direcciones de entrega de clientes. Papelera: GET /direcciones?ver=eliminados.
+    Route::get('/direcciones', [DireccionController::class, 'index'])->name('api.direcciones.index');
+    Route::post('/direcciones', [DireccionController::class, 'store'])->name('api.direcciones.store');
+    Route::get('/direcciones/{direccion}', [DireccionController::class, 'show'])->whereNumber('direccion')->name('api.direcciones.show');
+    Route::put('/direcciones/{direccion}', [DireccionController::class, 'update'])->whereNumber('direccion')->name('api.direcciones.update');
+    Route::delete('/direcciones/{direccion}', [DireccionController::class, 'destroy'])->whereNumber('direccion')->name('api.direcciones.destroy');
+    Route::post('/direcciones/{direccion}/restaurar', [DireccionController::class, 'restore'])->whereNumber('direccion')->name('api.direcciones.restore');
 
     // Cotizaciones. Papelera: GET /cotizaciones?ver=eliminados.
     Route::get('/cotizaciones', [CotizacionController::class, 'index'])->name('api.cotizaciones.index');

@@ -23,6 +23,7 @@ class ClienteResource extends JsonResource
             'documento' => $this->documento(),
             'persona' => $this->persona ? $this->persona->only(['id', 'dni', 'rtn', 'nombre', 'apellido', 'sexo', 'correo']) : null,
             'empresa' => $this->empresa ? $this->empresa->only(['id', 'razon_social', 'rtn', 'correo', 'direccion']) : null,
+            'telefonos' => $this->numerosTelefono(),
             'direcciones' => $this->whenLoaded('direcciones', fn () => $this->direcciones->map->only(['id', 'direccion', 'referencia', 'ciudad'])),
             'created_by' => $this->created_by,
             'updated_by' => $this->updated_by,

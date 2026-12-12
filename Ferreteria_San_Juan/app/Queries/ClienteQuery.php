@@ -17,7 +17,7 @@ class ClienteQuery
      */
     public function paginar(array $filtros): LengthAwarePaginator
     {
-        $consulta = Cliente::query()->with(['persona', 'empresa']);
+        $consulta = Cliente::query()->with(['persona.telefonos', 'empresa.telefonos'])->withCount('direcciones');
 
         if (($filtros['ver'] ?? 'activos') === 'eliminados') {
             $consulta->onlyTrashed();
@@ -39,11 +39,13 @@ class ClienteQuery
                         ->orWhere('apellido', 'like', $texto)
                         ->orWhere('dni', 'like', $texto)
                         ->orWhere('rtn', 'like', $texto)
-                        ->orWhere('correo', 'like', $texto);
+                        ->orWhere('correo', 'like', $texto)
+                        ->orWhereHas('telefonos', fn ($t) => $t->where('numero', 'like', $texto));
                 })->orWhereHas('empresa', function ($e) use ($texto) {
                     $e->where('razon_social', 'like', $texto)
                         ->orWhere('rtn', 'like', $texto)
-                        ->orWhere('correo', 'like', $texto);
+                        ->orWhere('correo', 'like', $texto)
+                        ->orWhereHas('telefonos', fn ($t) => $t->where('numero', 'like', $texto));
                 });
             });
         }

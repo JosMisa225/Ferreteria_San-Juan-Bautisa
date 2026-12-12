@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\CaiController;
 use App\Http\Controllers\Web\ClienteController;
 use App\Http\Controllers\Web\CompraController;
 use App\Http\Controllers\Web\CotizacionController;
+use App\Http\Controllers\Web\DireccionController;
 use App\Http\Controllers\Web\EmpleadoController;
 use App\Http\Controllers\Web\InventarioController;
 use App\Http\Controllers\Web\ProductoController;
@@ -36,6 +37,13 @@ Route::middleware(['auth', 'acceso'])->group(function () {
         ->whereNumber('cliente')->name('clientes.restore');
     Route::resource('clientes', ClienteController::class)
         ->where(['cliente' => '[0-9]+']);
+
+    // Direcciones de entrega de clientes (SSR). Papelera: ver=eliminados.
+    Route::post('/direcciones/{direccion}/restaurar', [DireccionController::class, 'restore'])
+        ->whereNumber('direccion')->name('direcciones.restore');
+    Route::resource('direcciones', DireccionController::class)
+        ->parameters(['direcciones' => 'direccion'])
+        ->where(['direccion' => '[0-9]+']);
 
     // Cotizaciones (SSR). Papelera: ver=eliminados.
     Route::post('/cotizaciones/{cotizacion}/restaurar', [CotizacionController::class, 'restore'])

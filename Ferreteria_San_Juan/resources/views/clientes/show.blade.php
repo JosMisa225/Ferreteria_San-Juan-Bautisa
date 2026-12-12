@@ -49,12 +49,37 @@
     </dl>
 
     <section class="mt-6 rounded bg-white p-6 shadow">
-        <h2 class="mb-3 text-lg font-medium">Direcciones de entrega</h2>
+        <h2 class="mb-3 text-lg font-medium">Teléfonos</h2>
+        <p>{{ implode(', ', $cliente->numerosTelefono()) ?: 'Sin teléfonos registrados.' }}</p>
+        <p class="mt-1 text-xs text-gray-500">Se cambian desde «Editar».</p>
+    </section>
+
+    <section class="mt-6 rounded bg-white p-6 shadow">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-medium">Direcciones de entrega</h2>
+            <a href="{{ route('direcciones.create', ['cliente_id' => $cliente->id]) }}" class="rounded border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50">+ Agregar dirección</a>
+        </div>
+        @error('direccion')<p class="mb-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
         @forelse ($cliente->direcciones as $direccion)
-            <p class="border-b border-gray-100 py-2">{{ $direccion->direccion }}, {{ $direccion->ciudad }}@if ($direccion->referencia) <span class="text-gray-500">({{ $direccion->referencia }})</span>@endif</p>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 py-2">
+                <p>{{ $direccion->direccion }}, {{ $direccion->ciudad }}@if ($direccion->referencia) <span class="text-gray-500">({{ $direccion->referencia }})</span>@endif</p>
+                <div class="flex gap-3 text-sm">
+                    <a href="{{ route('direcciones.edit', $direccion->id) }}" class="text-blue-700 hover:underline">Editar</a>
+                    <form method="POST" action="{{ route('direcciones.destroy', $direccion->id) }}"
+                          onsubmit="return confirm('¿Enviar esta dirección a la papelera?')">
+                        @csrf
+                        @method('DELETE')
+                        <input type="hidden" name="volver" value="cliente">
+                        <button type="submit" class="text-red-700 hover:underline">Eliminar</button>
+                    </form>
+                </div>
+            </div>
         @empty
             <p class="text-gray-500">Sin direcciones registradas.</p>
         @endforelse
+        @if ($cliente->direcciones->isNotEmpty())
+            <a href="{{ route('direcciones.index', ['cliente_id' => $cliente->id, 'ver' => 'eliminados']) }}" class="mt-2 inline-block text-xs text-gray-500 hover:underline">Ver direcciones en la papelera</a>
+        @endif
     </section>
 
     <a href="{{ route('clientes.index') }}" class="mt-6 inline-block text-blue-700 hover:underline">← Volver al listado</a>

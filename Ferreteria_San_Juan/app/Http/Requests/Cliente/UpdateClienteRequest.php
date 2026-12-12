@@ -20,6 +20,7 @@ class UpdateClienteRequest extends StoreClienteRequest
     protected function prepareForValidation(): void
     {
         $this->merge(['tipo' => $this->cliente()->tipo()]);
+        $this->prepararTelefonos();
     }
 
     protected function tipo(): ?string

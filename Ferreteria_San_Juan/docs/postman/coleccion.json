@@ -576,7 +576,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"tipo\": \"natural\",\n    \"dni\": \"0801199912345\",\n    \"rtn\": null,\n    \"nombre\": \"Ana\",\n    \"apellido\": \"López\",\n    \"sexo\": \"F\",\n    \"correo\": \"ana@example.com\"\n}"
+              "raw": "{\n    \"tipo\": \"natural\",\n    \"dni\": \"0801199912345\",\n    \"rtn\": null,\n    \"nombre\": \"Ana\",\n    \"apellido\": \"López\",\n    \"sexo\": \"F\",\n    \"correo\": \"ana@example.com\",\n    \"telefonos\": [\n        \"9999-1111\",\n        \"2782-0000\"\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/clientes",
@@ -587,7 +587,7 @@
                 "clientes"
               ]
             },
-            "description": "201. Crea la persona y el cliente en una transacción."
+            "description": "201. Crea la persona y el cliente en una transacción. telefonos: hasta 5; en PUT, la lista reemplaza a la anterior (omitirla los quita)."
           },
           "response": [
             {
@@ -620,7 +620,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"tipo\": \"juridico\",\n    \"razon_social\": \"Constructora El Sur S. de R.L.\",\n    \"rtn\": \"08019012345678\",\n    \"correo\": \"compras@elsur.hn\",\n    \"direccion\": \"Barrio El Centro, Choluteca\"\n}"
+              "raw": "{\n    \"tipo\": \"juridico\",\n    \"razon_social\": \"Constructora El Sur S. de R.L.\",\n    \"rtn\": \"08019012345678\",\n    \"correo\": \"compras@elsur.hn\",\n    \"direccion\": \"Barrio El Centro, Choluteca\",\n    \"telefonos\": [\n        \"2782-5555\"\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/clientes",
@@ -631,7 +631,7 @@
                 "clientes"
               ]
             },
-            "description": "201. Crea la empresa y el cliente en una transacción."
+            "description": "201. Crea la empresa y el cliente en una transacción. telefonos: hasta 5; en PUT, la lista reemplaza a la anterior (omitirla los quita)."
           },
           "response": []
         },
@@ -651,7 +651,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"dni\": \"0801199912345\",\n    \"nombre\": \"Ana María\",\n    \"apellido\": \"López\",\n    \"sexo\": \"F\",\n    \"correo\": \"ana@example.com\"\n}"
+              "raw": "{\n    \"dni\": \"0801199912345\",\n    \"nombre\": \"Ana María\",\n    \"apellido\": \"López\",\n    \"sexo\": \"F\",\n    \"correo\": \"ana@example.com\",\n    \"telefonos\": [\n        \"9999-1111\",\n        \"2782-0000\"\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/clientes/1",
@@ -663,7 +663,7 @@
                 "1"
               ]
             },
-            "description": "Reemplazo completo de los datos de su persona o empresa (los opcionales omitidos quedan vacíos). El tipo no cambia aunque se envíe."
+            "description": "Reemplazo completo de los datos de su persona o empresa (los opcionales omitidos quedan vacíos). El tipo no cambia aunque se envíe. telefonos: hasta 5; en PUT, la lista reemplaza a la anterior (omitirla los quita)."
           },
           "response": []
         },
@@ -713,6 +713,252 @@
               ]
             },
             "description": "200. 422 si su persona o empresa está eliminada."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Direcciones de clientes",
+      "description": "Direcciones de entrega (N:1 con clientes). Búsqueda q (dirección, referencia, ciudad, cliente), filtros cliente_id, ciudad y ver=eliminados.",
+      "item": [
+        {
+          "name": "Listar direcciones",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/direcciones?q=&ciudad=Choluteca&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "direcciones"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "ciudad",
+                  "value": "Choluteca"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Direcciones de un cliente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/direcciones?cliente_id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "direcciones"
+              ],
+              "query": [
+                {
+                  "key": "cliente_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Papelera de direcciones",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/direcciones?ver=eliminados",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "direcciones"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver dirección",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/direcciones/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "direcciones",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear dirección",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/direcciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "direcciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"cliente_id\": 1,\n    \"direccion\": \"Barrio El Centro, casa 12\",\n    \"referencia\": \"Frente al parque central\",\n    \"ciudad\": \"Choluteca\"\n}"
+            },
+            "description": "201. El cliente debe estar activo."
+          },
+          "response": [
+            {
+              "name": "422 cliente en papelera",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"El campo cliente seleccionado no es válido.\",\n    \"errors\": {\n        \"cliente_id\": [\n            \"El campo cliente seleccionado no es válido.\"\n        ]\n    }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Actualizar dirección",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/direcciones/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "direcciones",
+                "1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"direccion\": \"Barrio La Esperanza, casa 4\",\n    \"referencia\": null,\n    \"ciudad\": \"Choluteca\"\n}"
+            },
+            "description": "Reemplazo completo; el cliente no cambia."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar dirección",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/direcciones/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "direcciones",
+                "1"
+              ]
+            },
+            "description": "204. Borrado suave."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar dirección",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/direcciones/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "direcciones",
+                "1",
+                "restaurar"
+              ]
+            },
+            "description": "422 si el cliente está en la papelera."
           },
           "response": []
         }

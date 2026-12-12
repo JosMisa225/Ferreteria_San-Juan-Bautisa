@@ -46,13 +46,13 @@ class ClienteController extends Controller
     public function show(int $cliente): View
     {
         return view('clientes.show', [
-            'cliente' => Cliente::with(['persona', 'empresa', 'direcciones'])->findOrFail($cliente),
+            'cliente' => Cliente::with(ClienteService::RELACIONES)->findOrFail($cliente),
         ]);
     }
 
     public function edit(int $cliente): View
     {
-        return view('clientes.edit', ['cliente' => Cliente::with(['persona', 'empresa'])->findOrFail($cliente)]);
+        return view('clientes.edit', ['cliente' => Cliente::with(ClienteService::RELACIONES)->findOrFail($cliente)]);
     }
 
     public function update(UpdateClienteRequest $request, int $cliente): RedirectResponse

@@ -20,6 +20,10 @@ class ClienteService
 
     private const CAMPOS_EMPRESA = ['razon_social', 'rtn', 'correo', 'direccion'];
 
+    public const RELACIONES = ['persona.telefonos', 'empresa.telefonos', 'direcciones'];
+
+    public function __construct(private TelefonoService $telefonos) {}
+
     /**
      * @param  array<string, mixed>  $datos  datos validados (incluye "tipo")
      */
@@ -27,14 +31,15 @@ class ClienteService
     {
         return DB::transaction(function () use ($datos) {
             if ($datos['tipo'] === Cliente::NATURAL) {
-                $persona = Persona::create(Arr::only($datos, self::CAMPOS_PERSONA));
-                $cliente = Cliente::create(['persona_id' => $persona->id]);
+                $dueno = Persona::create(Arr::only($datos, self::CAMPOS_PERSONA));
+                $cliente = Cliente::create(['persona_id' => $dueno->id]);
             } else {
-                $empresa = Empresa::create(Arr::only($datos, self::CAMPOS_EMPRESA));
-                $cliente = Cliente::create(['empresa_id' => $empresa->id]);
+                $dueno = Empresa::create(Arr::only($datos, self::CAMPOS_EMPRESA));
+                $cliente = Cliente::create(['empresa_id' => $dueno->id]);
             }
+            $this->telefonos->sincronizar($dueno, $datos['telefonos'] ?? []);
 
-            return $cliente->load(['persona', 'empresa']);
+            return $cliente->load(self::RELACIONES);
         });
     }
 
@@ -47,12 +52,14 @@ class ClienteService
             $cliente = Cliente::lockForUpdate()->findOrFail($id);
 
             if ($cliente->tipo() === Cliente::NATURAL) {
-                $persona = Persona::lockForUpdate()->findOrFail($cliente->persona_id);
-                $persona->fill($this->conNulos($datos, self::CAMPOS_PERSONA))->save();
+                $dueno = Persona::lockForUpdate()->findOrFail($cliente->persona_id);
+                $dueno->fill($this->conNulos($datos, self::CAMPOS_PERSONA))->save();
             } else {
-                $empresa = Empresa::lockForUpdate()->findOrFail($cliente->empresa_id);
-                $empresa->fill($this->conNulos($datos, self::CAMPOS_EMPRESA))->save();
+                $dueno = Empresa::lockForUpdate()->findOrFail($cliente->empresa_id);
+                $dueno->fill($this->conNulos($datos, self::CAMPOS_EMPRESA))->save();
             }
+            // Reemplazo completo: sin "telefonos" en el PUT, quedan sin teléfonos.
+            $this->telefonos->sincronizar($dueno, $datos['telefonos'] ?? []);
 
             // El cliente también registra quién lo editó por última vez, aunque
             // sus columnas no cambien. Si ya tenía ese editor y esa hora, no hay
@@ -61,7 +68,7 @@ class ClienteService
             $cliente->updated_at = $cliente->freshTimestamp();
             $cliente->save();
 
-            return $cliente->load(['persona', 'empresa']);
+            return $cliente->load(self::RELACIONES);
         });
     }
 
@@ -97,7 +104,7 @@ class ClienteService
                 throw new \RuntimeException('No se pudo restaurar el cliente.');
             }
 
-            return $cliente->load(['persona', 'empresa']);
+            return $cliente->load(self::RELACIONES);
         });
     }
 

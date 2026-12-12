@@ -33,7 +33,7 @@ class ClienteController extends Controller
     /** GET /api/clientes/{id} — incluye sus direcciones activas. */
     public function show(int $cliente): ClienteResource
     {
-        return new ClienteResource(Cliente::with(['persona', 'empresa', 'direcciones'])->findOrFail($cliente));
+        return new ClienteResource(Cliente::with(ClienteService::RELACIONES)->findOrFail($cliente));
     }
 
     /** POST /api/clientes — 201 */
