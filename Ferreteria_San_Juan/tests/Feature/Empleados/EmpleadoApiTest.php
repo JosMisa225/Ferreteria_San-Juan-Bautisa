@@ -1,0 +1,204 @@
+<?php
+
+namespace Tests\Feature\Empleados;
+
+use App\Models\Cargo;
+use App\Models\Empleado;
+use App\Models\Persona;
+use App\Models\Rol;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class EmpleadoApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private Cargo $bodeguero;
+
+    private Rol $rolBodega;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->admin = $this->administrador();
+        try {
+            Auth::setUser($this->admin);
+            $this->bodeguero = Cargo::firstOrCreate(['nombre' => 'Bodeguero']);
+            $this->rolBodega = Rol::firstOrCreate(['nombre' => 'Bodeguero']);
+        } finally {
+            Auth::forgetGuards();
+        }
+        Sanctum::actingAs($this->admin);
+    }
+
+    /** @return array<string, mixed> */
+    private function datos(array $cambios = []): array
+    {
+        return array_merge([
+            'dni' => '0601199900111', 'nombre' => 'Pedro', 'apellido' => 'Gómez', 'sexo' => 'M', 'correo' => 'Pedro.Gomez@Example.com',
+            'cargo_id' => $this->bodeguero->id, 'fecha_contratacion' => '2026-01-15',
+            'crear_cuenta' => true, 'usuario' => 'pgomez', 'email' => 'pgomez@ferreteria.test',
+            'password' => 'Bodega2026', 'password_confirmation' => 'Bodega2026', 'rol_id' => $this->rolBodega->id,
+        ], $cambios);
+    }
+
+    private function crear(array $cambios = []): array
+    {
+        return $this->postJson('/api/empleados', $this->datos($cambios))->assertCreated()->json('data');
+    }
+
+    public function test_solo_administradores(): void
+    {
+        Sanctum::actingAs($this->crearUsuario()); // Cajero/Vendedor
+        $this->getJson('/api/empleados')->assertForbidden();
+        $this->postJson('/api/empleados', $this->datos())->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/empleados')->assertUnauthorized();
+    }
+
+    public function test_crea_empleado_con_cuenta_y_audita(): void
+    {
+        $data = $this->crear(['created_by' => 999]);
+
+        $this->assertSame('Pedro Gómez', $data['persona']['nombre_completo']);
+        $this->assertSame('pedro.gomez@example.com', $data['persona']['correo']);
+        $this->assertSame('Bodeguero', $data['cargo']['nombre']);
+        $this->assertSame('pgomez', $data['cuenta']['usuario']);
+        $this->assertSame('Bodeguero', $data['cuenta']['rol']['nombre']);
+        $this->assertArrayNotHasKey('password', $data['cuenta']);
+        $this->assertSame($this->admin->id, $data['created_by']);
+
+        $usuario = User::where('name', 'pgomez')->firstOrFail();
+        $this->assertTrue(Hash::check('Bodega2026', $usuario->password));
+
+        // La nueva cuenta inicia sesión en la API.
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/login', ['email' => 'pgomez@ferreteria.test', 'password' => 'Bodega2026'])
+            ->assertOk()->assertJsonPath('user.rol', 'Bodeguero');
+    }
+
+    public function test_sin_cuenta_y_validaciones(): void
+    {
+        $data = $this->crear(['crear_cuenta' => false, 'usuario' => 'x', 'password' => '']);
+        $this->assertNull($data['cuenta']);
+
+        $this->postJson('/api/empleados', $this->datos([
+            'dni' => '0601-1999', 'nombre' => '', 'cargo_id' => 999, 'fecha_contratacion' => now()->addDay()->toDateString(),
+            'usuario' => 'Con Espacio', 'email' => 'admin@pruebas.test', 'password' => 'corta', 'rol_id' => null,
+        ]))->assertUnprocessable()->assertJsonValidationErrors([
+            'dni', 'nombre', 'cargo_id', 'fecha_contratacion', 'usuario', 'email', 'password', 'rol_id',
+        ]);
+
+        // El mismo DNI ya es empleado.
+        $this->postJson('/api/empleados', $this->datos(['usuario' => 'otro', 'email' => 'otro@ferreteria.test']))
+            ->assertUnprocessable()->assertJsonValidationErrors('dni');
+    }
+
+    public function test_reutiliza_la_persona_de_un_cliente(): void
+    {
+        $persona = $this->comoActorAdmin(fn () => Persona::create(['dni' => '0601199500101', 'nombre' => 'María', 'apellido' => 'Rodríguez', 'correo' => 'maria@example.com']));
+
+        $data = $this->crear(['dni' => '0601199500101', 'nombre' => 'María José', 'apellido' => 'Rodríguez', 'correo' => 'maria@example.com']);
+
+        $this->assertSame($persona->id, $data['persona']['id']);
+        $this->assertSame('María José', $persona->fresh()->nombre);
+        $this->assertSame(2, Persona::count()); // admin + María, sin duplicar
+    }
+
+    public function test_editar_cuenta_y_crearla_si_no_existe(): void
+    {
+        $id = $this->crear()['id'];
+        $usuario = User::where('name', 'pgomez')->firstOrFail();
+        $usuario->createToken('api');
+
+        // Contraseña vacía: se conserva y no se revocan tokens.
+        $this->putJson("/api/empleados/{$id}", $this->datos(['password' => '', 'password_confirmation' => '', 'apellido' => 'Gómez Ruiz']))
+            ->assertOk()->assertJsonPath('data.persona.apellido', 'Gómez Ruiz')->assertJsonPath('data.updated_by', $this->admin->id);
+        $this->assertTrue(Hash::check('Bodega2026', $usuario->fresh()->password));
+        $this->assertSame(1, $usuario->tokens()->count());
+
+        // Contraseña nueva: se revocan sus tokens.
+        $this->putJson("/api/empleados/{$id}", $this->datos(['password' => 'Nueva2027x', 'password_confirmation' => 'Nueva2027x']))->assertOk();
+        $this->assertTrue(Hash::check('Nueva2027x', $usuario->fresh()->password));
+        $this->assertSame(0, $usuario->tokens()->count());
+
+        $sinCuenta = $this->crear(['dni' => '0601199900222', 'correo' => null, 'crear_cuenta' => false])['id'];
+        $this->putJson("/api/empleados/{$sinCuenta}", $this->datos([
+            'dni' => '0601199900222', 'correo' => null, 'usuario' => 'ayudante', 'email' => 'ayudante@ferreteria.test',
+        ]))->assertOk()->assertJsonPath('data.cuenta.usuario', 'ayudante');
+
+        // El DNI no puede pasar a ser el de otra persona.
+        $this->putJson("/api/empleados/{$sinCuenta}", $this->datos(['dni' => '0601199900111', 'usuario' => 'ayudante', 'email' => 'ayudante@ferreteria.test']))
+            ->assertUnprocessable()->assertJsonValidationErrors('dni');
+    }
+
+    public function test_baja_corta_el_acceso_y_restaurar_lo_devuelve(): void
+    {
+        $id = $this->crear()['id'];
+        $usuario = User::where('name', 'pgomez')->firstOrFail();
+        $token = $usuario->createToken('api')->plainTextToken;
+
+        $this->deleteJson("/api/empleados/{$id}")->assertNoContent();
+        $this->assertSame($this->admin->id, Empleado::withTrashed()->find($id)->deleted_by);
+        $this->assertSame(0, $usuario->tokens()->count());
+        $this->assertNotNull(User::find($usuario->id)); // la cuenta no se borra
+        $this->getJson('/api/empleados?ver=eliminados')->assertJsonPath('meta.total', 1);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/me')->assertUnauthorized();
+        $this->postJson('/api/login', ['email' => 'pgomez@ferreteria.test', 'password' => 'Bodega2026'])->assertUnauthorized();
+
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/empleados/{$id}/restaurar")->assertOk()->assertJsonPath('data.cuenta.activa', true);
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/login', ['email' => 'pgomez@ferreteria.test', 'password' => 'Bodega2026'])->assertOk();
+    }
+
+    public function test_un_administrador_no_se_quita_su_acceso(): void
+    {
+        $propio = $this->admin->empleado_id;
+
+        $this->deleteJson("/api/empleados/{$propio}")->assertUnprocessable()->assertJsonValidationErrors('empleado');
+
+        $persona = $this->admin->empleado->persona;
+        $this->putJson("/api/empleados/{$propio}", [
+            'dni' => $persona->dni, 'nombre' => $persona->nombre, 'apellido' => $persona->apellido,
+            'cargo_id' => $this->admin->empleado->cargo_id, 'fecha_contratacion' => '2026-01-01',
+            'usuario' => $this->admin->name, 'email' => $this->admin->email, 'rol_id' => $this->rolBodega->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors('rol_id');
+        $this->assertTrue($this->admin->fresh()->esAdministrador());
+    }
+
+    public function test_busca_filtra_y_pagina(): void
+    {
+        $this->crear();
+        $this->crear(['dni' => '0601199900222', 'nombre' => 'Ana', 'apellido' => 'Zelaya', 'correo' => null, 'crear_cuenta' => false]);
+
+        $this->getJson('/api/empleados?q=pgomez')->assertJsonPath('meta.total', 1);
+        $this->getJson('/api/empleados?q=zelaya')->assertJsonPath('meta.total', 1);
+        $this->getJson('/api/empleados?cuenta=sin')->assertJsonPath('meta.total', 1);
+        $this->getJson("/api/empleados?rol_id={$this->rolBodega->id}")->assertJsonPath('meta.total', 1);
+        $this->getJson("/api/empleados?cargo_id={$this->bodeguero->id}")->assertJsonPath('meta.total', 2);
+        $this->getJson('/api/empleados?per_page=10')->assertJsonPath('meta.per_page', 10)
+            ->assertJsonPath('data.0.persona.apellido', 'Gómez'); // por apellido
+    }
+
+    private function comoActorAdmin(callable $accion): mixed
+    {
+        try {
+            Auth::setUser($this->admin);
+
+            return $accion();
+        } finally {
+            Auth::forgetGuards();
+            Sanctum::actingAs($this->admin);
+        }
+    }
+}

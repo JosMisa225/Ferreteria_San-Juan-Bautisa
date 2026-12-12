@@ -27,7 +27,8 @@ class AuthController extends Controller
         $usuario = User::where('email', $datos['email'])->first();
 
         // Mensaje genérico: no revelar si el correo existe.
-        if (! $usuario || ! Hash::check($datos['password'], $usuario->password)) {
+        // Mensaje genérico también si el empleado está dado de baja.
+        if (! $usuario || ! Hash::check($datos['password'], $usuario->password) || ! $usuario->tieneAcceso()) {
             return response()->json(['message' => 'Credenciales inválidas.'], 401);
         }
 
@@ -71,6 +72,7 @@ class AuthController extends Controller
             'id' => $usuario->id,
             'name' => $usuario->name,
             'email' => $usuario->email,
+            'rol' => $usuario->rol?->nombre,
         ];
     }
 }

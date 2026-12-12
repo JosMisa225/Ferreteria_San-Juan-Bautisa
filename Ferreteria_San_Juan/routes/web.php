@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\CaiController;
 use App\Http\Controllers\Web\ClienteController;
 use App\Http\Controllers\Web\CompraController;
 use App\Http\Controllers\Web\CotizacionController;
+use App\Http\Controllers\Web\EmpleadoController;
 use App\Http\Controllers\Web\InventarioController;
 use App\Http\Controllers\Web\ProductoController;
 use App\Http\Controllers\Web\ProveedorController;
@@ -20,7 +21,7 @@ Route::middleware('guest')->group(function () {
 });
 
 // Área privada: requiere sesión iniciada.
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'acceso'])->group(function () {
     Route::get('/', fn () => view('dashboard'))->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -82,6 +83,14 @@ Route::middleware('auth')->group(function () {
     Route::resource('inventario', InventarioController::class)
         ->parameters(['inventario' => 'movimiento'])
         ->where(['movimiento' => '[0-9]+']);
+
+    // Empleados y cuentas de acceso (SSR): solo el rol Administrador.
+    Route::middleware('can:administrar-empleados')->group(function () {
+        Route::post('/empleados/{empleado}/restaurar', [EmpleadoController::class, 'restore'])
+            ->whereNumber('empleado')->name('empleados.restore');
+        Route::resource('empleados', EmpleadoController::class)
+            ->where(['empleado' => '[0-9]+']);
+    });
 
     // Aquí se registrarán las rutas web de cada entidad de negocio.
 });

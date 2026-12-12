@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AccesoActivo;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,7 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Bloquea cuentas cuyo empleado está en la papelera (se usa tras auth).
+        $middleware->alias(['acceso' => AccesoActivo::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // La API siempre responde JSON (401, 404, 422, 429...), aunque falte Accept.

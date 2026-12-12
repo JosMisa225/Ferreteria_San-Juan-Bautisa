@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * Empleado de la ferretería.
  * Empleado → Persona exactamente 1 (persona_id unique: 1:1)
  * Empleado → Cargo exactamente 1 (cargo_id repetible: N:1)
- * Empleado 1 → Usuario 0..1
+ * Empleado 1 → Usuario 0..1 (la cuenta de acceso; users.empleado_id unique)
+ * Empleado 1 → Cotización, Venta, Compra 0..N
  */
 class Empleado extends ModelBase
 {
@@ -27,12 +28,12 @@ class Empleado extends ModelBase
 
     public function persona(): BelongsTo
     {
-        return $this->belongsTo(Persona::class, 'persona_id');
+        return $this->belongsTo(Persona::class, 'persona_id')->withTrashed();
     }
 
     public function cargo(): BelongsTo
     {
-        return $this->belongsTo(Cargo::class, 'cargo_id');
+        return $this->belongsTo(Cargo::class, 'cargo_id')->withTrashed();
     }
 
     public function cotizaciones(): HasMany
@@ -49,5 +50,10 @@ class Empleado extends ModelBase
     public function ventas(): HasMany
     {
         return $this->hasMany(Venta::class, 'empleado_id');
+    }
+
+    public function compras(): HasMany
+    {
+        return $this->hasMany(Compra::class, 'empleado_id');
     }
 }

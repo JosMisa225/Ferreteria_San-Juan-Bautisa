@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*`, `Empleados/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -140,6 +140,27 @@ Sobre la migración `movimientos_inventario`. Cardinalidades: Movimiento → Pro
 - Los movimientos de compras y ventas solo se consultan: cambian desde su módulo.
 - **Búsqueda al escribir** por producto u observación; **filtros** por producto, tipo, origen, rango de fechas y papelera; paginación.
 - **Rutas web** (`auth`): `/inventario` (CRUD de ajustes), `POST /inventario/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/inventario`.
+
+## Módulo Empleados y cuentas de acceso
+
+CRUD sobre las migraciones `empleados`, `personas` y `users`. Cardinalidades: Empleado → Persona exactamente 1 (1:1, `persona_id` unique); Empleado → Cargo exactamente 1 (N:1); Empleado 1 → Usuario 0..1 (`users.empleado_id` unique); Usuario → Rol exactamente 1 (N:1).
+
+| Capa | Archivo |
+|---|---|
+| Modelos | `Empleado`; `User::esAdministrador()` y `tieneAcceso()`; `Rol::ADMINISTRADOR` |
+| Permisos | Gate `administrar-empleados` (`AppServiceProvider`); middleware `acceso` (`AccesoActivo`) en todas las rutas privadas |
+| Validación | `app/Http/Requests/Empleado/{Index,Store,Update}EmpleadoRequest.php` |
+| Listado | `app/Queries/EmpleadoQuery.php` |
+| Escrituras | `app/Services/EmpleadoService.php` |
+| Web / API | `Web/EmpleadoController`, vistas `resources/views/empleados/*`; `Api/EmpleadoController`, `EmpleadoResource` |
+
+- **Solo el rol Administrador** entra al módulo (web y API; 403 para los demás). El enlace del menú solo se muestra a administradores. Es el primer módulo con permisos por rol: los demás siguen abiertos a todo usuario autenticado.
+- **Cuenta opcional**: usuario, correo de acceso, contraseña (mín. 8, letras y números, guardada con bcrypt) y rol. Al editar, la contraseña vacía se conserva; si se cambia la de otra persona, sus tokens y sesiones se cierran.
+- **El acceso sigue al empleado**: `users` no tiene papelera ni auditoría, así que la cuenta nunca se borra (su id sigue siendo válido en `created_by`). Dar de baja al empleado revoca tokens, cierra sesiones y el middleware `acceso` bloquea cualquier sesión o token que quede; restaurarlo devuelve el acceso.
+- Nadie puede darse de baja ni quitarse el rol de administrador a sí mismo: siempre queda al menos un administrador.
+- Si el DNI ya es de una persona registrada (por ejemplo, un cliente), se reutiliza esa persona.
+- **Búsqueda al escribir** por nombre, DNI, correo o usuario; **filtros** por cargo, rol, con/sin cuenta y papelera; paginación por apellido.
+- **Rutas web** (`auth`, `acceso`, `can:administrar-empleados`): `/empleados` (CRUD), `POST /empleados/{id}/restaurar`. **API**: las mismas bajo `/api/empleados`.
 
 ## Módulo Clientes
 

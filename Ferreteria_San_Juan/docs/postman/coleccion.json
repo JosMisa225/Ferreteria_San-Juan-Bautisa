@@ -2417,6 +2417,238 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Empleados y cuentas",
+      "description": "Solo rol Administrador (auth:sanctum + can:administrar-empleados; 403 para los demás). Un empleado es una persona (DNI obligatorio; si ya existe, se reutiliza) con cargo y, opcionalmente, una cuenta de acceso (users). La contraseña nunca se devuelve. Dar de baja (DELETE) corta el acceso: revoca tokens, cierra sesiones y bloquea el login; restaurar lo devuelve. Nadie puede darse de baja ni quitarse el rol de administrador. Reemplace las contraseñas de ejemplo; no guarde contraseñas reales en la colección.",
+      "item": [
+        {
+          "name": "Listar empleados",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/empleados?q=&cargo_id=&rol_id=&cuenta=&ver=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "empleados"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "cargo_id",
+                  "value": ""
+                },
+                {
+                  "key": "rol_id",
+                  "value": ""
+                },
+                {
+                  "key": "cuenta",
+                  "value": ""
+                },
+                {
+                  "key": "ver",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Por apellido. q: nombre, DNI, correo, usuario. cuenta: con | sin. ver=eliminados: dados de baja."
+          },
+          "response": [
+            {
+              "name": "403 no es administrador",
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"This action is unauthorized.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Ver empleado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/empleados/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "empleados",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear empleado con cuenta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"nombre\": \"Pedro\",\n    \"apellido\": \"Gómez\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"fecha_contratacion\": \"2026-01-15\",\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"<contraseña de prueba>\",\n    \"password_confirmation\": \"<contraseña de prueba>\",\n    \"rol_id\": 3\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/empleados",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "empleados"
+              ]
+            },
+            "description": "201. Con crear_cuenta=false se omiten usuario, email, password y rol_id."
+          },
+          "response": [
+            {
+              "name": "422 ya es empleado",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Esta persona ya es empleado (revise también la papelera).\",\n    \"errors\": {\"dni\": [\"Esta persona ya es empleado (revise también la papelera).\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Actualizar empleado",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"nombre\": \"Pedro\",\n    \"apellido\": \"Gómez\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"fecha_contratacion\": \"2026-01-15\",\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"\",\n    \"password_confirmation\": \"\",\n    \"rol_id\": 3\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/empleados/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "empleados",
+                "1"
+              ]
+            },
+            "description": "password vacío conserva la actual; una nueva revoca los tokens de esa cuenta."
+          },
+          "response": [
+            {
+              "name": "422 quitarse el rol",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"No puede quitarse a sí mismo el rol de administrador.\",\n    \"errors\": {\"rol_id\": [\"No puede quitarse a sí mismo el rol de administrador.\"]}\n}"
+            }
+          ]
+        },
+        {
+          "name": "Dar de baja empleado",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/empleados/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "empleados",
+                "1"
+              ]
+            },
+            "description": "204. La cuenta se conserva pero pierde el acceso."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar empleado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/empleados/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "empleados",
+                "1",
+                "restaurar"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

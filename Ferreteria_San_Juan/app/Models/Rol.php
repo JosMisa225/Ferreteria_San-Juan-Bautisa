@@ -13,6 +13,9 @@ class Rol extends ModelBase
     // Laravel pluralizaría "rols": se declara la tabla en español.
     protected $table = 'roles';
 
+    /** Único rol que administra empleados y cuentas de acceso. */
+    public const ADMINISTRADOR = 'Administrador';
+
     protected $fillable = ['nombre'];
 
     public function usuarios(): HasMany

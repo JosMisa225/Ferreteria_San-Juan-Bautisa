@@ -46,4 +46,18 @@ class User extends Authenticatable
     {
         return $this->belongsTo(Rol::class, 'rol_id');
     }
+
+    public function esAdministrador(): bool
+    {
+        return $this->rol?->nombre === Rol::ADMINISTRADOR;
+    }
+
+    /**
+     * El acceso sigue al empleado: si su empleado está en la papelera,
+     * la cuenta no puede iniciar sesión ni usar la API.
+     */
+    public function tieneAcceso(): bool
+    {
+        return Empleado::whereKey($this->empleado_id)->exists();
+    }
 }
