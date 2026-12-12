@@ -176,6 +176,46 @@
       ]
     },
     {
+      "name": "Panel de inicio",
+      "item": [
+        {
+          "name": "Resumen del día",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/panel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "panel"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "401 sin token",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Unauthenticated.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Productos",
       "description": "CRUD de productos (auth:sanctum, 60 peticiones/min). La auditoría (created_by, updated_by, deleted_by) la asigna el servidor según el token; no se envía. 'existencia' no se acepta: cambia con movimientos de inventario. Requiere catálogos (categorías, unidades, estados) con datos: ajuste los IDs del cuerpo.",
       "item": [

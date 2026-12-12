@@ -27,7 +27,7 @@ php artisan migrate --seed          # base nueva
 php artisan migrate:fresh --seed    # reconstruir: BORRA todos los datos locales
 ```
 
-`AdministradorInicialSeeder` crea Persona → Empleado → Usuario con rol y cargo «Administrador»; `CatalogosAccesoSeeder` carga cargos y roles. `CatalogosSeeder` carga los demás catálogos con los valores del diseño DBML (categorías, unidades, estados, tipos de movimiento, métodos de pago…); marcas y marcas de vehículo quedan vacías. Todos son idempotentes: `php artisan db:seed --class=CatalogosSeeder` no duplica registros. `ProductosSeeder` agrega 20 productos de prueba fijos (4 por categoría, sin marca y con existencia 0). `ClientesSeeder` agrega 10 clientes de prueba (7 naturales y 3 jurídicos, DNI y RTN ficticios). `DireccionesClientesSeeder` les agrega 8 direcciones de entrega (6 clientes) y 1–2 teléfonos ficticios; no repite direcciones ni cambia teléfonos que ya tengan. `EmpleadosSeeder` agrega 5 empleados sin cuenta, uno por cargo. `CotizacionesSeeder` agrega 10 cotizaciones de prueba, una por cliente, con 28 líneas y estados variados (marca `[Prueba NN]` en la observación). `VehiculosSeeder` agrega 5 vehículos de reparto con placas ficticias, junto con sus marcas y modelos. `RutasSeeder` agrega 5 rutas, al menos una por estado, con esos vehículos y empleados (marca `[Prueba N]`). Los seeders se niegan a ejecutarse en producción.
+`AdministradorInicialSeeder` crea Persona → Empleado → Usuario con rol y cargo «Administrador»; `CatalogosAccesoSeeder` carga cargos y roles. `CatalogosSeeder` carga los demás catálogos con los valores del diseño DBML (categorías, unidades, estados, tipos de movimiento, métodos de pago…); marcas y marcas de vehículo quedan vacías. Todos son idempotentes: `php artisan db:seed --class=CatalogosSeeder` no duplica registros. `ProductosSeeder` agrega 20 productos de prueba fijos (4 por categoría, sin marca y con existencia 0). `ClientesSeeder` agrega 10 clientes de prueba (7 naturales y 3 jurídicos, DNI y RTN ficticios). `DireccionesClientesSeeder` les agrega 8 direcciones de entrega (6 clientes) y 1–2 teléfonos ficticios; no repite direcciones ni cambia teléfonos que ya tengan. `EmpleadosSeeder` agrega 5 empleados sin cuenta, uno por cargo. `CotizacionesSeeder` agrega 10 cotizaciones de prueba, una por cliente, con 28 líneas y estados variados (marca `[Prueba NN]` en la observación). `VehiculosSeeder` agrega 5 vehículos de reparto con placas ficticias, junto con sus marcas y modelos. `RutasSeeder` agrega 5 rutas, al menos una por estado, con esos vehículos y empleados (marca `[Prueba N]`). `PedidosSeeder` agrega 8 pedidos, al menos uno por estado: mueve inventario, genera una venta y crea una ruta en curso para el reparto de hoy. Los seeders se niegan a ejecutarse en producción.
 
 ## Base ISC305
 
@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*`, `Empleados/*`, `Direcciones/*`, `Vehiculos/*`, `Rutas/*`, `Pedidos/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*`, `Empleados/*`, `Direcciones/*`, `Vehiculos/*`, `Rutas/*`, `Pedidos/*`, `PanelTest.php` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -82,6 +82,18 @@ Gris industrial con naranja de seguridad, definido con la skill `ui-ux-pro-max`.
 - Todos los módulos usan estas clases. En celular, las líneas de venta, compra y cotización se apilan para ver cantidad y total sin desplazarse de lado.
 - **Idioma:** los mensajes de validación, la paginación y los errores están en español (`lang/es` y `lang/es.json`); el idioma se fija en `config/app.php`.
 - **Hora:** el sistema usa la de Honduras (`America/Tegucigalpa`, en `config/app.php`). Los registros creados antes de este cambio conservan su hora en UTC (6 horas más).
+
+## Panel de inicio
+
+Resumen del día en `/` y en `GET /api/panel`. Ambos usan `app/Queries/PanelQuery.php`; es solo lectura y no tiene tabla propia.
+
+- **Ventas** de hoy y del mes: solo las pagadas, con ISV y sin costos de envío.
+- **Próximas entregas:** pedidos sin entregar ni cancelar, primero los de fecha estimada más cercana; marca los atrasados.
+- **Rutas de hoy:** las que están en curso y las programadas para hoy o antes sin iniciar, con los pedidos que les faltan.
+- **Poca existencia:** productos en o bajo su mínimo.
+- **Aviso del CAI** si no hay uno vigente, si quedan 50 correlativos o menos, o si vence en 30 días o menos.
+
+Cada lista muestra hasta 5 registros y enlaza al módulo, donde están la búsqueda, los filtros y la paginación.
 
 ## Módulo Productos
 

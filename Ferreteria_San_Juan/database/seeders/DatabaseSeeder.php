@@ -31,6 +31,7 @@ class DatabaseSeeder extends Seeder
             AjustesInventarioSeeder::class, // datos de prueba
             VehiculosSeeder::class, // datos de prueba
             RutasSeeder::class, // datos de prueba
+            PedidosSeeder::class, // datos de prueba
         ]);
     }
 }

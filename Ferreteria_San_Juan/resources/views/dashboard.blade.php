@@ -1,8 +1,132 @@
 @extends('layouts.app')
 
-@section('title', 'Panel')
+@section('title', 'Inicio')
 
 @section('content')
-    <h1 class="titulo mb-2">Bienvenido, {{ auth()->user()->name }}</h1>
-    <p class="text-tinta-suave">Área privada de {{ config('ferreteria.nombre') }}. Los módulos aparecerán aquí.</p>
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="titulo">Bienvenido, {{ auth()->user()->name }}</h1>
+            <p class="mt-1 text-tinta-suave">Resumen del {{ now()->translatedFormat('l j \d\e F \d\e Y') }}</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('ventas.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nueva venta</a>
+            <a href="{{ route('pedidos.create') }}" class="btn btn-secundario"><x-icono nombre="mas" /> Nuevo pedido</a>
+        </div>
+    </div>
+
+    @if ($aviso_cai)
+        <p class="aviso-atencion mb-6" role="status">{{ $aviso_cai }} <a href="{{ route('cai.index') }}" class="enlace font-medium">Revisar CAI</a></p>
+    @endif
+
+    <ul class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        @foreach ([
+            ['Ventas de hoy', 'L '.number_format($ventas_hoy['total'], 2),
+                $ventas_hoy['cantidad'].($ventas_hoy['cantidad'] === 1 ? ' venta' : ' ventas').' · L '.number_format($ventas_mes['total'], 2).' este mes',
+                route('ventas.index', ['fecha_desde' => today()->toDateString(), 'fecha_hasta' => today()->toDateString()])],
+            ['Pedidos pendientes', $total_pedidos, 'Por entregar o retirar', route('pedidos.index')],
+            ['Rutas en curso', $total_rutas_en_curso, 'Vehículos repartiendo', route('rutas.index')],
+            ['Poca existencia', $total_productos, 'Productos en o bajo el mínimo', route('productos.index', ['stock' => 'bajo'])],
+        ] as [$nombre, $valor, $detalle, $enlace])
+            <li class="min-w-0">
+                <a href="{{ $enlace }}" class="tarjeta block h-full transition-colors duration-200 hover:border-marca motion-reduce:transition-none">
+                    <span class="block text-sm text-tinta-suave">{{ $nombre }}</span>
+                    <span class="mt-1 block text-xl font-semibold break-words sm:text-2xl">{{ $valor }}</span>
+                    <span class="mt-1 block text-sm text-tinta-suave">{{ $detalle }}</span>
+                </a>
+            </li>
+        @endforeach
+    </ul>
+
+    <section class="tarjeta mt-6" aria-labelledby="titulo-pedidos">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="titulo-pedidos" class="text-lg font-medium">Próximas entregas</h2>
+            <a href="{{ route('pedidos.index') }}" class="enlace inline-flex min-h-11 items-center">Ver pedidos</a>
+        </div>
+        @if ($pedidos->isEmpty())
+            <p class="text-tinta-suave">No hay pedidos pendientes.</p>
+        @else
+            <div class="overflow-x-auto">
+                <table class="tabla">
+                    <caption class="sr-only">Pedidos pendientes más próximos</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Pedido</th>
+                            <th scope="col">Cliente</th>
+                            <th scope="col">Entrega</th>
+                            <th scope="col">Estimada</th>
+                            <th scope="col">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($pedidos as $pedido)
+                            <tr>
+                                <td class="font-mono"><a href="{{ route('pedidos.show', $pedido->id) }}" class="enlace">{{ $pedido->codigo }}</a></td>
+                                <td class="min-w-36">{{ $pedido->cliente?->nombreMostrar() }}</td>
+                                <td class="whitespace-nowrap">{{ $pedido->tipoEntrega?->nombre }}{{ $pedido->ruta ? ' · '.$pedido->ruta->codigo : '' }}</td>
+                                <td class="whitespace-nowrap">
+                                    {{ $pedido->fecha_entrega_estimada?->format('d/m/Y H:i') ?? '—' }}
+                                    @if ($pedido->fecha_entrega_estimada?->isPast())
+                                        <span class="insignia bg-red-100 text-red-800">Atrasado</span>
+                                    @endif
+                                </td>
+                                <td>@include('pedidos._estado', ['estado' => $pedido->estado])</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </section>
+
+    <div class="mt-6 grid gap-6 xl:grid-cols-2">
+        <section class="tarjeta min-w-0" aria-labelledby="titulo-rutas">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h2 id="titulo-rutas" class="text-lg font-medium">Rutas de hoy</h2>
+                <a href="{{ route('rutas.index') }}" class="enlace inline-flex min-h-11 items-center">Ver rutas</a>
+            </div>
+            @forelse ($rutas as $ruta)
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-3 last:border-0">
+                    <div class="min-w-0">
+                        <a href="{{ route('rutas.show', $ruta->id) }}" class="enlace font-mono">{{ $ruta->codigo }}</a>
+                        <p class="text-sm">{{ $ruta->vehiculo?->descripcion() }} · {{ $ruta->conductor()?->nombreEmpleado() ?? 'Sin conductor' }}</p>
+                        <p class="text-sm text-tinta-suave">
+                            {{ $ruta->pedidos_count === 0 ? 'Sin pedidos' : $ruta->pedidos_pendientes_count.' de '.$ruta->pedidos_count.' pedidos por entregar' }}
+                            @unless ($ruta->fecha->isToday()) · del {{ $ruta->fecha->format('d/m/Y') }} @endunless
+                        </p>
+                    </div>
+                    @include('rutas._estado', ['estado' => $ruta->estado])
+                </div>
+            @empty
+                <p class="text-tinta-suave">No hay rutas en curso ni programadas para hoy.</p>
+            @endforelse
+            @if ($total_rutas > $rutas->count())
+                <p class="mt-2 text-sm text-tinta-suave">Se muestran {{ $rutas->count() }} de {{ $total_rutas }}.</p>
+            @endif
+        </section>
+
+        <section class="tarjeta min-w-0" aria-labelledby="titulo-existencia">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h2 id="titulo-existencia" class="text-lg font-medium">Productos con poca existencia</h2>
+                <a href="{{ route('productos.index', ['stock' => 'bajo']) }}" class="enlace inline-flex min-h-11 items-center">Ver {{ $total_productos > $productos->count() ? "los $total_productos" : 'productos' }}</a>
+            </div>
+            @forelse ($productos as $producto)
+                <div class="flex items-center justify-between gap-3 border-b border-slate-100 py-3 last:border-0">
+                    <div class="min-w-0">
+                        <a href="{{ route('productos.show', $producto->id) }}" class="enlace">{{ $producto->nombre }}</a>
+                        <p class="font-mono text-sm text-tinta-suave">{{ $producto->codigo }}</p>
+                    </div>
+                    <p class="text-right text-sm whitespace-nowrap">
+                        @if ((float) $producto->existencia <= 0)
+                            <span class="insignia bg-red-100 text-red-800">Agotado</span>
+                        @else
+                            <span class="font-medium">Hay {{ (float) $producto->existencia }} {{ $producto->unidadMedida?->abreviatura }}</span>
+                        @endif
+                        <br><span class="text-tinta-suave">Mínimo {{ (float) $producto->existencia_minima }}</span>
+                    </p>
+                </div>
+            @empty
+                <p class="text-tinta-suave">Todos los productos están por encima de su mínimo.</p>
+            @endforelse
+        </section>
+    </div>
 @endsection

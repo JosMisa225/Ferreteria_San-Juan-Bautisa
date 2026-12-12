@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CotizacionController;
 use App\Http\Controllers\Api\DireccionController;
 use App\Http\Controllers\Api\EmpleadoController;
 use App\Http\Controllers\Api\InventarioController;
+use App\Http\Controllers\Api\PanelController;
 use App\Http\Controllers\Api\PedidoController;
 use App\Http\Controllers\Api\ProductoController;
 use App\Http\Controllers\Api\ProveedorController;
@@ -25,6 +26,9 @@ Route::post('/login', [AuthController::class, 'login'])
 
 // Rutas protegidas: requieren token Bearer de Sanctum.
 Route::middleware(['auth:sanctum', 'acceso', 'throttle:60,1'])->group(function () {
+    // Resumen del día para el panel de inicio.
+    Route::get('/panel', PanelController::class)->name('api.panel');
+
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
 
@@ -148,5 +152,4 @@ Route::middleware(['auth:sanctum', 'acceso', 'throttle:60,1'])->group(function (
         Route::post('/empleados/{empleado}/restaurar', [EmpleadoController::class, 'restore'])->whereNumber('empleado')->name('api.empleados.restore');
     });
 
-    // Aquí se registrarán las rutas API de cada entidad de negocio.
 });

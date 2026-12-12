@@ -8,6 +8,7 @@ use App\Http\Controllers\Web\CotizacionController;
 use App\Http\Controllers\Web\DireccionController;
 use App\Http\Controllers\Web\EmpleadoController;
 use App\Http\Controllers\Web\InventarioController;
+use App\Http\Controllers\Web\PanelController;
 use App\Http\Controllers\Web\PedidoController;
 use App\Http\Controllers\Web\ProductoController;
 use App\Http\Controllers\Web\ProveedorController;
@@ -26,7 +27,7 @@ Route::middleware('guest')->group(function () {
 
 // Área privada: requiere sesión iniciada.
 Route::middleware(['auth', 'acceso'])->group(function () {
-    Route::get('/', fn () => view('dashboard'))->name('dashboard');
+    Route::get('/', PanelController::class)->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // Productos (SSR). La papelera es el filtro ver=eliminados del listado.

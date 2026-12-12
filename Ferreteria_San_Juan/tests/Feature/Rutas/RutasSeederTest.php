@@ -22,7 +22,7 @@ class RutasSeederTest extends TestCase
         $this->seed();
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
-        $this->assertSame(5, Ruta::count());
+        $this->assertSame(6, Ruta::count()); // 5 + la ruta de hoy de PedidosSeeder
         $this->assertSame(4, Ruta::distinct()->count('estado_ruta_id'));
         $this->assertSame(0, Ruta::where('created_by', '!=', $admin->id)->count());
         foreach (Ruta::with('personal.rol')->get() as $ruta) {
@@ -31,6 +31,6 @@ class RutasSeederTest extends TestCase
         $this->assertFalse(Auth::check());
 
         $this->seed(RutasSeeder::class);
-        $this->assertSame(5, Ruta::withTrashed()->count());
+        $this->assertSame(6, Ruta::withTrashed()->count());
     }
 }
