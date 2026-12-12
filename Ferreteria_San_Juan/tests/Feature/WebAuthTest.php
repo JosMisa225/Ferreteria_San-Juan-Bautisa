@@ -28,7 +28,7 @@ class WebAuthTest extends TestCase
 
     public function test_login_web_valido_inicia_sesion(): void
     {
-        $user = User::factory()->create(['password' => 'secreto123']);
+        $user = $this->crearUsuario(['password' => 'secreto123']);
 
         $this->post('/login', ['email' => $user->email, 'password' => 'secreto123'])
             ->assertRedirect(route('dashboard'));
@@ -39,7 +39,7 @@ class WebAuthTest extends TestCase
 
     public function test_login_web_invalido_muestra_error(): void
     {
-        $user = User::factory()->create(['password' => 'secreto123']);
+        $user = $this->crearUsuario(['password' => 'secreto123']);
 
         $this->from('/login')->post('/login', ['email' => $user->email, 'password' => 'mala'])
             ->assertRedirect('/login')
@@ -50,7 +50,7 @@ class WebAuthTest extends TestCase
 
     public function test_logout_web_cierra_la_sesion(): void
     {
-        $user = User::factory()->create();
+        $user = $this->crearUsuario();
 
         $this->actingAs($user)->post('/logout')->assertRedirect(route('login'));
 

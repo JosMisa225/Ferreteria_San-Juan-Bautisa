@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Roles de acceso al sistema (Administrador, Cajero/Vendedor, Bodeguero).
+ * Rol 1 → Usuario 0..N
+ */
+class Rol extends ModelBase
+{
+    // Laravel pluralizaría "rols": se declara la tabla en español.
+    protected $table = 'roles';
+
+    protected $fillable = ['nombre'];
+
+    public function usuarios(): HasMany
+    {
+        return $this->hasMany(User::class, 'rol_id');
+    }
+}

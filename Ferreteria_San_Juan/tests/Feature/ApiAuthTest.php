@@ -13,7 +13,7 @@ class ApiAuthTest extends TestCase
 
     public function test_login_valido_devuelve_token_sin_password(): void
     {
-        $user = User::factory()->create(['password' => 'secreto123']);
+        $user = $this->crearUsuario(['password' => 'secreto123']);
 
         $response = $this->postJson('/api/login', ['email' => $user->email, 'password' => 'secreto123']);
 
@@ -28,7 +28,7 @@ class ApiAuthTest extends TestCase
 
     public function test_login_invalido_devuelve_401_generico(): void
     {
-        $user = User::factory()->create(['password' => 'secreto123']);
+        $user = $this->crearUsuario(['password' => 'secreto123']);
 
         $this->postJson('/api/login', ['email' => $user->email, 'password' => 'incorrecta'])
             ->assertStatus(401)
@@ -63,7 +63,7 @@ class ApiAuthTest extends TestCase
 
     public function test_me_con_token_valido_devuelve_usuario(): void
     {
-        $user = User::factory()->create();
+        $user = $this->crearUsuario();
         $token = $user->createToken('api', ['*'], now()->addHours(2))->plainTextToken;
 
         $this->withToken($token)->getJson('/api/me')
@@ -74,7 +74,7 @@ class ApiAuthTest extends TestCase
 
     public function test_token_vencido_devuelve_401(): void
     {
-        $user = User::factory()->create();
+        $user = $this->crearUsuario();
         $token = $user->createToken('api', ['*'], now()->subMinute())->plainTextToken;
 
         $this->withToken($token)->getJson('/api/me')->assertStatus(401);
@@ -82,7 +82,7 @@ class ApiAuthTest extends TestCase
 
     public function test_logout_revoca_solo_el_token_actual(): void
     {
-        $user = User::factory()->create();
+        $user = $this->crearUsuario();
         $tokenA = $user->createToken('a', ['*'], now()->addHours(2))->plainTextToken;
         $tokenB = $user->createToken('b', ['*'], now()->addHours(2))->plainTextToken;
 

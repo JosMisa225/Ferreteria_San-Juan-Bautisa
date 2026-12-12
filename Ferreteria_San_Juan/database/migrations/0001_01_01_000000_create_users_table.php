@@ -18,6 +18,13 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
+            // 1:1 — cada usuario pertenece a exactamente un empleado y
+            // un empleado tiene como máximo un usuario (unique).
+            $table->foreignId('empleado_id')->unique()
+                ->constrained('empleados')->restrictOnDelete();
+            // 1:N — un rol puede asignarse a muchos usuarios.
+            $table->foreignId('rol_id')
+                ->constrained('roles')->restrictOnDelete();
             $table->timestamps();
         });
 

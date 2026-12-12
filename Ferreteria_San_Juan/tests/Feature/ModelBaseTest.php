@@ -40,8 +40,8 @@ class ModelBaseTest extends TestCase
 
     public function test_auditoria_completa_crear_actualizar_borrar_restaurar(): void
     {
-        $a = User::factory()->create();
-        $b = User::factory()->create();
+        $a = $this->crearUsuario();
+        $b = $this->crearUsuario();
 
         $this->actingAs($a);
         $elemento = ElementoPrueba::create(['nombre' => 'Martillo']);
@@ -71,8 +71,8 @@ class ModelBaseTest extends TestCase
 
     public function test_el_cliente_no_puede_fijar_responsables(): void
     {
-        $a = User::factory()->create();
-        $otro = User::factory()->create();
+        $a = $this->crearUsuario();
+        $otro = $this->crearUsuario();
         $this->actingAs($a);
 
         $elemento = ElementoPrueba::create(['nombre' => 'Llave', 'created_by' => $otro->id]);
@@ -90,7 +90,7 @@ class ModelBaseTest extends TestCase
 
     public function test_borrado_fisico_no_permitido(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->crearUsuario());
         $elemento = ElementoPrueba::create(['nombre' => 'Tornillo']);
 
         $this->expectException(\LogicException::class);

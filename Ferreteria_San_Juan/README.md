@@ -6,7 +6,7 @@ Proyecto final de Programación Web (ISC-305). Aplicación Laravel con pantallas
 
 - PHP 8.3 o superior (probado con PHP 8.5) y Composer
 - Node.js y npm (para compilar Tailwind con Vite)
-- SQLite (configuración actual de `.env`) o MySQL
+- MySQL (configuración actual de `.env`); las pruebas usan SQLite en memoria
 
 ## Puesta en marcha
 
@@ -20,12 +20,14 @@ npm run build               # o: npm run dev
 php artisan serve
 ```
 
-No hay registro público. Para crear un usuario local:
+No hay registro público. El primer administrador se crea con el seeder, usando los valores `ADMIN_*` de `.env` (ver `.env.example`):
 
 ```bash
-php artisan tinker
->>> App\Models\User::create(['name' => 'Su nombre', 'email' => 'correo@example.com', 'password' => 'una-contraseña-segura']);
+php artisan migrate --seed          # base nueva
+php artisan migrate:fresh --seed    # reconstruir: BORRA todos los datos locales
 ```
+
+`AdministradorInicialSeeder` crea Persona → Empleado → Usuario con rol y cargo «Administrador»; `CatalogosAccesoSeeder` carga cargos y roles. Los seeders se niegan a ejecutarse en producción.
 
 ## Base ISC305
 
@@ -33,13 +35,14 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 
 | Elemento | Estado |
 |---|---|
-| Laravel | 13.46, PHP ^8.3 |
+| Laravel | 13.46, PHP ^8.3, MySQL (`ferreteria_San_Juan`) |
 | `app/Models/ModelBase.php` | Modelo abstracto con `SoftDeletes` y auditoría automática (`created_by`, `updated_by`, `deleted_by`) a partir de `Auth::id()`. Prohíbe el borrado físico. |
 | Sanctum | `laravel/sanctum` 4.x, `HasApiTokens` en `User`, tabla `personal_access_tokens` |
 | API (`routes/api.php`, prefijo `/api`) | `POST /login` público (6/min), `GET /me` y `POST /logout` con `auth:sanctum` + `throttle:60,1`. Tokens personales de 2 horas; logout revoca solo el token actual. La API responde siempre JSON (401, 422, 429). |
 | Web (`routes/web.php`) | `GET/POST /login` (invitados, 6/min), `/` panel privado y `POST /logout` con `auth`. Sesión regenerada al entrar; invalidada y CSRF regenerado al salir. |
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php` — base SQLite en memoria |
+| Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
