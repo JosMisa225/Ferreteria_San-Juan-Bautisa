@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             EmpleadosSeeder::class, // datos de prueba
             ProductosSeeder::class, // datos de prueba
             ClientesSeeder::class, // datos de prueba
+            DireccionesClientesSeeder::class, // datos de prueba
             CotizacionesSeeder::class, // datos de prueba
             InventarioInicialSeeder::class, // datos de prueba
             VentasSeeder::class, // datos de prueba
