@@ -87,5 +87,10 @@
         </table>
     </section>
 
+    @include('pedidos._resumen', ['pedidos' => $ruta->pedidos, 'titulo' => 'Pedidos'])
+    @if ($ruta->pedidos->isEmpty() && $ruta->tieneEstado('Programada'))
+        <p class="mt-6 text-sm text-tinta-suave">Aún no lleva pedidos. Se asignan desde el detalle de cada pedido a domicilio.</p>
+    @endif
+
     <a href="{{ route('rutas.index') }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al listado</a>
 @endsection

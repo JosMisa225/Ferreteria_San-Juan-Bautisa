@@ -48,6 +48,9 @@ class DireccionService
     {
         DB::transaction(function () use ($id) {
             $direccion = DireccionCliente::lockForUpdate()->findOrFail($id);
+            if ($direccion->pedidos()->abiertos()->exists()) {
+                throw ValidationException::withMessages(['direccion' => 'No se puede eliminar: tiene pedidos pendientes de entrega.']);
+            }
             if ($direccion->delete() === false) {
                 throw new \RuntimeException('No se pudo eliminar la dirección.');
             }

@@ -51,6 +51,8 @@
                     <a href="{{ route('compras.show', $movimiento->compra_id) }}" class="enlace">{{ $movimiento->origen() }}</a>
                 @elseif ($movimiento->venta_id)
                     <a href="{{ route('ventas.show', $movimiento->venta_id) }}" class="enlace">{{ $movimiento->origen() }}</a>
+                @elseif ($movimiento->pedido_id)
+                    <a href="{{ route('pedidos.show', $movimiento->pedido_id) }}" class="enlace">{{ $movimiento->origen() }}</a>
                 @else
                     {{ $movimiento->origen() }}
                 @endif

@@ -12,6 +12,7 @@ use App\Models\MetodoPago;
 use App\Models\Producto;
 use App\Models\Venta;
 use App\Queries\VentaQuery;
+use App\Services\PedidoService;
 use App\Services\VentaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -65,9 +66,16 @@ class VentaController extends Controller
         return redirect()->route('ventas.show', $venta->id)->with('status', $mensaje);
     }
 
-    public function show(int $venta): View
+    public function show(PedidoService $pedidos, int $venta): View
     {
-        return view('ventas.show', ['venta' => Venta::with(VentaService::RELACIONES)->findOrFail($venta)]);
+        $venta = Venta::with([
+            ...VentaService::RELACIONES, 'pedidos.estado', 'pedidos.cliente.persona', 'pedidos.cliente.empresa', 'pedidos.direccion',
+        ])->findOrFail($venta);
+
+        return view('ventas.show', [
+            'venta' => $venta,
+            'porEntregar' => $venta->estaPagada() && $pedidos->pendientes($venta)->max() > 0,
+        ]);
     }
 
     public function edit(int $venta): View|RedirectResponse

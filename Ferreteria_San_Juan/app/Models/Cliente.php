@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *   Cliente 1 → DireccionCliente 0..N
  *   Cliente 1 → Cotizacion 0..N
  *   Cliente 1 → Venta 0..N
+ *   Cliente 1 → Pedido 0..N
  */
 class Cliente extends ModelBase
 {
@@ -84,5 +85,10 @@ class Cliente extends ModelBase
     public function numerosTelefono(): array
     {
         return ($this->persona ?? $this->empresa)?->telefonos->pluck('numero')->all() ?? [];
+    }
+
+    public function pedidos(): HasMany
+    {
+        return $this->hasMany(Pedido::class, 'cliente_id');
     }
 }

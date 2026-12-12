@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  *   Venta → Cotizacion   0..1 (1:1, unique: una cotización se convierte una sola vez)
  *   Venta 1 → DetalleVenta 1..N (mínimo una línea, regla de la aplicación)
  *   Venta 1 → Factura 0..1 (1:1, sin factura si no había CAI vigente)
+ *   Venta 1 → Pedido 0..N (una venta puede entregarse en varios pedidos)
  *   Venta 1 → MovimientoInventario 0..N (salidas y devoluciones)
  *
  * subtotal, impuesto y total se guardan ("congelados") al vender:
@@ -100,5 +101,10 @@ class Venta extends ModelBase
     public function nombreCliente(): string
     {
         return $this->cliente?->nombreMostrar() ?? 'Consumidor final';
+    }
+
+    public function pedidos(): HasMany
+    {
+        return $this->hasMany(Pedido::class, 'venta_id');
     }
 }

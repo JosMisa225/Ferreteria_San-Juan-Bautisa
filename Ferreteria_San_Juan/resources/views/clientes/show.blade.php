@@ -19,6 +19,10 @@
         </div>
     </div>
 
+    @error('cliente')
+        <div class="aviso-error" role="alert">{{ $message }}</div>
+    @enderror
+
     @php
         $datos = $cliente->persona
             ? [

@@ -80,6 +80,9 @@ class ClienteService
     {
         DB::transaction(function () use ($id) {
             $cliente = Cliente::lockForUpdate()->findOrFail($id);
+            if ($cliente->pedidos()->abiertos()->exists()) {
+                throw ValidationException::withMessages(['cliente' => 'No se puede eliminar: tiene pedidos pendientes de entrega.']);
+            }
             if ($cliente->delete() === false) {
                 throw new \RuntimeException('No se pudo eliminar el cliente.');
             }

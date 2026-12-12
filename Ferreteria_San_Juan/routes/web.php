@@ -8,6 +8,7 @@ use App\Http\Controllers\Web\CotizacionController;
 use App\Http\Controllers\Web\DireccionController;
 use App\Http\Controllers\Web\EmpleadoController;
 use App\Http\Controllers\Web\InventarioController;
+use App\Http\Controllers\Web\PedidoController;
 use App\Http\Controllers\Web\ProductoController;
 use App\Http\Controllers\Web\ProveedorController;
 use App\Http\Controllers\Web\RutaController;
@@ -99,6 +100,16 @@ Route::middleware(['auth', 'acceso'])->group(function () {
         ->whereNumber('vehiculo')->name('vehiculos.restore');
     Route::resource('vehiculos', VehiculoController::class)
         ->where(['vehiculo' => '[0-9]+']);
+
+    // Pedidos (SSR). Papelera: ver=eliminados. El estado solo cambia con estas acciones o al iniciar su ruta.
+    foreach (['preparar', 'entregar', 'devolver', 'cancelar'] as $accion) {
+        Route::post("/pedidos/{pedido}/$accion", [PedidoController::class, $accion])->whereNumber('pedido')->name("pedidos.$accion");
+    }
+    Route::post('/pedidos/{pedido}/restaurar', [PedidoController::class, 'restore'])
+        ->whereNumber('pedido')->name('pedidos.restore');
+    Route::put('/pedidos/{pedido}/ruta', [PedidoController::class, 'asignarRuta'])->whereNumber('pedido')->name('pedidos.ruta');
+    Route::resource('pedidos', PedidoController::class)
+        ->where(['pedido' => '[0-9]+']);
 
     // Rutas de reparto (SSR). Papelera: ver=eliminados. El estado solo cambia con iniciar, finalizar y cancelar.
     foreach (['iniciar', 'finalizar', 'cancelar'] as $accion) {

@@ -1,0 +1,377 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CanalPedido;
+use App\Models\Cliente;
+use App\Models\DetallePedido;
+use App\Models\DireccionCliente;
+use App\Models\EstadoPedido;
+use App\Models\Pedido;
+use App\Models\Producto;
+use App\Models\Ruta;
+use App\Models\Venta;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Escrituras de pedidos (SSR y API). Cada operación es una sola transacción.
+ *
+ * Reglas:
+ * - Solo se editan pedidos recibidos.
+ * - El inventario sale al preparar y regresa si se cancela. Un pedido de
+ *   mostrador no lo mueve: sus productos ya salieron con la venta.
+ * - «En ruta» lo pone RutaService al iniciar la ruta.
+ * - Al entregar un pedido que se paga al recibir, se genera su venta.
+ */
+class PedidoService
+{
+    public const RELACIONES = [
+        'cliente.persona', 'cliente.empresa', 'canal', 'tipoEntrega', 'empleado.persona', 'estado',
+        'venta.factura.cai', 'metodoPago', 'direccion', 'ruta.vehiculo', 'detalles.producto.unidadMedida',
+    ];
+
+    public function __construct(
+        private InventarioService $inventario,
+        private VentaService $ventas,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $datos  datos validados
+     */
+    public function crear(array $datos): Pedido
+    {
+        return DB::transaction(function () use ($datos) {
+            $venta = empty($datos['venta_id']) ? null : $this->bloquearVenta($datos['venta_id']);
+            $lineas = $venta ? $this->lineasDeVenta($venta, $datos['detalles']) : $this->lineasConPrecio($datos['detalles']);
+
+            $pedido = Pedido::create($this->campos($datos, $venta) + [
+                'codigo' => $this->siguienteCodigo(),
+                'venta_id' => $venta?->id,
+                'canal_pedido_id' => $venta
+                    ? CanalPedido::where('nombre', Pedido::MOSTRADOR)->firstOrFail()->id
+                    : $datos['canal_pedido_id'],
+                // El empleado es quien tiene la sesión, no un dato del cliente HTTP.
+                'empleado_id' => Auth::user()->empleado_id,
+                'estado_pedido_id' => $this->estadoId(Pedido::RECIBIDO),
+                'fecha' => now(),
+            ]);
+            $pedido->detalles()->createMany($lineas);
+
+            return $pedido->load(self::RELACIONES);
+        });
+    }
+
+    /**
+     * Reemplazo completo, líneas incluidas. Los productos que ya estaban
+     * conservan el precio que se le dio al cliente.
+     *
+     * @param  array<string, mixed>  $datos  datos validados
+     */
+    public function actualizar(int $id, array $datos): Pedido
+    {
+        return DB::transaction(function () use ($id, $datos) {
+            $pedido = $this->bloquear($id);
+            $this->exigirEstado($pedido, 'Solo se pueden editar pedidos en estado Recibido.', Pedido::RECIBIDO);
+
+            $venta = $pedido->esDeMostrador() ? $this->bloquearVenta($pedido->venta_id, 'pedido') : null;
+            $lineas = $venta
+                ? $this->lineasDeVenta($venta, $datos['detalles'], $pedido->id)
+                : $this->lineasConPrecio($datos['detalles'], $pedido->detalles->pluck('precio_unitario', 'producto_id'));
+
+            $campos = $this->campos($datos, $venta);
+            if (! $venta) {
+                $campos['canal_pedido_id'] = $datos['canal_pedido_id'];
+            }
+            if ($campos['direccion_cliente_id'] === null) {
+                $campos['ruta_id'] = null; // retiro en tienda: no viaja en una ruta
+            }
+            $pedido->update($campos);
+
+            // Las líneas anteriores van a la papelera, una por una, con su auditoría.
+            foreach ($pedido->detalles as $linea) {
+                $linea->delete();
+            }
+            $pedido->detalles()->createMany($lineas);
+
+            return $pedido->load(self::RELACIONES);
+        });
+    }
+
+    /** Recibido → Preparando. Aparta los productos: salen del inventario. */
+    public function preparar(int $id): Pedido
+    {
+        return $this->cambiar($id, function (Pedido $pedido) {
+            $this->exigirEstado($pedido, 'Solo se puede preparar un pedido recibido.', Pedido::RECIBIDO);
+
+            if (! $pedido->esDeMostrador()) {
+                $productos = Producto::whereKey($pedido->detalles->pluck('producto_id'))
+                    ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                foreach ($pedido->detalles as $linea) {
+                    $producto = $productos[$linea->producto_id] ?? null;
+                    if (! $producto) {
+                        $this->rechazar("El producto {$linea->producto?->nombre} ya no está disponible: edite el pedido.");
+                    }
+                    $this->inventario->registrar(
+                        $producto, 'Salida por pedido', (float) $linea->cantidad, ['pedido_id' => $pedido->id], campoError: 'pedido',
+                    );
+                }
+            }
+            $pedido->update(['estado_pedido_id' => $this->estadoId(Pedido::PREPARANDO)]);
+        });
+    }
+
+    /** Asigna una ruta programada, o la quita con null. */
+    public function asignarRuta(int $id, ?int $rutaId): Pedido
+    {
+        return DB::transaction(function () use ($id, $rutaId) {
+            // Primero la ruta y luego el pedido: el mismo orden que al iniciar la ruta.
+            $ruta = $rutaId === null ? null : Ruta::with('estado')->lockForUpdate()->findOrFail($rutaId);
+            $pedido = $this->bloquear($id);
+            $this->exigirEstado($pedido, 'La ruta solo se cambia antes de que el pedido salga.', Pedido::RECIBIDO, Pedido::PREPARANDO);
+
+            if ($ruta && ! $pedido->esADomicilio()) {
+                $this->rechazar('Un pedido para retirar en tienda no lleva ruta.', 'ruta_id');
+            }
+            if ($ruta && ! $ruta->tieneEstado(Ruta::PROGRAMADA)) {
+                $this->rechazar('Elija una ruta programada.', 'ruta_id');
+            }
+            $pedido->update(['ruta_id' => $ruta?->id]);
+
+            return $pedido->load(self::RELACIONES);
+        });
+    }
+
+    /** En ruta (o Preparando, si se retira en tienda) → Entregado. Genera la venta si falta. */
+    public function entregar(int $id): Pedido
+    {
+        return $this->cambiar($id, function (Pedido $pedido) {
+            if ($pedido->esADomicilio()) {
+                $this->exigirEstado($pedido, 'Un pedido a domicilio se entrega cuando su ruta está en curso.', Pedido::EN_RUTA);
+            } else {
+                $this->exigirEstado($pedido, 'Prepare el pedido antes de entregarlo.', Pedido::PREPARANDO);
+            }
+
+            $pedido->update([
+                'venta_id' => $pedido->venta_id ?? $this->ventas->crearDesdePedido($pedido)->id,
+                'estado_pedido_id' => $this->estadoId(Pedido::ENTREGADO),
+                'fecha_entrega' => now(),
+            ]);
+        });
+    }
+
+    /** En ruta → Preparando, sin ruta: no se pudo entregar y regresó a la tienda. */
+    public function devolver(int $id): Pedido
+    {
+        return $this->cambiar($id, function (Pedido $pedido) {
+            $this->exigirEstado($pedido, 'Solo se devuelve a la tienda un pedido en ruta.', Pedido::EN_RUTA);
+            $pedido->update(['estado_pedido_id' => $this->estadoId(Pedido::PREPARANDO), 'ruta_id' => null]);
+        });
+    }
+
+    /** Recibido o Preparando → Cancelado. Si ya se había preparado, los productos regresan al inventario. */
+    public function cancelar(int $id): Pedido
+    {
+        return $this->cambiar($id, function (Pedido $pedido) {
+            $this->exigirEstado($pedido, 'Solo se puede cancelar un pedido recibido o en preparación.', Pedido::RECIBIDO, Pedido::PREPARANDO);
+
+            if ($pedido->tieneEstado(Pedido::PREPARANDO) && ! $pedido->esDeMostrador()) {
+                $productos = Producto::withTrashed()->whereKey($pedido->detalles->pluck('producto_id'))
+                    ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                foreach ($pedido->detalles as $linea) {
+                    $this->inventario->registrar(
+                        $productos[$linea->producto_id], 'Devolución por cancelación', (float) $linea->cantidad, ['pedido_id' => $pedido->id],
+                    );
+                }
+            }
+            $pedido->update(['estado_pedido_id' => $this->estadoId(Pedido::CANCELADO), 'ruta_id' => null]);
+        });
+    }
+
+    /** Solo recibidos o cancelados: los demás tienen productos fuera o son historial. */
+    public function eliminar(int $id): void
+    {
+        DB::transaction(function () use ($id) {
+            $pedido = $this->bloquear($id);
+            $this->exigirEstado($pedido, 'Solo se pueden eliminar pedidos recibidos o cancelados.', Pedido::RECIBIDO, Pedido::CANCELADO);
+            if ($pedido->ruta_id !== null) {
+                $pedido->update(['ruta_id' => null]);
+            }
+            if ($pedido->delete() === false) {
+                throw new \RuntimeException('No se pudo eliminar el pedido.');
+            }
+        });
+    }
+
+    /** Un pedido recibido vuelve a quedar pendiente: se comprueba que todavía pueda entregarse. */
+    public function restaurar(int $id): Pedido
+    {
+        return DB::transaction(function () use ($id) {
+            $pedido = Pedido::onlyTrashed()->with(['estado', 'canal', 'detalles'])->lockForUpdate()->findOrFail($id);
+
+            if ($pedido->tieneEstado(Pedido::RECIBIDO)) {
+                if (! Cliente::whereKey($pedido->cliente_id)->exists()
+                    || ($pedido->direccion_cliente_id && ! DireccionCliente::whereKey($pedido->direccion_cliente_id)->exists())) {
+                    $this->rechazar('No se puede restaurar: su cliente o su dirección está en la papelera.');
+                }
+                if ($pedido->esDeMostrador()) {
+                    // Mientras estuvo en la papelera, otro pedido pudo llevarse esos productos.
+                    $pendiente = $this->pendientes($this->bloquearVenta($pedido->venta_id, 'pedido'));
+                    if ($pedido->detalles->contains(fn ($d) => (float) $d->cantidad > ($pendiente[$d->producto_id] ?? 0))) {
+                        $this->rechazar('No se puede restaurar: la venta ya no tiene esas cantidades por entregar.');
+                    }
+                }
+            }
+            if ($pedido->restore() === false) {
+                throw new \RuntimeException('No se pudo restaurar el pedido.');
+            }
+
+            return $pedido->load(self::RELACIONES);
+        });
+    }
+
+    /**
+     * Lo que falta por entregar de una venta: lo vendido menos lo que llevan
+     * sus otros pedidos no cancelados.
+     *
+     * @return Collection<int, float> producto_id => cantidad
+     */
+    public function pendientes(Venta $venta, ?int $exceptoPedidoId = null): Collection
+    {
+        $asignado = DetallePedido::whereHas('pedido', fn ($p) => $p->where('venta_id', $venta->id)
+            ->when($exceptoPedidoId, fn ($p) => $p->whereKeyNot($exceptoPedidoId))
+            ->whereHas('estado', fn ($e) => $e->where('nombre', '!=', Pedido::CANCELADO)))
+            ->get(['producto_id', 'cantidad'])
+            ->groupBy('producto_id')->map(fn ($lineas) => (float) $lineas->sum('cantidad'));
+
+        return $venta->detalles->groupBy('producto_id')
+            ->map(fn ($lineas, $producto) => round((float) $lineas->sum('cantidad') - ($asignado[$producto] ?? 0), 2));
+    }
+
+    /** @param  \Closure(Pedido): void  $accion */
+    private function cambiar(int $id, \Closure $accion): Pedido
+    {
+        return DB::transaction(function () use ($id, $accion) {
+            $pedido = $this->bloquear($id);
+            $accion($pedido);
+
+            return $pedido->load(self::RELACIONES);
+        });
+    }
+
+    /**
+     * Campos comunes de crear y editar, con el cliente y la dirección comprobados.
+     *
+     * @return array<string, mixed>
+     */
+    private function campos(array $datos, ?Venta $venta): array
+    {
+        $clienteId = $venta?->cliente_id ?? $datos['cliente_id'] ?? null;
+        if ($clienteId === null) {
+            $this->rechazar('La venta fue a consumidor final: elija quién recibe el pedido.', 'cliente_id');
+        }
+        // Se bloquean para que nadie los envíe a la papelera mientras se guarda el pedido.
+        if (! Cliente::whereKey($clienteId)->lockForUpdate()->first()) {
+            $this->rechazar('El cliente está en la papelera.', 'cliente_id');
+        }
+        $direccionId = $datos['direccion_cliente_id'] ?? null;
+        if ($direccionId !== null && ! DireccionCliente::whereKey($direccionId)->where('cliente_id', $clienteId)->lockForUpdate()->first()) {
+            $this->rechazar('La dirección no pertenece a este cliente.', 'direccion_cliente_id');
+        }
+
+        return [
+            'cliente_id' => $clienteId,
+            'tipo_entrega_id' => $datos['tipo_entrega_id'],
+            'metodo_pago_id' => $venta ? null : $datos['metodo_pago_id'],
+            'direccion_cliente_id' => $direccionId,
+            'costo_envio' => $datos['costo_envio'] ?? 0,
+            'fecha_entrega_estimada' => $datos['fecha_entrega_estimada'] ?? null,
+            'observacion' => $datos['observacion'] ?? null,
+        ];
+    }
+
+    /**
+     * Pedido que se paga al recibir: precio de venta vigente, o el ya pactado.
+     *
+     * @param  list<array{producto_id:int,cantidad:numeric-string|float}>  $lineas
+     * @return list<array<string, mixed>>
+     */
+    private function lineasConPrecio(array $lineas, ?Collection $pactados = null): array
+    {
+        $precios = Producto::whereKey(array_column($lineas, 'producto_id'))->pluck('precio_venta', 'id');
+
+        return array_map(fn ($linea) => [
+            'producto_id' => $linea['producto_id'],
+            'cantidad' => $linea['cantidad'],
+            'precio_unitario' => $pactados[$linea['producto_id']] ?? $precios[$linea['producto_id']],
+        ], $lineas);
+    }
+
+    /**
+     * Pedido de mostrador: solo productos de la venta y hasta lo que falta por entregar.
+     *
+     * @param  list<array{producto_id:int,cantidad:numeric-string|float}>  $lineas
+     * @return list<array<string, mixed>>
+     */
+    private function lineasDeVenta(Venta $venta, array $lineas, ?int $exceptoPedidoId = null): array
+    {
+        $pendiente = $this->pendientes($venta, $exceptoPedidoId);
+        $precios = $venta->detalles->pluck('precio_unitario', 'producto_id');
+
+        foreach ($lineas as $i => $linea) {
+            $producto = $linea['producto_id'];
+            if (! isset($precios[$producto])) {
+                $this->rechazar('El producto no está en la venta.', "detalles.$i.producto_id");
+            }
+            if ((float) $linea['cantidad'] > $pendiente[$producto]) {
+                $this->rechazar('Solo faltan por entregar '.max(0, $pendiente[$producto]).'.', "detalles.$i.cantidad");
+            }
+            $lineas[$i]['precio_unitario'] = $precios[$producto];
+        }
+
+        return $lineas;
+    }
+
+    private function bloquearVenta(int $id, string $campoError = 'venta_id'): Venta
+    {
+        $venta = Venta::with(['estado', 'detalles'])->lockForUpdate()->find($id);
+        if (! $venta?->estaPagada()) {
+            $this->rechazar('La venta está anulada: no se puede entregar.', $campoError);
+        }
+
+        return $venta;
+    }
+
+    private function bloquear(int $id): Pedido
+    {
+        return Pedido::with(['estado', 'canal', 'tipoEntrega', 'detalles.producto'])->lockForUpdate()->findOrFail($id);
+    }
+
+    private function exigirEstado(Pedido $pedido, string $mensaje, string ...$estados): void
+    {
+        if (! $pedido->tieneEstado(...$estados)) {
+            $this->rechazar($mensaje);
+        }
+    }
+
+    private function rechazar(string $mensaje, string $campo = 'pedido'): never
+    {
+        throw ValidationException::withMessages([$campo => $mensaje]);
+    }
+
+    private function estadoId(string $nombre): int
+    {
+        return EstadoPedido::where('nombre', $nombre)->firstOrFail()->id;
+    }
+
+    /** PED-000001, PED-000002… El unique de "codigo" protege ante cualquier choque. */
+    private function siguienteCodigo(): string
+    {
+        $ultimo = Pedido::withTrashed()->lockForUpdate()->orderByDesc('id')->value('codigo');
+        $numero = $ultimo ? ((int) substr($ultimo, 4)) + 1 : 1;
+
+        return 'PED-'.str_pad((string) $numero, 6, '0', STR_PAD_LEFT);
+    }
+}

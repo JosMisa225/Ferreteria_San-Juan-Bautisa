@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Empleado;
+use App\Models\EstadoPedido;
 use App\Models\EstadoRuta;
+use App\Models\Pedido;
 use App\Models\Ruta;
 use App\Models\RutaEmpleado;
 use App\Models\Vehiculo;
@@ -18,6 +20,8 @@ use Illuminate\Validation\ValidationException;
  * Reglas:
  * - Solo se editan rutas programadas.
  * - Un vehículo o empleado no puede estar en dos rutas en curso a la vez.
+ * - Al iniciar, sus pedidos pasan a «En ruta»; para finalizar, cada uno debe estar
+ *   entregado o devuelto a la tienda. Al cancelar o eliminar la ruta quedan sin ruta.
  * - La hora de salida y la de regreso las pone el servidor.
  */
 class RutaService
@@ -95,6 +99,16 @@ class RutaService
                 $this->rechazar('No se puede iniciar: '.$ocupado->nombreEmpleado().' ya está en otra ruta en curso.');
             }
 
+            $pedidos = $ruta->pedidos()->with('estado')->lockForUpdate()->get();
+            $sinPreparar = $pedidos->reject(fn ($p) => $p->tieneEstado(Pedido::PREPARANDO));
+            if ($sinPreparar->isNotEmpty()) {
+                $this->rechazar('No se puede iniciar: falta preparar '.$sinPreparar->pluck('codigo')->join(', ', ' y ').'.');
+            }
+            $enRuta = EstadoPedido::where('nombre', Pedido::EN_RUTA)->value('id');
+            foreach ($pedidos as $pedido) {
+                $pedido->update(['estado_pedido_id' => $enRuta]);
+            }
+
             $ruta->update(['estado_ruta_id' => $this->estadoId(Ruta::EN_CURSO), 'hora_salida' => $hora]);
 
             return $ruta->load(self::RELACIONES);
@@ -109,6 +123,10 @@ class RutaService
         return DB::transaction(function () use ($id, $hora) {
             $ruta = $this->bloquear($id);
             $this->exigirEstado($ruta, 'Solo se puede finalizar una ruta en curso.', Ruta::EN_CURSO);
+            $pendientes = $ruta->pedidos()->abiertos()->pluck('codigo');
+            if ($pendientes->isNotEmpty()) {
+                $this->rechazar('No se puede finalizar: marque como entregado o devuelto '.$pendientes->join(', ', ' y ').'.');
+            }
             $ruta->update(['estado_ruta_id' => $this->estadoId(Ruta::FINALIZADA), 'hora_regreso' => $hora]);
 
             return $ruta->load(self::RELACIONES);
@@ -121,6 +139,7 @@ class RutaService
         return DB::transaction(function () use ($id) {
             $ruta = $this->bloquear($id);
             $this->exigirEstado($ruta, 'Solo se puede cancelar una ruta programada.', Ruta::PROGRAMADA);
+            $this->liberarPedidos($ruta);
             $ruta->update(['estado_ruta_id' => $this->estadoId(Ruta::CANCELADA)]);
 
             return $ruta->load(self::RELACIONES);
@@ -133,6 +152,7 @@ class RutaService
         DB::transaction(function () use ($id) {
             $ruta = $this->bloquear($id);
             $this->exigirEstado($ruta, 'Solo se pueden eliminar rutas programadas o canceladas.', Ruta::PROGRAMADA, Ruta::CANCELADA);
+            $this->liberarPedidos($ruta);
             if ($ruta->delete() === false) {
                 throw new \RuntimeException('No se pudo eliminar la ruta.');
             }
@@ -184,6 +204,14 @@ class RutaService
             if (! $sobrante->trashed()) {
                 $sobrante->delete();
             }
+        }
+    }
+
+    /** Deja sin ruta a sus pedidos (uno por uno, para que quede la auditoría). */
+    private function liberarPedidos(Ruta $ruta): void
+    {
+        foreach ($ruta->pedidos()->lockForUpdate()->get() as $pedido) {
+            $pedido->update(['ruta_id' => null]);
         }
     }
 

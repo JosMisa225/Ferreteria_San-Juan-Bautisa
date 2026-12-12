@@ -12,6 +12,9 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
+            @if ($porEntregar)
+                <a href="{{ route('pedidos.create', ['venta' => $venta->id]) }}" class="btn btn-primario">Programar entrega</a>
+            @endif
             @if ($venta->estaPagada())
                 <a href="{{ route('ventas.edit', $venta->id) }}" class="btn btn-secundario">Editar pago</a>
                 <form method="POST" action="{{ route('ventas.anular', $venta->id) }}"
@@ -82,6 +85,8 @@
             </tfoot>
         </table>
     </section>
+
+    @include('pedidos._resumen', ['pedidos' => $venta->pedidos, 'titulo' => 'Entregas'])
 
     <a href="{{ route('ventas.index') }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al listado</a>
 @endsection

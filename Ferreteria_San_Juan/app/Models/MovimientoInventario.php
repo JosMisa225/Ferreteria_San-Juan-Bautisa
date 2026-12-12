@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *   MovimientoInventario → Producto, TipoMovimiento, Empleado: exactamente 1
  *   MovimientoInventario → Venta 0..1 (N:1)
  *   MovimientoInventario → Compra 0..1 (N:1)
- *   MovimientoInventario → Pedido 0..1 (N:1, cuando exista el módulo de pedidos)
+ *   MovimientoInventario → Pedido 0..1 (N:1)
  * Los ajustes manuales (sin origen) se editan (motivo) y se eliminan desde el kardex;
- * los movimientos de compras y ventas solo los cambian esos módulos.
+ * los movimientos de compras, ventas y pedidos solo los cambian esos módulos.
  */
 class MovimientoInventario extends ModelBase
 {
@@ -57,6 +57,11 @@ class MovimientoInventario extends ModelBase
     public function compra(): BelongsTo
     {
         return $this->belongsTo(Compra::class, 'compra_id')->withTrashed();
+    }
+
+    public function pedido(): BelongsTo
+    {
+        return $this->belongsTo(Pedido::class, 'pedido_id')->withTrashed();
     }
 
     public function empleado(): BelongsTo

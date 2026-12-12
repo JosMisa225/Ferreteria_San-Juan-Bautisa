@@ -4,6 +4,7 @@
     $grupos = [
         'Ventas' => [
             ['ventas', 'Ventas', 'venta'],
+            ['pedidos', 'Pedidos', 'pedido'],
             ['cotizaciones', 'Cotizaciones', 'documento'],
             ['clientes', 'Clientes', 'personas'],
             ['direcciones', 'Direcciones', 'ubicacion'],

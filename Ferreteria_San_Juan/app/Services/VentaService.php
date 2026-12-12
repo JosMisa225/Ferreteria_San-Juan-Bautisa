@@ -8,6 +8,7 @@ use App\Models\Cotizacion;
 use App\Models\EstadoCotizacion;
 use App\Models\EstadoVenta;
 use App\Models\Factura;
+use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\Venta;
 use Illuminate\Support\Collection;
@@ -101,6 +102,31 @@ class VentaService
     }
 
     /**
+     * Venta de un pedido que se paga al recibirlo, con los precios del pedido.
+     * No descuenta inventario: ya salió al preparar el pedido. Debe llamarse
+     * dentro de la transacción que entrega el pedido.
+     */
+    public function crearDesdePedido(Pedido $pedido): Venta
+    {
+        $venta = Venta::create([
+            'cliente_id' => $pedido->cliente_id,
+            'empleado_id' => Auth::user()->empleado_id,
+            'metodo_pago_id' => $pedido->metodo_pago_id,
+            'estado_venta_id' => $this->estadoId(Venta::PAGADA),
+            'fecha' => now(),
+            'subtotal' => $pedido->subtotal(),
+            'impuesto' => $pedido->impuesto(),
+            'total' => $pedido->totalProductos(),
+        ]);
+        foreach ($pedido->detalles as $linea) {
+            $venta->detalles()->create($linea->only(['producto_id', 'cantidad', 'precio_unitario']));
+        }
+        $this->emitirFactura($venta);
+
+        return $venta;
+    }
+
+    /**
      * Solo se corrige el método de pago: los montos y líneas de una venta
      * facturada no se modifican (para eso se anula).
      *
@@ -124,6 +150,12 @@ class VentaService
         return DB::transaction(function () use ($id) {
             $venta = Venta::with(['estado', 'detalles'])->lockForUpdate()->findOrFail($id);
             $this->exigirPagada($venta, 'La venta ya está anulada.');
+
+            if ($venta->pedidos()->abiertos()->exists()) {
+                throw ValidationException::withMessages([
+                    'venta' => 'La venta tiene pedidos pendientes de entrega: cancélelos antes de anularla.',
+                ]);
+            }
 
             $venta->update(['estado_venta_id' => $this->estadoId(Venta::ANULADA)]);
 

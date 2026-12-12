@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CotizacionController;
 use App\Http\Controllers\Api\DireccionController;
 use App\Http\Controllers\Api\EmpleadoController;
 use App\Http\Controllers\Api\InventarioController;
+use App\Http\Controllers\Api\PedidoController;
 use App\Http\Controllers\Api\ProductoController;
 use App\Http\Controllers\Api\ProveedorController;
 use App\Http\Controllers\Api\RutaController;
@@ -111,6 +112,19 @@ Route::middleware(['auth:sanctum', 'acceso', 'throttle:60,1'])->group(function (
     Route::put('/vehiculos/{vehiculo}', [VehiculoController::class, 'update'])->whereNumber('vehiculo')->name('api.vehiculos.update');
     Route::delete('/vehiculos/{vehiculo}', [VehiculoController::class, 'destroy'])->whereNumber('vehiculo')->name('api.vehiculos.destroy');
     Route::post('/vehiculos/{vehiculo}/restaurar', [VehiculoController::class, 'restore'])->whereNumber('vehiculo')->name('api.vehiculos.restore');
+
+    // Pedidos. Papelera: GET /pedidos?ver=eliminados. El estado solo cambia con estas acciones o al iniciar su ruta.
+    Route::get('/pedidos', [PedidoController::class, 'index'])->name('api.pedidos.index');
+    Route::get('/pedidos/catalogos', [PedidoController::class, 'catalogos'])->name('api.pedidos.catalogos');
+    Route::post('/pedidos', [PedidoController::class, 'store'])->name('api.pedidos.store');
+    Route::get('/pedidos/{pedido}', [PedidoController::class, 'show'])->whereNumber('pedido')->name('api.pedidos.show');
+    Route::put('/pedidos/{pedido}', [PedidoController::class, 'update'])->whereNumber('pedido')->name('api.pedidos.update');
+    Route::delete('/pedidos/{pedido}', [PedidoController::class, 'destroy'])->whereNumber('pedido')->name('api.pedidos.destroy');
+    Route::post('/pedidos/{pedido}/restaurar', [PedidoController::class, 'restore'])->whereNumber('pedido')->name('api.pedidos.restore');
+    Route::put('/pedidos/{pedido}/ruta', [PedidoController::class, 'asignarRuta'])->whereNumber('pedido')->name('api.pedidos.ruta');
+    foreach (['preparar', 'entregar', 'devolver', 'cancelar'] as $accion) {
+        Route::post("/pedidos/{pedido}/$accion", [PedidoController::class, $accion])->whereNumber('pedido')->name("api.pedidos.$accion");
+    }
 
     // Rutas de reparto. Papelera: GET /rutas?ver=eliminados. El estado solo cambia con iniciar, finalizar y cancelar.
     Route::get('/rutas', [RutaController::class, 'index'])->name('api.rutas.index');

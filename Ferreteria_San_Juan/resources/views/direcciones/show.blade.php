@@ -22,6 +22,10 @@
         </div>
     </div>
 
+    @error('direccion')
+        <div class="aviso-error" role="alert">{{ $message }}</div>
+    @enderror
+
     <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-3">
         @foreach ([
             'Dirección' => $direccion->direccion,

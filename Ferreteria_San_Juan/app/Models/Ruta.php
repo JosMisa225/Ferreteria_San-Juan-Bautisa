@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Ruta → Vehiculo exactamente 1 (N:1)
  * Ruta → EstadoRuta exactamente 1 (N:1)
  * Ruta N:M Empleado a través de RutaEmpleado (mínimo el conductor, regla de la aplicación)
+ * Ruta 1 → Pedido 0..N
  *
  * Programada → En curso → Finalizada, o Programada → Cancelada.
  */
@@ -72,5 +73,10 @@ class Ruta extends ModelBase
     public function conductor(): ?RutaEmpleado
     {
         return $this->personal->first(fn ($p) => $p->rol?->nombre === RolRuta::CONDUCTOR);
+    }
+
+    public function pedidos(): HasMany
+    {
+        return $this->hasMany(Pedido::class, 'ruta_id');
     }
 }

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * Empleado → Persona exactamente 1 (persona_id unique: 1:1)
  * Empleado → Cargo exactamente 1 (cargo_id repetible: N:1)
  * Empleado 1 → Usuario 0..1 (la cuenta de acceso; users.empleado_id unique)
- * Empleado 1 → Cotización, Venta, Compra 0..N
+ * Empleado 1 → Cotización, Venta, Compra, Pedido 0..N
  * Empleado 1 → RutaEmpleado 0..N (su participación en rutas de reparto)
  */
 class Empleado extends ModelBase
@@ -61,5 +61,10 @@ class Empleado extends ModelBase
     public function participacionesRuta(): HasMany
     {
         return $this->hasMany(RutaEmpleado::class, 'empleado_id');
+    }
+
+    public function pedidos(): HasMany
+    {
+        return $this->hasMany(Pedido::class, 'empleado_id');
     }
 }

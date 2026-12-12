@@ -13,7 +13,8 @@ export function iniciarLineas(form) {
 
     // Solo ventas: tasa de ISV que se suma al subtotal.
     const isv = form.dataset.isv ? parseFloat(form.dataset.isv) : null;
-    let siguiente = cuerpo.querySelectorAll('[data-linea]').length;
+    // Después del mayor índice en uso: pueden quedar huecos si se quitaron filas.
+    let siguiente = 1 + Math.max(-1, ...[...cuerpo.querySelectorAll('[data-producto]')].map(s => parseInt(s.name.match(/\d+/), 10)));
 
     // Cotización: precio editable (input). Venta: precio del producto (solo lectura).
     function precioDe(fila) {

@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Pedido\AsignarRutaRequest;
+use App\Http\Requests\Pedido\IndexPedidoRequest;
+use App\Http\Requests\Pedido\StorePedidoRequest;
+use App\Http\Requests\Pedido\UpdatePedidoRequest;
+use App\Models\Pedido;
+use App\Models\Venta;
+use App\Queries\PedidoQuery;
+use App\Services\PedidoService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * Pantallas Blade (SSR) de pedidos. Misma consulta y servicio que la API.
+ */
+class PedidoController extends Controller
+{
+    public function __construct(
+        private PedidoQuery $consulta,
+        private PedidoService $servicio,
+    ) {}
+
+    public function index(IndexPedidoRequest $request): View
+    {
+        $filtros = $request->filtros();
+        $pedidos = $this->consulta->paginar($filtros);
+
+        if ($request->ajax()) {
+            return view('pedidos._tabla', compact('pedidos', 'filtros'));
+        }
+
+        return view('pedidos.index', [
+            'pedidos' => $pedidos,
+            'filtros' => $filtros,
+            'estados' => $this->consulta->estados(),
+            'tiposEntrega' => $this->consulta->tiposEntrega(),
+            'canales' => $this->consulta->canales(),
+        ]);
+    }
+
+    /** Pedido nuevo; con ?venta=ID, la entrega de una venta de mostrador. */
+    public function create(Request $request): View|RedirectResponse
+    {
+        $venta = null;
+        $pendientes = null;
+        // Si la validación falla, la venta viene en los datos anteriores del formulario.
+        if ($ventaId = (int) old('venta_id', $request->query('venta'))) {
+            $venta = $this->venta($ventaId);
+            $pendientes = $this->servicio->pendientes($venta)->filter(fn ($cantidad) => $cantidad > 0);
+            if (! $venta->estaPagada() || $pendientes->isEmpty()) {
+                return redirect()->route('ventas.show', $venta->id)
+                    ->withErrors(['venta' => 'Esta venta no tiene productos por entregar.']);
+            }
+        }
+
+        return view('pedidos.create', [
+            'pedido' => new Pedido(['cliente_id' => $venta?->cliente_id]),
+            'venta' => $venta,
+            'pendientes' => $pendientes,
+        ] + $this->catalogos());
+    }
+
+    public function store(StorePedidoRequest $request): RedirectResponse
+    {
+        $pedido = $this->servicio->crear($request->validated());
+
+        return $this->alDetalle($pedido->id, "Pedido {$pedido->codigo} registrado.");
+    }
+
+    public function show(int $pedido): View
+    {
+        return view('pedidos.show', [
+            'pedido' => Pedido::with([...PedidoService::RELACIONES, 'cliente.persona.telefonos', 'cliente.empresa.telefonos'])->findOrFail($pedido),
+            'rutas' => $this->consulta->rutasProgramadas(),
+        ]);
+    }
+
+    public function edit(int $pedido): View|RedirectResponse
+    {
+        $pedido = Pedido::with(PedidoService::RELACIONES)->findOrFail($pedido);
+        if (! $pedido->tieneEstado(Pedido::RECIBIDO)) {
+            return redirect()->route('pedidos.show', $pedido->id)
+                ->withErrors(['pedido' => 'Solo se pueden editar pedidos en estado Recibido.']);
+        }
+
+        $venta = $pedido->esDeMostrador() ? $this->venta($pedido->venta_id) : null;
+        $datos = $this->catalogos();
+        // Los productos que ya estaban muestran (y conservan) el precio pactado.
+        $pactados = $pedido->detalles->pluck('precio_unitario', 'producto_id');
+        $datos['productos']->each(fn ($p) => $p->precio_venta = $pactados[$p->id] ?? $p->precio_venta);
+
+        return view('pedidos.edit', [
+            'pedido' => $pedido,
+            'venta' => $venta,
+            'pendientes' => $venta ? $this->servicio->pendientes($venta, $pedido->id)->filter(fn ($cantidad) => $cantidad > 0) : null,
+        ] + $datos);
+    }
+
+    public function update(UpdatePedidoRequest $request, int $pedido): RedirectResponse
+    {
+        $this->servicio->actualizar($pedido, $request->validated());
+
+        return $this->alDetalle($pedido, 'Pedido actualizado.');
+    }
+
+    public function asignarRuta(AsignarRutaRequest $request, int $pedido): RedirectResponse
+    {
+        $ruta = $this->servicio->asignarRuta($pedido, $request->validated('ruta_id'))->ruta;
+
+        return $this->alDetalle($pedido, $ruta ? "Pedido asignado a la ruta {$ruta->codigo}." : 'El pedido quedó sin ruta.');
+    }
+
+    public function preparar(int $pedido): RedirectResponse
+    {
+        $this->servicio->preparar($pedido);
+
+        return $this->alDetalle($pedido, 'Pedido en preparación.');
+    }
+
+    public function entregar(int $pedido): RedirectResponse
+    {
+        $entregado = $this->servicio->entregar($pedido);
+
+        return $this->alDetalle($pedido, $entregado->esDeMostrador()
+            ? 'Pedido entregado.'
+            : "Pedido entregado. Se generó la venta #{$entregado->venta_id}".($entregado->venta->factura ? " con factura {$entregado->venta->factura->numero()}." : ' sin factura: no hay un CAI vigente.'));
+    }
+
+    public function devolver(int $pedido): RedirectResponse
+    {
+        $this->servicio->devolver($pedido);
+
+        return $this->alDetalle($pedido, 'El pedido regresó a la tienda: asígnele otra ruta o cancélelo.');
+    }
+
+    public function cancelar(int $pedido): RedirectResponse
+    {
+        $this->servicio->cancelar($pedido);
+
+        return $this->alDetalle($pedido, 'Pedido cancelado.');
+    }
+
+    public function destroy(int $pedido): RedirectResponse
+    {
+        $this->servicio->eliminar($pedido);
+
+        return redirect()->route('pedidos.index')->with('status', 'Pedido enviado a la papelera.');
+    }
+
+    public function restore(int $pedido): RedirectResponse
+    {
+        $this->servicio->restaurar($pedido);
+
+        return $this->alDetalle($pedido, 'Pedido restaurado.');
+    }
+
+    private function alDetalle(int $id, string $mensaje): RedirectResponse
+    {
+        return redirect()->route('pedidos.show', $id)->with('status', $mensaje);
+    }
+
+    private function venta(int $id): Venta
+    {
+        return Venta::with(['estado', 'cliente.persona', 'cliente.empresa', 'detalles.producto.unidadMedida'])->findOrFail($id);
+    }
+
+    /** @return array<string, mixed> */
+    private function catalogos(): array
+    {
+        return [
+            'clientes' => $this->consulta->clientes(),
+            'productos' => $this->consulta->productos(),
+            'tiposEntrega' => $this->consulta->tiposEntrega(),
+            'canales' => $this->consulta->canales()->where('nombre', '!=', Pedido::MOSTRADOR),
+            'metodos' => $this->consulta->metodosPago(),
+            'isv' => (float) config('ferreteria.isv'),
+        ];
+    }
+}

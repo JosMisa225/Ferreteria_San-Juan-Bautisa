@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Dirección de entrega de un cliente.
  * DireccionCliente → Cliente exactamente 1 (N:1)
- * DireccionCliente 1 → Pedido 0..N (cuando exista el módulo de pedidos)
+ * DireccionCliente 1 → Pedido 0..N
  */
 class DireccionCliente extends ModelBase
 {
@@ -24,5 +25,10 @@ class DireccionCliente extends ModelBase
     public function textoCompleto(): string
     {
         return $this->direccion.', '.$this->ciudad.($this->referencia ? " ({$this->referencia})" : '');
+    }
+
+    public function pedidos(): HasMany
+    {
+        return $this->hasMany(Pedido::class, 'direccion_cliente_id');
     }
 }

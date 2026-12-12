@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*`, `Empleados/*`, `Direcciones/*`, `Vehiculos/*`, `Rutas/*` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*`, `Clientes/*`, `Cotizaciones/*`, `Ventas/*`, `Cai/*`, `Proveedores/*`, `Compras/*`, `Inventario/*`, `Empleados/*`, `Direcciones/*`, `Vehiculos/*`, `Rutas/*`, `Pedidos/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -198,7 +198,7 @@ CRUD sobre la migración `2026_12_12_200025_create_clientes_table.php`: un clien
 
 ## Módulo Direcciones de clientes
 
-CRUD sobre la migración `2026_12_12_200026_create_direcciones_cliente_table.php`: **DireccionCliente → Cliente exactamente 1 (N:1)**; un cliente tiene 0..N direcciones. Más adelante cada pedido a domicilio apuntará a una de ellas.
+CRUD sobre la migración `2026_12_12_200026_create_direcciones_cliente_table.php`: **DireccionCliente → Cliente exactamente 1 (N:1)**; un cliente tiene 0..N direcciones. Cada pedido a domicilio apunta a una de ellas; con pedidos pendientes no se puede eliminar.
 
 | Capa | Archivo |
 |---|---|
@@ -233,7 +233,7 @@ CRUD sobre las migraciones `vehiculos`, `modelos_vehiculo` y `marcas_vehiculo`. 
 
 ## Módulo Rutas
 
-CRUD sobre las migraciones `rutas` y `ruta_empleados`. Cardinalidades: Ruta → Vehículo y Estado exactamente 1 (N:1); Ruta N:M Empleado a través de `ruta_empleados` (entidad de asociación auditada con su rol y `unique(ruta_id, empleado_id)`). Los pedidos se asignarán a una ruta en su propio módulo.
+CRUD sobre las migraciones `rutas` y `ruta_empleados`. Cardinalidades: Ruta → Vehículo y Estado exactamente 1 (N:1); Ruta N:M Empleado a través de `ruta_empleados` (entidad de asociación auditada con su rol y `unique(ruta_id, empleado_id)`). Los pedidos se asignan a una ruta desde su propio módulo: al iniciarla pasan a «En ruta», y no se finaliza hasta entregarlos o devolverlos.
 
 | Capa | Archivo |
 |---|---|
@@ -251,6 +251,29 @@ CRUD sobre las migraciones `rutas` y `ruta_empleados`. Cardinalidades: Ruta → 
 - El código `RUT-000001` lo asigna el servidor.
 - **Búsqueda al escribir** por código, placa, personal u observación; **filtros** por estado, vehículo, fechas y papelera; paginación 10/15/25/50.
 - **Rutas web** (`auth`): `/rutas` (CRUD) y `POST /rutas/{id}/{iniciar|finalizar|cancelar|restaurar}`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/rutas` y `GET /api/rutas/catalogos`.
+
+## Módulo Pedidos
+
+CRUD sobre las migraciones `pedidos` y `detalle_pedido`. Lo usan los empleados para registrar lo que se entrega a domicilio o se retira en tienda. Cardinalidades: Pedido → Cliente, Canal, Tipo de entrega, Empleado y Estado exactamente 1 (N:1); → Venta, Método de pago, Dirección y Ruta 0..1; Pedido 1 → Detalle 1..N; una venta puede tener varios pedidos (entregas parciales).
+
+| Capa | Archivo |
+|---|---|
+| Modelos | `Pedido`, `DetallePedido`; inversas en `Cliente`, `Empleado`, `Venta`, `Ruta`, `DireccionCliente`, `MetodoPago` y los catálogos |
+| Validación | `app/Http/Requests/Pedido/{Index,Store,Update}PedidoRequest.php`, `AsignarRutaRequest.php` |
+| Listado | `app/Queries/PedidoQuery.php` |
+| Escrituras | `app/Services/PedidoService.php`; `RutaService` (salida de la ruta) y `VentaService::crearDesdePedido` |
+| Web / API | `Web/PedidoController`, vistas `resources/views/pedidos/*`, `resources/js/pedido-form.js`; `Api/PedidoController`, `PedidoResource` |
+
+- **Dos formas de registrarlo:**
+  - *WhatsApp o llamada* (se paga al recibir): usa el precio de venta vigente. Al editar, los productos que ya estaban conservan su precio.
+  - *De mostrador*: desde una venta pagada, con «Programar entrega». Solo lleva productos de esa venta y hasta lo que falte por entregar; no mueve inventario porque ya salió con la venta.
+- **Estados:** Recibido → Preparando → En ruta → Entregado; si se retira en tienda, pasa de Preparando a Entregado. Recibido y Preparando pueden cancelarse. «No se entregó» lo regresa a Preparando, sin ruta.
+- **Inventario:** «Preparar» registra «Salida por pedido» y exige existencia; «Cancelar» después de preparar registra «Devolución por cancelación».
+- **Venta:** al entregar un pedido que se paga al recibir se generan su venta y su factura (si hay CAI vigente). El **costo de envío** se guarda en el pedido y se cobra aparte: no entra en la venta ni en la factura.
+- **Ruta:** solo a domicilio y solo rutas programadas. Cancelar o eliminar la ruta deja sus pedidos sin ruta.
+- Solo se editan los recibidos y solo se eliminan recibidos o cancelados. No se puede anular una venta ni eliminar un cliente o una dirección con pedidos pendientes.
+- **Búsqueda al escribir** por código, cliente, DNI, RTN, dirección o ruta; **filtros** por estado, tipo de entrega, canal, fechas y papelera (en la API también `ruta_id` y `venta_id`); paginación 10/15/25/50.
+- **Rutas web** (`auth`): `/pedidos` (CRUD), `PUT /pedidos/{id}/ruta` y `POST /pedidos/{id}/{preparar|entregar|devolver|cancelar|restaurar}`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/pedidos` y `GET /api/pedidos/catalogos`.
 
 ## Módulo Cotizaciones
 
@@ -286,7 +309,7 @@ CRUD sobre las migraciones `ventas` y `detalle_venta`, que además usa `facturas
 - **Inventario**: cada línea registra una «Salida por venta» y exige existencia suficiente, con los productos bloqueados (`lockForUpdate`) para que dos cajas no vendan lo mismo. **Anular** registra «Devolución por anulación».
 - **Factura**: si hay un CAI activo, de tipo 01 y no vencido, se emite con el siguiente correlativo (`000-001-01-00000025`); si no, la venta queda sin factura y se avisa. El CAI se administra en su propio módulo (ver abajo).
 - **Cotización → venta**: botón «Convertir en venta» en el detalle de una cotización Pendiente o Aprobada; pasa a Convertida.
-- Editar solo cambia el método de pago; solo se eliminan (papelera) ventas anuladas.
+- Editar solo cambia el método de pago; solo se eliminan (papelera) ventas anuladas. Con entregas pendientes no se puede anular.
 - **Búsqueda al escribir** por número de factura, n.º de venta, cotización o cliente; **filtros** por estado, método de pago, fechas y papelera.
 - **Rutas web** (`auth`): `/ventas` (CRUD), `POST /ventas/{id}/anular`, `POST /ventas/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/ventas`, `GET|PUT|DELETE /api/ventas/{id}`, `POST /api/ventas/{id}/anular`, `POST /api/ventas/{id}/restaurar`.
 
