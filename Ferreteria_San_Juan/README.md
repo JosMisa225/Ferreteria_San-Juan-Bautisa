@@ -43,7 +43,7 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 | Postman | `docs/postman/coleccion.json` (v2.1, variables `base_url` y `token` vacío) |
 | Acceso (personal) | `cargos`, `roles`, `personas`, `empleados` y `users` (con `empleado_id` 1:1 y `rol_id` N:1). Administrador inicial vía `App\Services\InicializacionSistema` |
 | Esquema completo | Las 43 tablas del diseño `Ferreteria_San_Juan_Bautista_final_final.dbml` (migraciones `2026_12_12_2000NN_*`), con claves foráneas `restrictOnDelete`, unique de cardinalidad y CHECK en MySQL/MariaDB: teléfono y cliente pertenecen a persona **o** empresa; movimiento con un solo origen y cantidad positiva; rango de CAI válido. Modelos y CRUD se agregan por módulo. |
-| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php` — base SQLite en memoria |
+| Pruebas | `tests/Feature/ApiAuthTest.php`, `WebAuthTest.php`, `ModelBaseTest.php`, `InicializacionSistemaTest.php`, `Productos/*` — base SQLite en memoria |
 
 ### Reglas para nuevas entidades
 
@@ -65,6 +65,25 @@ Preparada el 2026-12-12 con la skill `isc305` (`.claude/skills/isc305`).
 ### Acceso
 
 Todos los usuarios autenticados comparten el mismo acceso: aún no hay roles ni políticas.
+
+## Módulo Productos
+
+CRUD completo sobre la migración `2026_12_12_200022_create_productos_table.php`.
+
+| Capa | Archivo |
+|---|---|
+| Modelos | `Producto` (belongsTo Categoria, Marca 0..1, UnidadMedida, EstadoProducto) y los catálogos `Categoria`, `Marca`, `UnidadMedida`, `EstadoProducto` (hasMany productos) |
+| Validación | `app/Http/Requests/Producto/{Index,Store,Update}ProductoRequest.php` |
+| Listado | `app/Queries/ProductoQuery.php` (búsqueda, filtros, paginación; compartido web/API) |
+| Escrituras | `app/Services/ProductoService.php` (transacciones, borrado suave y restauración) |
+| Web (SSR) | `Web/ProductoController`, vistas `resources/views/productos/*`, `resources/js/listado-dinamico.js` |
+| API | `Api/ProductoController`, `ProductoResource` |
+
+- **Búsqueda al escribir** (300 ms) en código, nombre, modelo y marca; **filtros** por categoría, estado, existencia bajo el mínimo y papelera; paginación de 10/15/25/50 que conserva los criterios. Sin JavaScript funciona como formulario GET normal.
+- **Rutas web** (`auth`): `/productos`, `/productos/create`, `/productos/{id}`, `/productos/{id}/edit`, `POST /productos/{id}/restaurar`.
+- **Rutas API** (`auth:sanctum`, 60/min): `GET|POST /api/productos`, `GET|PUT|DELETE /api/productos/{id}`, `POST /api/productos/{id}/restaurar`. Papelera: `GET /api/productos?ver=eliminados`.
+- `existencia` no se edita en el CRUD: inicia en 0 y cambiará con compras, ventas y ajustes (kardex). `codigo` es único incluso frente a productos en la papelera (restaure en vez de duplicar).
+- Un producto solo puede referenciar catálogos activos, y no se restaura si alguno de ellos está eliminado.
 
 ## Pruebas
 

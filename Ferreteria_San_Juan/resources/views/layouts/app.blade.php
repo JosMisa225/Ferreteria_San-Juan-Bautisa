@@ -11,7 +11,10 @@
     @auth
         <header class="bg-white shadow">
             <nav class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3" aria-label="Principal">
-                <a href="{{ route('dashboard') }}" class="font-semibold">{{ config('app.name') }}</a>
+                <div class="flex items-center gap-6">
+                    <a href="{{ route('dashboard') }}" class="font-semibold">{{ config('app.name') }}</a>
+                    <a href="{{ route('productos.index') }}" class="text-sm hover:underline @if (request()->routeIs('productos.*')) font-semibold text-blue-700 @endif">Productos</a>
+                </div>
                 <div class="flex items-center gap-4">
                     <span class="text-sm text-gray-600">{{ auth()->user()->name }}</span>
                     <form method="POST" action="{{ route('logout') }}">

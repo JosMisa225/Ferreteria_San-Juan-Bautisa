@@ -1,0 +1,178 @@
+<?php
+
+namespace Tests\Feature\Productos;
+
+use App\Models\Producto;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class ProductoApiTest extends TestCase
+{
+    use ConCatalogosDeProducto, RefreshDatabase;
+
+    private User $a;
+
+    private User $b;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->a = $this->crearUsuario();
+        $this->b = $this->crearUsuario();
+        $this->crearCatalogos($this->administrador());
+    }
+
+    public function test_sin_token_responde_401_y_no_escribe(): void
+    {
+        $this->getJson('/api/productos')->assertStatus(401);
+        $this->postJson('/api/productos', $this->datosProducto())->assertStatus(401);
+
+        $this->assertSame(0, Producto::withTrashed()->count());
+    }
+
+    public function test_crear_asigna_auditoria_del_token_e_ignora_campos_protegidos(): void
+    {
+        Sanctum::actingAs($this->a);
+
+        $respuesta = $this->postJson('/api/productos', $this->datosProducto([
+            'created_by' => $this->b->id,
+            'existencia' => 999,
+        ]));
+
+        $respuesta->assertCreated()
+            ->assertJsonPath('data.codigo', 'HER-001')
+            ->assertJsonPath('data.categoria.nombre', 'Herramientas')
+            ->assertJsonPath('data.existencia', '0.00')
+            ->assertJsonPath('data.created_by', $this->a->id)
+            ->assertJsonPath('data.bajo_existencia', true);
+    }
+
+    public function test_validaciones_responden_422(): void
+    {
+        Sanctum::actingAs($this->a);
+
+        $this->postJson('/api/productos', [])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['codigo', 'nombre', 'categoria_id', 'unidad_medida_id', 'estado_producto_id', 'precio_venta', 'existencia_minima']);
+
+        $this->postJson('/api/productos', $this->datosProducto(['precio_venta' => -1, 'categoria_id' => 999999]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['precio_venta', 'categoria_id']);
+    }
+
+    public function test_codigo_unico_incluye_la_papelera_y_se_ignora_al_editar_el_mismo(): void
+    {
+        $producto = $this->crearProducto($this->a);
+        Sanctum::actingAs($this->a);
+
+        $this->putJson("/api/productos/{$producto->id}", $this->datosProducto(['nombre' => 'Martillo']))->assertOk();
+
+        $this->deleteJson("/api/productos/{$producto->id}")->assertNoContent();
+        $this->postJson('/api/productos', $this->datosProducto())
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('codigo');
+    }
+
+    public function test_no_acepta_categoria_borrada_suavemente(): void
+    {
+        $this->comoActor($this->a, fn () => $this->fontaneria->delete());
+        Sanctum::actingAs($this->a);
+
+        $this->postJson('/api/productos', $this->datosProducto(['categoria_id' => $this->fontaneria->id]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('categoria_id');
+    }
+
+    public function test_ciclo_completo_con_auditoria_a_b(): void
+    {
+        Sanctum::actingAs($this->a);
+        $id = $this->postJson('/api/productos', $this->datosProducto())->json('data.id');
+
+        Sanctum::actingAs($this->b);
+        $this->putJson("/api/productos/{$id}", $this->datosProducto(['precio_venta' => '199.99']))
+            ->assertOk()
+            ->assertJsonPath('data.precio_venta', '199.99')
+            ->assertJsonPath('data.updated_by', $this->b->id);
+
+        Sanctum::actingAs($this->a);
+        $this->deleteJson("/api/productos/{$id}")->assertNoContent()->assertContent('');
+
+        $borrado = Producto::withTrashed()->findOrFail($id);
+        $this->assertSame($this->a->id, $borrado->created_by);
+        $this->assertSame($this->b->id, $borrado->updated_by);
+        $this->assertSame($this->a->id, $borrado->deleted_by);
+        $this->assertNotNull($borrado->deleted_at);
+
+        $this->getJson("/api/productos/{$id}")->assertNotFound();
+        $this->getJson('/api/productos')->assertJsonPath('meta.total', 0);
+        $this->getJson('/api/productos?ver=eliminados')->assertJsonPath('meta.total', 1);
+
+        Sanctum::actingAs($this->b);
+        $this->postJson("/api/productos/{$id}/restaurar")
+            ->assertOk()
+            ->assertJsonPath('data.deleted_by', null)
+            ->assertJsonPath('data.deleted_at', null)
+            ->assertJsonPath('data.updated_by', $this->b->id);
+    }
+
+    public function test_inexistente_responde_404(): void
+    {
+        Sanctum::actingAs($this->a);
+
+        $this->getJson('/api/productos/999999')->assertNotFound();
+        $this->putJson('/api/productos/999999', $this->datosProducto())->assertNotFound();
+        $this->deleteJson('/api/productos/999999')->assertNotFound();
+        $this->postJson('/api/productos/999999/restaurar')->assertNotFound();
+    }
+
+    public function test_no_restaura_si_su_categoria_esta_eliminada(): void
+    {
+        $producto = $this->crearProducto($this->a);
+        $this->comoActor($this->a, function () use ($producto) {
+            $producto->delete();
+            $this->herramientas->delete();
+        });
+        Sanctum::actingAs($this->a);
+
+        $this->postJson("/api/productos/{$producto->id}/restaurar")
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('producto');
+    }
+
+    public function test_listado_busca_filtra_y_pagina_conservando_parametros(): void
+    {
+        foreach (range(1, 12) as $i) {
+            $this->crearProducto($this->a, ['codigo' => sprintf('HER-%03d', $i), 'nombre' => "Llave {$i}"]);
+        }
+        $this->crearProducto($this->a, [
+            'codigo' => 'FON-001', 'nombre' => 'Tubo PVC', 'marca_id' => null, 'modelo' => null,
+            'categoria_id' => $this->fontaneria->id, 'estado_producto_id' => $this->descontinuado->id,
+            'existencia_minima' => '0',
+        ]);
+        Sanctum::actingAs($this->a);
+
+        // Paginación con per_page y enlaces que conservan los filtros.
+        $pagina = $this->getJson('/api/productos?categoria_id='.$this->herramientas->id.'&per_page=10')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 12)
+            ->assertJsonPath('meta.per_page', 10)
+            ->assertJsonCount(10, 'data');
+        $this->assertStringContainsString('categoria_id='.$this->herramientas->id, $pagina->json('links.next'));
+        $this->assertStringContainsString('per_page=10', $pagina->json('links.next'));
+
+        // Búsqueda por código, nombre y marca.
+        $this->getJson('/api/productos?q=FON')->assertJsonPath('meta.total', 1);
+        $this->getJson('/api/productos?q=tubo')->assertJsonPath('data.0.codigo', 'FON-001');
+        $this->getJson('/api/productos?q=truper')->assertJsonPath('meta.total', 12);
+
+        // Filtros aislados y combinados con búsqueda.
+        $this->getJson('/api/productos?estado_producto_id='.$this->descontinuado->id)->assertJsonPath('meta.total', 1);
+        $this->getJson('/api/productos?stock=bajo')->assertJsonPath('meta.total', 13);
+        $this->getJson('/api/productos?q=llave&categoria_id='.$this->fontaneria->id)->assertJsonPath('meta.total', 0);
+
+        // Parámetros inválidos.
+        $this->getJson('/api/productos?per_page=1000')->assertStatus(422)->assertJsonValidationErrors('per_page');
+    }
+}

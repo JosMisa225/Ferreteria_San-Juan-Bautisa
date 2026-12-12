@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\ProductoController;
 use Illuminate\Support\Facades\Route;
 
 // Solo para visitantes sin sesión.
@@ -15,6 +16,12 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/', fn () => view('dashboard'))->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Productos (SSR). La papelera es el filtro ver=eliminados del listado.
+    Route::post('/productos/{producto}/restaurar', [ProductoController::class, 'restore'])
+        ->whereNumber('producto')->name('productos.restore');
+    Route::resource('productos', ProductoController::class)
+        ->where(['producto' => '[0-9]+']);
 
     // Aquí se registrarán las rutas web de cada entidad de negocio.
 });

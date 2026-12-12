@@ -16,6 +16,7 @@ abstract class ModelBase extends Model
         if ($id === null) {
             throw new \LogicException('Se requiere un actor autenticado para auditar.');
         }
+
         return (int) $id;
     }
 

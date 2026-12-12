@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\ModelBase;
-use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
