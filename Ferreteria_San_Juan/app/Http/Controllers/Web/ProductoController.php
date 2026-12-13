@@ -40,6 +40,7 @@ class ProductoController extends Controller
 
         return view('productos.index', array_merge(
             compact('productos', 'filtros'),
+            ['indicadores' => $this->consulta->indicadores()],
             $this->catalogos(),
         ));
     }

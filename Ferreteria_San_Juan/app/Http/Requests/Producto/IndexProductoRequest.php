@@ -27,7 +27,7 @@ class IndexProductoRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:100'],
             'categoria_id' => ['nullable', 'integer', 'min:1'],
             'estado_producto_id' => ['nullable', 'integer', 'min:1'],
-            'stock' => ['nullable', 'in:bajo'],
+            'stock' => ['nullable', 'in:bajo,agotado'], // bajo: en o bajo el mínimo; agotado: sin existencia
             'ver' => ['nullable', 'in:activos,eliminados'],
             'per_page' => ['nullable', 'integer', 'in:10,15,25,50'],
             'page' => ['nullable', 'integer', 'min:1'],

@@ -4,13 +4,13 @@
 
 @section('content')
     {{-- Bienvenida: banda azul marino con las acciones rápidas. --}}
-    <section class="tarjeta-marca relative mb-6 overflow-hidden" aria-labelledby="bienvenida">
-        <div class="relative flex flex-wrap items-center justify-between gap-4">
+    <section class="tarjeta-marca mb-6" aria-labelledby="bienvenida">
+        <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-4">
                 <x-emblema tamano="size-14" />
                 <div>
                     <p class="text-xs font-semibold tracking-[0.2em] text-marca-viva uppercase">Ferretería San Juan Bautista</p>
-                    <h1 id="bienvenida" class="text-2xl font-semibold sm:text-3xl">Bienvenido, {{ auth()->user()->name }}</h1>
+                    <h1 id="bienvenida" class="text-2xl font-semibold tracking-tight">Bienvenido, {{ auth()->user()->name }}</h1>
                     <p class="mt-1 text-slate-300">Resumen del {{ now()->translatedFormat('l j \d\e F \d\e Y') }}</p>
                 </div>
             </div>
@@ -19,7 +19,7 @@
                     <a href="{{ route('ventas.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nueva venta</a>
                 @endcan
                 @can('usar', 'pedidos.create')
-                    <a href="{{ route('pedidos.create') }}" class="btn border-white/30 bg-white/10 text-white hover:bg-white hover:text-acero"><x-icono nombre="mas" /> Nuevo pedido</a>
+                    <a href="{{ route('pedidos.create') }}" class="btn border-white/25 text-white hover:bg-white/10"><x-icono nombre="mas" /> Nuevo pedido</a>
                 @endcan
             </div>
         </div>
@@ -32,27 +32,17 @@
     @endif
 
     {{-- Las ventas solo llegan si el rol puede verlas. --}}
-    <ul class="grid grid-cols-2 gap-3 sm:gap-4 {{ $ventas_hoy ? 'xl:grid-cols-4' : 'sm:grid-cols-3' }}">
+    <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 {{ $ventas_hoy ? 'xl:grid-cols-4' : 'lg:grid-cols-3' }}">
         @foreach (array_filter([
             $ventas_hoy ? ['Ventas de hoy', 'L '.number_format($ventas_hoy['total'], 2),
                 $ventas_hoy['cantidad'].($ventas_hoy['cantidad'] === 1 ? ' venta' : ' ventas').' · L '.number_format($ventas_mes['total'], 2).' este mes',
-                route('ventas.index', ['fecha_desde' => today()->toDateString(), 'fecha_hasta' => today()->toDateString()])] : null,
-            ['Pedidos pendientes', $total_pedidos, 'Por entregar o retirar', route('pedidos.index')],
-            ['Rutas en curso', $total_rutas_en_curso, 'Vehículos repartiendo', route('rutas.index')],
-            ['Poca existencia', $total_productos, 'Productos en o bajo el mínimo', route('productos.index', ['stock' => 'bajo'])],
-        ]) as $i => [$nombre, $valor, $detalle, $enlace])
-            @php($colores = [
-                'bg-linear-to-br from-marca-viva to-marca text-white',
-                'bg-linear-to-br from-acero to-acero-claro text-white',
-                'bg-linear-to-br from-acero-claro to-[#2e5a8f] text-white',
-                'bg-white text-tinta ring-2 ring-marca-viva/70',
-            ][$loop->index % 4])
+                route('ventas.index', ['fecha_desde' => today()->toDateString(), 'fecha_hasta' => today()->toDateString()]), 'venta', 'marca'] : null,
+            ['Pedidos pendientes', $total_pedidos, 'Por entregar o retirar', route('pedidos.index'), 'pedido', 'neutral'],
+            ['Rutas en curso', $total_rutas_en_curso, 'Vehículos repartiendo', route('rutas.index'), 'camion', 'neutral'],
+            ['Poca existencia', $total_productos, 'Productos en o bajo el mínimo', route('productos.index', ['stock' => 'bajo']), 'alerta', $total_productos ? 'atencion' : 'neutral'],
+        ]) as [$nombre, $valor, $detalle, $enlace, $icono, $tono])
             <li class="min-w-0">
-                <a href="{{ $enlace }}" class="cifra {{ $colores }}">
-                    <span class="block text-sm font-medium opacity-85">{{ $nombre }}</span>
-                    <span class="mt-1 block font-mono text-2xl font-semibold break-words sm:text-3xl">{{ $valor }}</span>
-                    <span class="mt-1 block text-sm opacity-80">{{ $detalle }}</span>
-                </a>
+                <x-indicador :titulo="$nombre" :valor="$valor" :detalle="$detalle" :enlace="$enlace" :icono="$icono" :tono="$tono" />
             </li>
         @endforeach
     </ul>

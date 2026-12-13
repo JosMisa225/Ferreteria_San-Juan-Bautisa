@@ -14,6 +14,9 @@ import { iniciarProducto } from './producto-form';
 import { iniciarEmpleado } from './empleado-form';
 import { iniciarLogin } from './login';
 import { iniciarReporte } from './reporte';
+import { iniciarMenuLateral } from './menu-lateral';
+import { iniciarFormulario } from './formulario';
+import { iniciarImagenProducto } from './imagen-producto';
 import './buscador';
 
 document.querySelectorAll('[data-list-form]').forEach(iniciarListado);
@@ -30,6 +33,9 @@ document.querySelectorAll('[data-form-ajuste]').forEach(iniciarAjuste);
 document.querySelectorAll('[data-pago]').forEach(iniciarPago);
 document.querySelectorAll('[data-telefonos]').forEach(iniciarTelefonos);
 iniciarDialogos();
+iniciarMenuLateral();
+document.querySelectorAll('form[data-validar]').forEach(iniciarFormulario);
+document.querySelectorAll('[data-imagen-producto]').forEach(iniciarImagenProducto);
 iniciarNumeros();
 
 // Diálogos simples (x-dialogo-motivo): un botón [data-abrir-dialogo="id"] los abre.

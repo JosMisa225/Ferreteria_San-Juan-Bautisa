@@ -43,13 +43,36 @@ class ProductoQuery
             $consulta->where('estado_producto_id', $filtros['estado_producto_id']);
         }
 
-        if (($filtros['stock'] ?? null) === 'bajo') {
-            $consulta->whereColumn('existencia', '<=', 'existencia_minima');
-        }
+        match ($filtros['stock'] ?? null) {
+            'bajo' => $consulta->whereColumn('existencia', '<=', 'existencia_minima'),
+            'agotado' => $consulta->where('existencia', '<=', 0),
+            default => null,
+        };
 
         return $consulta
             ->orderBy('id')
             ->paginate((int) ($filtros['per_page'] ?? self::POR_PAGINA))
             ->appends($filtros); // conserva búsqueda y filtros en los enlaces
+    }
+
+    /**
+     * Cifras del encabezado del listado, sobre los productos activos (sin la
+     * papelera): con los mismos criterios que los filtros de existencia.
+     *
+     * @return array{registrados:int, bajo_minimo:int, agotados:int}
+     */
+    public function indicadores(): array
+    {
+        $fila = Producto::query()->toBase()
+            ->selectRaw('COUNT(*) AS registrados')
+            ->selectRaw('SUM(CASE WHEN existencia <= existencia_minima THEN 1 ELSE 0 END) AS bajo_minimo')
+            ->selectRaw('SUM(CASE WHEN existencia <= 0 THEN 1 ELSE 0 END) AS agotados')
+            ->first();
+
+        return [
+            'registrados' => (int) $fila->registrados,
+            'bajo_minimo' => (int) $fila->bajo_minimo,
+            'agotados' => (int) $fila->agotados,
+        ];
     }
 }
