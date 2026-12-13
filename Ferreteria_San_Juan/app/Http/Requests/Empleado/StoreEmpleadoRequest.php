@@ -14,8 +14,9 @@ use Illuminate\Validation\Rules\Password;
 
 /**
  * Registrar un empleado (web y API): datos de la persona, cargo, fecha de
- * contratación y, si se pide, su cuenta de acceso (usuario, correo,
- * contraseña y rol). Si el DNI ya es de una persona registrada (por
+ * contratación y, si se pide, su cuenta de acceso (usuario, correo y
+ * contraseña). El rol no se elige: sale del cargo (config/permisos.php,
+ * rol_por_cargo); los cargos sin rol (Vendedor, Ayudante) no tienen cuenta. Si el DNI ya es de una persona registrada (por
  * ejemplo, un cliente), hay que confirmarlo enviando ese mismo DNI en
  * confirmar_dni: se reutiliza la persona sin cambiar sus datos.
  */
@@ -42,7 +43,16 @@ class StoreEmpleadoRequest extends FormRequest
                 $limpio[$campo] = mb_strtolower($limpio[$campo]);
             }
         }
-        $this->merge($limpio + ['crear_cuenta' => $this->boolean('crear_cuenta')]);
+        $this->merge($limpio + ['crear_cuenta' => $this->boolean('crear_cuenta'), 'rol_id' => $this->rolDelCargo()]);
+    }
+
+    /** Id del rol que corresponde al cargo elegido, o null si ese cargo no tiene cuenta. */
+    private function rolDelCargo(): ?int
+    {
+        $cargo = filter_var($this->input('cargo_id'), FILTER_VALIDATE_INT) ? Cargo::find($this->input('cargo_id'))?->nombre : null;
+        $rol = Rol::nombreParaCargo($cargo);
+
+        return $rol === null ? null : Rol::where('nombre', $rol)->value('id');
     }
 
     /** Persona cuyo correo se puede repetir: la del DNI (crear) o la del empleado (editar). */
@@ -96,7 +106,7 @@ class StoreEmpleadoRequest extends FormRequest
                     Rule::unique(User::class, 'name')->ignore($this->usuarioId())],
                 'email' => ['required', 'email', 'max:255', Rule::unique(User::class, 'email')->ignore($this->usuarioId()),
                     new CorreoDisponible(personaId: $this->personaId(), usuarioId: $this->usuarioId())],
-                'rol_id' => ['required', 'integer', Rule::exists('roles', 'id')->whereNull('deleted_at')],
+                'rol_id' => ['nullable', 'integer'], // lo pone prepareForValidation según el cargo
                 'password' => $this->reglasPassword(),
             ];
         }
@@ -105,25 +115,22 @@ class StoreEmpleadoRequest extends FormRequest
     }
 
     /**
-     * La cuenta debe corresponder al cargo (config/permisos.php, roles_por_cargo):
-     * por ejemplo, un Repartidor solo puede tener el rol Repartidor.
+     * Solo los cargos con rol (config/permisos.php, rol_por_cargo) pueden tener
+     * cuenta: Vendedor y Ayudante no entran al sistema.
      *
      * @return list<\Closure>
      */
     public function after(): array
     {
         return [function ($validator) {
-            if (! $this->conCuenta() || $validator->errors()->hasAny(['cargo_id', 'rol_id'])) {
+            if (! $this->conCuenta() || $validator->errors()->has('cargo_id')) {
                 return;
             }
-            $cargo = Cargo::find($this->input('cargo_id'))?->nombre;
-            $rol = Rol::find($this->input('rol_id'))?->nombre;
-            $permitidos = config('permisos.roles_por_cargo')[$cargo] ?? [];
-
-            if ($permitidos === []) {
-                $validator->errors()->add('cargo_id', "Un empleado con cargo {$cargo} no puede tener cuenta de acceso.");
-            } elseif (! in_array($rol, $permitidos, true)) {
-                $validator->errors()->add('rol_id', "Con cargo {$cargo} la cuenta debe tener el rol ".implode(' o ', $permitidos).'.');
+            if ($this->input('rol_id') === null) {
+                $cargo = Cargo::find($this->input('cargo_id'))?->nombre;
+                $validator->errors()->add('cargo_id', $this->usuarioId() !== null
+                    ? "Un empleado con cargo {$cargo} no tiene acceso al sistema: dé de baja su cuenta antes de cambiarle el cargo."
+                    : "Un empleado con cargo {$cargo} no tiene acceso al sistema.");
             }
         }];
     }

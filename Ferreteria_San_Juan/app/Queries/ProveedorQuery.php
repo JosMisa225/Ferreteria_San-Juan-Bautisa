@@ -30,14 +30,13 @@ class ProveedorQuery
             $consulta->whereHas('categorias', fn ($c) => $c->where('categorias.id', $filtros['categoria_id']));
         }
 
-        // Cada palabra en razón social, RTN, correo, teléfonos o persona de contacto.
+        // Cada palabra en razón social, RTN, correo, teléfonos o contacto de un teléfono.
         foreach (preg_split('/\s+/', trim($filtros['q'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $palabra) {
             $texto = '%'.$palabra.'%';
-            $consulta->where(fn ($p) => $p->where('contacto', 'like', $texto)
-                ->orWhereHas('empresa', fn ($e) => $e->where(fn ($q) => $q->where('razon_social', 'like', $texto)
-                    ->orWhere('rtn', 'like', $texto)
-                    ->orWhere('correo', 'like', $texto)
-                    ->orWhereHas('telefonos', fn ($t) => $t->where('numero', 'like', $texto)))));
+            $consulta->whereHas('empresa', fn ($e) => $e->where(fn ($q) => $q->where('razon_social', 'like', $texto)
+                ->orWhere('rtn', 'like', $texto)
+                ->orWhere('correo', 'like', $texto)
+                ->orWhereHas('telefonos', fn ($t) => $t->where('numero', 'like', $texto)->orWhere('contacto', 'like', $texto))));
         }
 
         return $consulta

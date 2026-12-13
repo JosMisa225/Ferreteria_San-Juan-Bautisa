@@ -10,12 +10,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Escrituras de proveedores, sus teléfonos y las categorías que surten (SSR y API).
+ * Escrituras de proveedores, sus teléfonos, las categorías que surten y las marcas que distribuyen (SSR y API).
  * Cada operación es una transacción; ModelBase completa la auditoría.
  */
 class ProveedorService
 {
-    public const RELACIONES = ['empresa.telefonos', 'empresa.cliente', 'categorias'];
+    public const RELACIONES = ['empresa.telefonos', 'empresa.cliente', 'categorias', 'marcas'];
 
     public function __construct(private TelefonoService $telefonos) {}
 
@@ -51,17 +51,18 @@ class ProveedorService
                         'confirmar_rtn' => 'Si es la misma empresa, confírmelo: quedará como cliente y proveedor a la vez, con los mismos datos (nombre, RTN y teléfonos). Si no lo es, revise el RTN.',
                     ]);
                 }
-                if (! $this->telefonos->agregar($empresa, $datos['telefonos'] ?? [])) {
+                if (! $this->telefonos->agregar($empresa, $datos['telefonos'] ?? [], $datos['contactos'] ?? [])) {
                     throw ValidationException::withMessages(['telefonos' => 'Escriba al menos un número de teléfono.']);
                 }
             } else {
                 $empresa = Empresa::create($this->datosEmpresa($datos));
-                $this->telefonos->sincronizar($empresa, $datos['telefonos'] ?? []);
+                $this->telefonos->sincronizar($empresa, $datos['telefonos'] ?? [], $datos['contactos'] ?? []);
             }
 
-            $proveedor = Proveedor::create(['empresa_id' => $empresa->id, 'contacto' => $datos['contacto'] ?? null]);
+            $proveedor = Proveedor::create(['empresa_id' => $empresa->id]);
             // Pivote simple: sync() agrega y quita filas de categoria_proveedor.
             $proveedor->categorias()->sync($datos['categorias']);
+            $proveedor->marcas()->sync($datos['marcas'] ?? []);
 
             return $proveedor->load(self::RELACIONES);
         });
@@ -79,14 +80,14 @@ class ProveedorService
             $empresa = Empresa::lockForUpdate()->findOrFail($proveedor->empresa_id);
 
             $empresa->update($this->datosEmpresa($datos));
-            $this->telefonos->sincronizar($empresa, $datos['telefonos'] ?? []);
+            $this->telefonos->sincronizar($empresa, $datos['telefonos'] ?? [], $datos['contactos'] ?? []);
 
             $proveedor->categorias()->sync($datos['categorias']);
+            $proveedor->marcas()->sync($datos['marcas'] ?? []);
 
             // Los cambios pueden estar solo en la empresa o en las categorías: se marca
             // también el proveedor como editado. (touch() no dispara "updating" si nada
             // cambió en el mismo segundo.)
-            $proveedor->contacto = $datos['contacto'] ?? null;
             $proveedor->updated_by = Auth::id();
             $proveedor->updated_at = $proveedor->freshTimestamp();
             $proveedor->save();

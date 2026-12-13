@@ -3,6 +3,13 @@
 namespace Tests\Feature\Rutas;
 
 use App\Models\Cargo;
+use App\Models\Cliente;
+use App\Models\DireccionCliente;
+use App\Models\EntregaRuta;
+use App\Models\EstadoPedido;
+use App\Models\Pedido;
+use App\Models\Persona;
+use App\Models\TipoEntrega;
 use App\Models\Empleado;
 use App\Models\EstadoRuta;
 use App\Models\RolRuta;
@@ -46,7 +53,7 @@ trait ConRutas
             $this->marvin->update(['cargo_id' => $conductor->id]);
             $this->kevin->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Repartidor'])->id]);
 
-            foreach (['Programada', 'En curso', 'Finalizada', 'Cancelada'] as $nombre) {
+            foreach (['Programada', 'En curso', 'De regreso', 'Finalizada', 'Cancelada'] as $nombre) {
                 EstadoRuta::create(['nombre' => $nombre]);
             }
             $this->conductor = RolRuta::create(['nombre' => 'Conductor']);
@@ -58,6 +65,38 @@ trait ConRutas
             $this->camion = $crear('HAA1111');
             $this->pickup = $crear('HAA2222');
         });
+    }
+
+    /**
+     * Le asigna a la ruta un pedido a domicilio ya preparado (una ruta sin
+     * pedidos no sale). Se crea directo, sin inventario: aquí se prueba la ruta.
+     */
+    private function conPedido(int $rutaId): Pedido
+    {
+        // Sin comoActor: este no debe cerrar la sesión con la que la prueba hace las peticiones.
+        Auth::setUser($this->usuario);
+        (function () use ($rutaId, &$pedido) {
+            foreach (['Preparando', 'En ruta', 'Entregado', 'No recibido'] as $nombre) {
+                EstadoPedido::firstOrCreate(['nombre' => $nombre]);
+            }
+            $persona = Persona::create(['dni' => fake()->unique()->numerify('#############'), 'primer_nombre' => 'Ana', 'primer_apellido' => 'Cruz']);
+            $cliente = Cliente::create(['persona_id' => $persona->id]);
+            $direccion = new DireccionCliente(['direccion' => 'Barrio El Centro', 'ciudad' => 'Choluteca']);
+            $direccion->cliente_id = $cliente->id;
+            $direccion->save();
+            $pedido = Pedido::create([
+                'codigo' => 'PED-'.str_pad((string) (Pedido::withTrashed()->count() + 1), 6, '0', STR_PAD_LEFT),
+                'cliente_id' => $cliente->id,
+                'tipo_entrega_id' => TipoEntrega::firstOrCreate(['nombre' => Pedido::DOMICILIO])->id,
+                'empleado_id' => $this->usuario->empleado_id,
+                'estado_pedido_id' => EstadoPedido::where('nombre', 'Preparando')->value('id'),
+                'direccion_cliente_id' => $direccion->id,
+                'fecha' => now(),
+            ]);
+            EntregaRuta::create(['ruta_id' => $rutaId, 'pedido_id' => $pedido->id]);
+        })();
+
+        return $pedido;
     }
 
     private function comoActor(\Closure $accion): void

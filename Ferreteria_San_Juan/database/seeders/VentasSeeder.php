@@ -81,7 +81,7 @@ class VentasSeeder extends Seeder
 
                 if ($anular) {
                     Carbon::setTestNow(Carbon::parse($fecha)->addMinutes(20));
-                    $servicio->anular($venta->id);
+                    $servicio->anular($venta->id, 'El cliente se arrepintió de la compra');
                 }
             }
         } finally {

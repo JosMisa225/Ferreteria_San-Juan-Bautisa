@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pedido\AsignarRutaRequest;
 use App\Http\Requests\Pedido\IndexPedidoRequest;
+use App\Http\Requests\Pedido\NoRecibidoRequest;
 use App\Http\Requests\Pedido\RutaNuevaRequest;
 use App\Http\Requests\Pedido\StorePedidoRequest;
 use App\Http\Requests\Pedido\UpdatePedidoRequest;
@@ -83,7 +84,7 @@ class PedidoController extends Controller
         return new PedidoResource($this->servicio->preparar($pedido));
     }
 
-    /** POST /api/pedidos/{id}/entregar */
+    /** POST /api/pedidos/{id}/entregar — a domicilio: repartidor o conductor de la ruta; en tienda: cajero o bodeguero. */
     public function entregar(int $pedido): PedidoResource
     {
         return new PedidoResource($this->servicio->entregar($pedido));
@@ -95,10 +96,10 @@ class PedidoController extends Controller
         return new PedidoResource($this->servicio->regresar($pedido));
     }
 
-    /** POST /api/pedidos/{id}/devolver */
-    public function devolver(int $pedido): PedidoResource
+    /** POST /api/pedidos/{id}/no-recibido {observacion?} — llegaron y nadie lo recibió (repartidor o conductor de la ruta). */
+    public function noRecibido(NoRecibidoRequest $request, int $pedido): PedidoResource
     {
-        return new PedidoResource($this->servicio->devolver($pedido));
+        return new PedidoResource($this->servicio->noRecibido($pedido, $request->validated('observacion')));
     }
 
     /** POST /api/pedidos/{id}/cancelar */

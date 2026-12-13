@@ -8,7 +8,6 @@ use App\Http\Requests\Empleado\StoreEmpleadoRequest;
 use App\Http\Requests\Empleado\UpdateEmpleadoRequest;
 use App\Models\Cargo;
 use App\Models\Empleado;
-use App\Models\Rol;
 use App\Queries\EmpleadoQuery;
 use App\Services\EmpleadoService;
 use Illuminate\Http\RedirectResponse;
@@ -88,7 +87,6 @@ class EmpleadoController extends Controller
     {
         return [
             'cargos' => Cargo::orderBy('nombre')->get(['id', 'nombre']),
-            'roles' => Rol::orderBy('id')->get(['id', 'nombre']),
         ];
     }
 }

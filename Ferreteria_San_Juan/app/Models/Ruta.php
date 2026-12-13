@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -12,15 +13,20 @@ use Illuminate\Support\Facades\Auth;
  * Ruta → Vehiculo exactamente 1 (N:1)
  * Ruta → EstadoRuta exactamente 1 (N:1)
  * Ruta N:M Empleado a través de RutaEmpleado (0..N; el conductor es obligatorio para iniciarla)
- * Ruta 1 → Pedido 0..N
+ * Ruta N:M Pedido a través de EntregaRuta (entregas_ruta): lo que lleva y cómo terminó cada entrega.
  *
- * Programada → En curso → Finalizada, o Programada → Cancelada.
+ * Programada → En curso → De regreso → Finalizada, o Programada → Cancelada.
+ * Pasa sola a «De regreso» cuando todos sus pedidos quedan Entregados o No
+ * recibidos; el bodeguero la finaliza cuando el vehículo vuelve.
  */
 class Ruta extends ModelBase
 {
     public const PROGRAMADA = 'Programada';
 
     public const EN_CURSO = 'En curso';
+
+    /** Ya se marcaron todas sus entregas; el vehículo viene de vuelta. */
+    public const DE_REGRESO = 'De regreso';
 
     public const FINALIZADA = 'Finalizada';
 
@@ -71,15 +77,16 @@ class Ruta extends ModelBase
         return $this->hasMany(RutaEmpleado::class, 'ruta_id')->orderBy('rol_ruta_id')->orderBy('id');
     }
 
-    /** Rutas que todavía ocupan vehículo y personal: programadas o en curso. */
+    /** Rutas que todavía ocupan vehículo y personal: programadas, en curso o de regreso. */
     public function scopeAbiertas(Builder $consulta): void
     {
-        $consulta->whereHas('estado', fn ($e) => $e->whereIn('nombre', [self::PROGRAMADA, self::EN_CURSO]));
+        $consulta->whereHas('estado', fn ($e) => $e->whereIn('nombre', [self::PROGRAMADA, self::EN_CURSO, self::DE_REGRESO]));
     }
 
+    /** En la calle: ya salió y todavía no se finaliza (en curso o de regreso). */
     public function scopeEnCurso(Builder $consulta): void
     {
-        $consulta->whereHas('estado', fn ($e) => $e->where('nombre', self::EN_CURSO));
+        $consulta->whereHas('estado', fn ($e) => $e->whereIn('nombre', [self::EN_CURSO, self::DE_REGRESO]));
     }
 
     public function tieneEstado(string ...$estados): bool
@@ -93,8 +100,21 @@ class Ruta extends ModelBase
         return $this->personal->first(fn ($p) => $p->rol?->nombre === RolRuta::CONDUCTOR);
     }
 
-    public function pedidos(): HasMany
+    /** Viajes de pedidos en esta ruta, con su resultado. */
+    public function entregas(): HasMany
     {
-        return $this->hasMany(Pedido::class, 'ruta_id');
+        return $this->hasMany(EntregaRuta::class, 'ruta_id')->orderBy('id');
+    }
+
+    /** Pedidos que lleva o llevó (a través de entregas_ruta). */
+    public function pedidos(): HasManyThrough
+    {
+        return $this->hasManyThrough(Pedido::class, EntregaRuta::class, 'ruta_id', 'id', 'id', 'pedido_id');
+    }
+
+    /** ¿Este empleado va en la ruta? */
+    public function llevaA(?int $empleadoId): bool
+    {
+        return $empleadoId !== null && $this->personal()->where('empleado_id', $empleadoId)->exists();
     }
 }

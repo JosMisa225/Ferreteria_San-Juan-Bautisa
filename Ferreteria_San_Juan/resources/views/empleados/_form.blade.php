@@ -3,6 +3,9 @@
     $persona = $empleado->persona;
     $usuario = $empleado->usuario;
     $conCuenta = $usuario !== null || (bool) old('crear_cuenta');
+    // Rol que da cada cargo; vacío = ese cargo no tiene cuenta (Vendedor, Ayudante).
+    $rolDe = fn ($cargo) => \App\Models\Rol::nombreParaCargo($cargo->nombre) ?? '';
+    $cargoActual = $cargos->firstWhere('id', (int) old('cargo_id', $empleado->cargo_id));
 @endphp
 
 <fieldset class="grid gap-4 sm:grid-cols-3">
@@ -48,7 +51,7 @@
                 @error('cargo_id') aria-invalid="true" aria-describedby="cargo_id-error" @enderror>
             <option value="">— Seleccione —</option>
             @foreach ($cargos as $cargo)
-                <option value="{{ $cargo->id }}" @selected(old('cargo_id', $empleado->cargo_id) == $cargo->id)>{{ $cargo->nombre }}</option>
+                <option value="{{ $cargo->id }}" data-rol="{{ $rolDe($cargo) }}" @selected(old('cargo_id', $empleado->cargo_id) == $cargo->id)>{{ $cargo->nombre }}</option>
             @endforeach
         </select>
         @error('cargo_id')<p id="cargo_id-error" class="campo-error">{{ $message }}</p>@enderror
@@ -68,8 +71,13 @@
     </div>
 </fieldset>
 
-<fieldset class="space-y-4 rounded border border-slate-200 p-4">
-    <legend class="px-1 text-lg font-medium">Cuenta de acceso</legend>
+<p data-sin-cuenta @if (! $cargoActual || $rolDe($cargoActual) !== '') hidden @endif
+   class="rounded-lg border border-dashed border-linea p-4 text-tinta-suave">
+    Este cargo no tiene acceso al sistema, así que no se le crea cuenta. Puede ir como personal en una ruta de reparto.
+</p>
+
+<fieldset data-cuenta class="space-y-4 rounded-lg border border-linea p-4" @if ($cargoActual && $rolDe($cargoActual) === '' && ! $usuario) hidden @endif>
+    <legend class="px-1 text-lg font-medium">Cuenta de acceso <span class="text-sm font-normal text-tinta-suave">(opcional)</span></legend>
 
     @if ($usuario)
         <p class="text-sm text-tinta-suave">Deje la contraseña vacía para conservar la actual. Si la cambia, sus sesiones abiertas se cierran.</p>
@@ -98,15 +106,11 @@
             @error('email')<p id="email-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
         <div>
-            <label for="rol_id" class="etiqueta">Rol</label>
-            <select id="rol_id" name="rol_id" class="campo"
-                    @error('rol_id') aria-invalid="true" aria-describedby="rol_id-error" @enderror>
-                <option value="">— Seleccione —</option>
-                @foreach ($roles as $rol)
-                    <option value="{{ $rol->id }}" @selected(old('rol_id', $usuario?->rol_id) == $rol->id)>{{ $rol->nombre }}</option>
-                @endforeach
-            </select>
-            @error('rol_id')<p id="rol_id-error" class="campo-error">{{ $message }}</p>@enderror
+            <p class="etiqueta">Rol</p>
+            <p class="flex min-h-11 items-center font-medium" data-rol-texto aria-live="polite">
+                {{ $cargoActual ? ($rolDe($cargoActual) ?: '—') : 'Según el cargo' }}
+            </p>
+            <p class="text-sm text-tinta-suave">Se asigna solo, según el cargo.</p>
         </div>
         <div></div>
         <div>

@@ -5,12 +5,10 @@ namespace App\Http\Requests\Direccion;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Parámetros del listado de direcciones de clientes (web y API).
+ * Parámetros del listado de direcciones de clientes (solo API: en la web se ven en el cliente).
  */
 class IndexDireccionRequest extends FormRequest
 {
-    protected $redirectRoute = 'direcciones.index';
-
     public function authorize(): bool
     {
         // Sin roles definidos para este módulo: todo usuario autenticado tiene acceso.

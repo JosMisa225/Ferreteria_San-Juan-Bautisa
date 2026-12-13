@@ -40,7 +40,7 @@ class ProveedorWebTest extends TestCase
             'correo' => '',
             'direccion' => '',
             'telefonos' => ['2440-1234', '', '', '', ''],
-            'contacto' => 'Pedro Álvarez',
+            'contactos' => ['Pedro Álvarez', '', '', '', ''],
             'categorias' => [$this->construccion->id],
         ], $cambios);
     }
@@ -66,7 +66,7 @@ class ProveedorWebTest extends TestCase
             ->assertRedirect(route('proveedores.show', $proveedor->id));
 
         $this->get(route('proveedores.show', $proveedor->id))->assertOk()
-            ->assertSee('2440-1234, 2440-5678')->assertSee('Pedro Álvarez')->assertSee('Surte')->assertSee('Construcción');
+            ->assertSee('2440-1234 (Pedro Álvarez), 2440-5678')->assertSee('Surte')->assertSee('Construcción');
     }
 
     public function test_errores_por_campo(): void

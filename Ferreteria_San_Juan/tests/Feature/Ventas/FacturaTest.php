@@ -24,7 +24,7 @@ class FacturaTest extends TestCase
             'rtn' => '06019999000001', 'direccion' => 'Barrio El Centro, Choluteca', 'telefono' => '2782-0000', 'correo' => 'ventas@ferreteria.test',
         ]]);
         $this->prepararVentas($this->administrador());
-        $this->cajero = $this->crearUsuario(rol: 'Cajero/Vendedor');
+        $this->cajero = $this->crearUsuario(rol: 'Cajero');
     }
 
     /** 2 martillos y 1.5 llaves: L 731.00 + ISV 109.65 = L 840.65. */
@@ -69,7 +69,7 @@ class FacturaTest extends TestCase
     {
         $this->crearCai($this->administrador());
         $venta = $this->vender();
-        $this->comoActor($this->administrador(), fn () => app(VentaService::class)->anular($venta->id));
+        $this->comoActor($this->administrador(), fn () => app(VentaService::class)->anular($venta->id, 'Error de digitación'));
 
         $this->actingAs($this->cajero)->get(route('ventas.factura', $venta->id))->assertOk()->assertSee('ANULADA');
     }

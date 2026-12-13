@@ -143,6 +143,7 @@ class PedidoApiTest extends TestCase
         $ruta = $this->crearRuta()->id;
         Sanctum::actingAs($this->usuario);
         $id = $this->crear($this->datos());
+        $this->postJson("/api/rutas/$ruta/iniciar")->assertStatus(422)->assertJsonValidationErrors('ruta'); // sin pedidos
         $this->putJson("/api/pedidos/$id/ruta", ['ruta_id' => $ruta])->assertOk()->assertJsonPath('data.ruta.codigo', 'RUT-000001');
 
         $this->postJson("/api/rutas/$ruta/iniciar")->assertStatus(422)->assertJsonValidationErrors('ruta'); // sin preparar
@@ -153,20 +154,43 @@ class PedidoApiTest extends TestCase
 
         $this->accion($id, 'cancelar')->assertStatus(422);
         $this->putJson("/api/pedidos/$id/ruta", ['ruta_id' => null])->assertStatus(422);
-        $this->postJson("/api/rutas/$ruta/finalizar")->assertStatus(422)->assertJsonValidationErrors('ruta');
-        $this->accion($id, 'entregar')->assertOk()->assertJsonPath('data.ruta.id', $ruta);
-        $this->postJson("/api/rutas/$ruta/finalizar")->assertOk();
+        $this->postJson("/api/rutas/$ruta/finalizar")->assertStatus(422)->assertJsonValidationErrors('ruta'); // falta marcarlo
+        $this->accion($id, 'entregar')->assertOk()->assertJsonPath('data.ruta.id', $ruta)
+            ->assertJsonPath('data.entregas.0.resultado', 'Entregado');
+        $this->accion($id, 'entregar')->assertStatus(422); // ya se marcó
+
+        // Con todo marcado la ruta viene de regreso; bodega la finaliza al llegar.
+        $this->getJson("/api/rutas/$ruta")->assertJsonPath('data.estado.nombre', 'De regreso')
+            ->assertJsonPath('data.entregas.0.resultado', 'Entregado');
+        $this->postJson("/api/rutas/$ruta/finalizar")->assertOk()->assertJsonPath('data.estado.nombre', 'Finalizada');
     }
 
-    public function test_si_no_se_entrega_regresa_a_la_tienda_y_puede_cancelarse(): void
+    public function test_no_recibido_queda_sin_cobrar_vuelve_a_salir_en_otra_ruta_o_se_cancela(): void
     {
         Sanctum::actingAs($this->usuario);
         $id = $this->crear($this->datos());
-        $ruta = $this->despachar($id);
+        $primera = $this->despachar($id);
 
-        $this->accion($id, 'devolver')->assertOk()->assertJsonPath('data.estado.nombre', 'Preparando')->assertJsonPath('data.ruta', null);
-        $this->postJson("/api/rutas/$ruta/finalizar")->assertOk();
-        $this->putJson("/api/pedidos/$id/ruta", ['ruta_id' => $ruta])->assertJsonValidationErrors('ruta_id'); // ya finalizó
+        $this->postJson("/api/pedidos/$id/no-recibido", ['observacion' => str_repeat('x', 256)])->assertJsonValidationErrors('observacion');
+        $this->postJson("/api/pedidos/$id/no-recibido", ['observacion' => '  Nadie en   casa '])->assertOk()
+            ->assertJsonPath('data.estado.nombre', 'No recibido')
+            ->assertJsonPath('data.venta_id', null)
+            ->assertJsonPath('data.entregas.0.resultado', 'No recibido')
+            ->assertJsonPath('data.entregas.0.observacion', 'Nadie en casa');
+        $this->accion($id, 'entregar')->assertStatus(422);
+        $this->getJson("/api/rutas/$primera")->assertJsonPath('data.estado.nombre', 'De regreso');
+        $this->postJson("/api/rutas/$primera/finalizar")->assertOk();
+        $this->putJson("/api/pedidos/$id/ruta", ['ruta_id' => $primera])->assertJsonValidationErrors('ruta_id'); // ya finalizó
+
+        // Otra ruta: sale sin volver a prepararlo (los productos siguen apartados).
+        $segunda = $this->crearRuta('HAA2222')->id;
+        Sanctum::actingAs($this->usuario);
+        $this->putJson("/api/pedidos/$id/ruta", ['ruta_id' => $segunda])->assertOk()->assertJsonPath('data.ruta.id', $segunda);
+        $this->postJson("/api/rutas/$segunda/iniciar")->assertOk();
+        $this->assertTrue(Pedido::with('estado')->find($id)->tieneEstado('En ruta'));
+        $this->accion($id, 'cancelar')->assertStatus(422); // va en camino
+        $this->postJson("/api/pedidos/$id/no-recibido")->assertOk();
+        $this->assertSame(2, Pedido::find($id)->entregas()->count()); // historial de viajes
 
         $this->accion($id, 'cancelar')->assertOk()->assertJsonPath('data.estado.nombre', 'Cancelado');
         $this->assertSame('10.00', $this->existencia($this->martillo));
@@ -196,13 +220,14 @@ class PedidoApiTest extends TestCase
 
         $this->putJson("/api/pedidos/$id/ruta", ['ruta_id' => $rutas[0]])->assertOk();
         $this->postJson("/api/rutas/{$rutas[0]}/cancelar")->assertOk();
-        $this->assertNull(Pedido::find($id)->ruta_id);
+        $this->assertNull(Pedido::find($id)->ruta);
 
         $rutas[] = $this->crearRuta('HAA2222')->id;
         Sanctum::actingAs($this->usuario);
         $this->putJson("/api/pedidos/$id/ruta", ['ruta_id' => $rutas[1]])->assertOk();
         $this->deleteJson("/api/rutas/{$rutas[1]}")->assertNoContent();
-        $this->assertNull(Pedido::find($id)->ruta_id);
+        $this->assertNull(Pedido::find($id)->ruta);
+        $this->assertSame(0, Pedido::find($id)->entregas()->count()); // los viajes quedan en la papelera, con su auditoría
         $this->putJson("/api/pedidos/$id/ruta", [])->assertJsonValidationErrors('ruta_id');
     }
 
@@ -229,7 +254,7 @@ class PedidoApiTest extends TestCase
         $segundo = $this->crear($datos('1'));
 
         // Con pedidos pendientes la venta no se anula.
-        $this->postJson("/api/ventas/{$venta->id}/anular")->assertJsonValidationErrors('venta');
+        $this->postJson("/api/ventas/{$venta->id}/anular", ['motivo' => 'Prueba de anulación'])->assertJsonValidationErrors('venta');
 
         $this->despachar($primero);
         $this->accion($primero, 'entregar')->assertOk()->assertJsonPath('data.venta_id', $venta->id);
@@ -244,7 +269,7 @@ class PedidoApiTest extends TestCase
         $this->accion($tercero, 'cancelar')->assertOk();
         $this->accion($segundo, 'restaurar')->assertOk();
         $this->accion($segundo, 'cancelar')->assertOk();
-        $this->postJson("/api/ventas/{$venta->id}/anular")->assertOk();
+        $this->postJson("/api/ventas/{$venta->id}/anular", ['motivo' => 'Prueba de anulación'])->assertOk();
         $this->postJson('/api/pedidos', $datos('1'))->assertJsonValidationErrors('venta_id');
     }
 
@@ -322,7 +347,7 @@ class PedidoApiTest extends TestCase
         }
         $this->getJson('/api/pedidos?per_page=10&page=2')->assertOk()->assertJsonPath('meta.per_page', 10)->assertJsonCount(0, 'data');
         $this->getJson('/api/pedidos?per_page=7')->assertStatus(422);
-        $this->getJson('/api/pedidos/catalogos')->assertOk()->assertJsonCount(5, 'data.estados')->assertJsonMissingPath('data.canales');
+        $this->getJson('/api/pedidos/catalogos')->assertOk()->assertJsonCount(6, 'data.estados')->assertJsonMissingPath('data.canales');
     }
 
     public function test_un_pedido_atrasado_se_edita_sin_cambiar_su_fecha(): void

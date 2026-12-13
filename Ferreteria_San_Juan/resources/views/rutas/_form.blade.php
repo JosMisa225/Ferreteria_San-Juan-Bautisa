@@ -59,9 +59,9 @@
     </fieldset>
 
     <fieldset class="rounded-lg border border-slate-200 p-4" aria-describedby="repartidores-ayuda">
-        <legend class="px-1 text-lg font-medium">Repartidores</legend>
+        <legend class="px-1 text-lg font-medium">Repartidores y ayudantes</legend>
         <p id="repartidores-ayuda" class="mb-2 text-sm text-tinta-suave">
-            Hasta {{ $maximo }}. Empleados con cargo {{ implode(' o ', config('ferreteria.rutas.cargos_repartidor')) }}.
+            Hasta {{ $maximo }}. Empleados con cargo {{ implode(' o ', config('ferreteria.rutas.cargos_repartidor')) }}; el ayudante va a cargar y descargar, sin acceso al sistema.
         </p>
         @error('repartidores')<p class="mb-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
         @foreach ($errors->get('repartidores.*') as $mensajes)

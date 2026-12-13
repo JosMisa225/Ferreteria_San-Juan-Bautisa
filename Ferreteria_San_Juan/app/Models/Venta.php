@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  *   Venta → Cotizacion   0..1 (1:1, unique: una cotización se convierte una sola vez)
  *   Venta 1 → DetalleVenta 1..N (mínimo una línea, regla de la aplicación)
  *   Venta 1 → Factura 0..1 (1:1, sin factura si no había CAI vigente)
+ *   Venta 1 → AnulacionVenta 0..1 (1:1, solo si se anuló: motivo y quién)
  *   Venta 1 → Pedido 0..N (una venta puede entregarse en varios pedidos)
  *   Venta 1 → MovimientoInventario 0..N (salidas y devoluciones)
  *
@@ -90,6 +91,12 @@ class Venta extends ModelBase
     public function factura(): HasOne
     {
         return $this->hasOne(Factura::class, 'venta_id');
+    }
+
+    /** Venta 1 → AnulacionVenta 0..1: el motivo, solo si se anuló. */
+    public function anulacion(): HasOne
+    {
+        return $this->hasOne(AnulacionVenta::class, 'venta_id');
     }
 
     public function movimientos(): HasMany

@@ -8,6 +8,7 @@ export function iniciarTelefonos(grupo) {
         const casillas = [...lista.children];
         casillas.forEach((casilla, i) => {
             casilla.querySelector('input').setAttribute('aria-label', `Teléfono ${i + 1}`);
+            casilla.querySelector('[data-contacto]')?.setAttribute('aria-label', `Contacto del teléfono ${i + 1}`);
             const quitar = casilla.querySelector('[data-quitar]');
             quitar.setAttribute('aria-label', `Quitar teléfono ${i + 1}`);
             quitar.hidden = casillas.length === 1;
@@ -17,11 +18,13 @@ export function iniciarTelefonos(grupo) {
 
     anadir.addEventListener('click', () => {
         const nueva = lista.firstElementChild.cloneNode(true);
-        nueva.querySelector('[data-error]')?.remove();
+        nueva.querySelectorAll('[data-error]').forEach(p => p.remove());
+        nueva.querySelectorAll('input').forEach(entrada => {
+            entrada.value = '';
+            entrada.removeAttribute('aria-invalid');
+            entrada.removeAttribute('aria-describedby');
+        });
         const campo = nueva.querySelector('input');
-        campo.value = '';
-        campo.removeAttribute('aria-invalid');
-        campo.removeAttribute('aria-describedby');
         lista.append(nueva);
         refrescar();
         campo.focus();

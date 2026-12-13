@@ -28,15 +28,9 @@
     <x-confirmar-registrado campo="rtn" etiqueta="Sí, es la misma empresa" />
 @endunless
 
-<x-telefonos :numeros="$empresa?->telefonos->pluck('numero')->all() ?? []" />
-
-<div class="max-w-md">
-    <label for="contacto" class="etiqueta">Persona de contacto</label>
-    <input id="contacto" name="contacto" type="text" maxlength="100" autocomplete="off" placeholder="Nombre del agente de ventas (opcional)"
-           value="{{ old('contacto', $proveedor->contacto) }}" class="campo"
-           @error('contacto') aria-invalid="true" aria-describedby="contacto-error" @enderror>
-    @error('contacto')<p id="contacto-error" class="campo-error">{{ $message }}</p>@enderror
-</div>
+<x-telefonos :numeros="$empresa?->telefonos->pluck('numero')->all() ?? []"
+             :contactos="$empresa?->telefonos->pluck('contacto')->all() ?? []"
+             ayuda="Junto a cada número puede anotar a quién se llama (ej. «Carlos, ventas»)." />
 
 @php
     $elegidas = collect(old('categorias', $proveedor->exists ? $proveedor->categorias->pluck('id')->all() : []))->map(fn ($id) => (int) $id);
@@ -55,4 +49,28 @@
     </div>
     @error('categorias')<p id="categorias-error" class="campo-error">{{ $message }}</p>@enderror
     @error('categorias.*')<p class="campo-error">{{ $message }}</p>@enderror
+</fieldset>
+
+@php
+    $marcasElegidas = collect(old('marcas', $proveedor->exists ? $proveedor->marcas->pluck('id')->all() : []))->map(fn ($id) => (int) $id);
+@endphp
+<fieldset>
+    <legend class="etiqueta">Marcas que distribuye <span class="font-normal text-tinta-suave">(opcional)</span></legend>
+    @if ($marcas->isEmpty())
+        <p class="text-sm text-tinta-suave">Todavía no hay marcas registradas.</p>
+    @else
+        <div class="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
+            @foreach ($marcas as $marca)
+                <label class="flex min-h-11 cursor-pointer items-center gap-2">
+                    <input type="checkbox" name="marcas[]" value="{{ $marca->id }}" class="size-4 accent-marca"
+                           @checked($marcasElegidas->contains($marca->id))>
+                    {{ $marca->nombre }}
+                </label>
+            @endforeach
+        </div>
+    @endif
+    @can('usar', 'marcas.create')
+        <a href="{{ route('marcas.create') }}" class="enlace mt-1 inline-flex min-h-11 items-center gap-1 text-sm" target="_blank"><x-icono nombre="mas" class="size-4!" /> Registrar una marca nueva</a>
+    @endcan
+    @error('marcas.*')<p class="campo-error">{{ $message }}</p>@enderror
 </fieldset>

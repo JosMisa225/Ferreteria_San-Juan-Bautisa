@@ -50,7 +50,7 @@ class PanelTest extends TestCase
         $this->travel(1)->days();
         $this->vender();
         $anulada = $this->vender(['detalles' => [['producto_id' => $this->martillo->id, 'cantidad' => '1']]]);
-        $this->comoActor($this->usuario, fn () => app(VentaService::class)->anular($anulada->id));
+        $this->comoActor($this->usuario, fn () => app(VentaService::class)->anular($anulada->id, 'Error de digitación'));
 
         $ruta = $this->crearRuta();
         $this->comoActor($this->usuario, function () use ($ruta) {

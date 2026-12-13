@@ -47,7 +47,7 @@ class RutaController extends Controller
     /** GET /api/rutas/{id} */
     public function show(int $ruta): RutaResource
     {
-        return new RutaResource(Ruta::with(RutaService::RELACIONES)->findOrFail($ruta));
+        return new RutaResource(Ruta::with([...RutaService::RELACIONES, 'entregas.pedido', 'entregas.resultado'])->findOrFail($ruta));
     }
 
     /** POST /api/rutas — 201. */

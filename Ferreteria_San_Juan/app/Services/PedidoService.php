@@ -5,11 +5,13 @@ namespace App\Services;
 use App\Models\Cliente;
 use App\Models\DetallePedido;
 use App\Models\DireccionCliente;
+use App\Models\EntregaRuta;
 use App\Models\EstadoPedido;
 use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\Ruta;
 use App\Models\Venta;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -22,14 +24,20 @@ use Illuminate\Validation\ValidationException;
  * - Solo se editan pedidos recibidos.
  * - El inventario sale al preparar y regresa si se cancela. Un pedido de
  *   mostrador no lo mueve: sus productos ya salieron con la venta.
- * - «En ruta» lo pone RutaService al iniciar la ruta.
+ * - La ruta de un pedido es un viaje en entregas_ruta. «En ruta» lo pone
+ *   RutaService al iniciar la ruta.
+ * - El repartidor o conductor marca cada viaje: Entregado o No recibido. Basta
+ *   con que lo marque uno. Cuando todos los de la ruta tienen resultado, la
+ *   ruta pasa sola a «De regreso».
  * - Al entregar un pedido que se paga al recibir, se genera su venta.
+ * - Quién hace cada paso lo decide Pedido::rolPuede (403 si no le toca).
  */
 class PedidoService
 {
     public const RELACIONES = [
         'cliente.persona', 'cliente.empresa', 'tipoEntrega', 'empleado.persona', 'estado',
-        'venta.factura.cai', 'metodoPago', 'direccion', 'ruta.vehiculo', 'detalles.producto.unidadMedida',
+        'venta.factura.cai', 'metodoPago', 'direccion', 'ruta.vehiculo', 'ruta.estado', 'entregas.ruta', 'entregas.resultado',
+        'detalles.producto.unidadMedida',
     ];
 
     public function __construct(
@@ -80,7 +88,7 @@ class PedidoService
 
             $campos = $this->campos($datos, $venta);
             if ($campos['direccion_cliente_id'] === null) {
-                $campos['ruta_id'] = null; // retiro en tienda: no viaja en una ruta
+                $this->quitarDeRuta($pedido); // retiro en tienda: no viaja en una ruta
             }
             $pedido->fill($campos);
             $pedido->marcarEditado(); // aunque solo cambien las líneas
@@ -100,6 +108,7 @@ class PedidoService
     public function preparar(int $id): Pedido
     {
         return $this->cambiar($id, function (Pedido $pedido) {
+            $this->exigirRol($pedido, 'preparar');
             $this->exigirEstado($pedido, 'Solo se puede preparar un pedido recibido.', Pedido::RECIBIDO);
 
             if (! $pedido->esDeMostrador()) {
@@ -123,20 +132,22 @@ class PedidoService
     public function regresar(int $id): Pedido
     {
         return $this->cambiar($id, function (Pedido $pedido) {
+            $this->exigirRol($pedido, 'regresar');
             $this->exigirEstado($pedido, 'Solo vuelve a «Recibido» un pedido en preparación.', Pedido::PREPARANDO);
             $this->devolverProductos($pedido, 'Devolución por pedido no preparado');
             $pedido->update(['estado_pedido_id' => $this->estadoId(Pedido::RECIBIDO)]);
         });
     }
 
-    /** Asigna una ruta programada, o la quita con null. */
+    /** Asigna una ruta programada, o la quita con null. También para volver a enviar un pedido no recibido. */
     public function asignarRuta(int $id, ?int $rutaId): Pedido
     {
         return DB::transaction(function () use ($id, $rutaId) {
             // Primero la ruta y luego el pedido: el mismo orden que al iniciar la ruta.
             $ruta = $rutaId === null ? null : Ruta::with('estado')->lockForUpdate()->findOrFail($rutaId);
             $pedido = $this->bloquear($id);
-            $this->exigirEstado($pedido, 'La ruta solo se cambia antes de que el pedido salga.', Pedido::RECIBIDO, Pedido::PREPARANDO);
+            $this->exigirRol($pedido, 'ruta');
+            $this->exigirEstado($pedido, 'La ruta solo se cambia antes de que el pedido salga.', ...self::PUEDE_CAMBIAR_RUTA);
 
             if ($ruta && ! $pedido->esADomicilio()) {
                 $this->rechazar('Un pedido para retirar en tienda no lleva ruta.', 'ruta_id');
@@ -144,7 +155,12 @@ class PedidoService
             if ($ruta && ! $ruta->tieneEstado(Ruta::PROGRAMADA)) {
                 $this->rechazar('Elija una ruta programada.', 'ruta_id');
             }
-            $pedido->update(['ruta_id' => $ruta?->id]);
+            if ($this->entregaPendiente($pedido)?->ruta_id !== $ruta?->id) {
+                $this->quitarDeRuta($pedido);
+                if ($ruta) {
+                    $this->agregarARuta($pedido, $ruta);
+                }
+            }
 
             return $pedido->load(self::RELACIONES);
         });
@@ -160,7 +176,8 @@ class PedidoService
     {
         return DB::transaction(function () use ($id, $datos) {
             $pedido = $this->bloquear($id);
-            $this->exigirEstado($pedido, 'La ruta solo se cambia antes de que el pedido salga.', Pedido::RECIBIDO, Pedido::PREPARANDO);
+            $this->exigirRol($pedido, 'ruta-nueva');
+            $this->exigirEstado($pedido, 'La ruta solo se cambia antes de que el pedido salga.', ...self::PUEDE_CAMBIAR_RUTA);
             if (! $pedido->esADomicilio()) {
                 $this->rechazar('Un pedido para retirar en tienda no lleva ruta.', 'vehiculo_id');
             }
@@ -170,18 +187,25 @@ class PedidoService
                 'fecha' => $datos['fecha'],
                 'observacion' => "Creada para el pedido {$pedido->codigo}.",
             ]);
-            $pedido->update(['ruta_id' => $ruta->id]);
+            $this->quitarDeRuta($pedido);
+            $this->agregarARuta($pedido, $ruta);
 
             return $pedido->load(self::RELACIONES);
         });
     }
 
-    /** En ruta (o Preparando, si se retira en tienda) → Entregado. Genera la venta si falta. */
+    /**
+     * Entregado. A domicilio: lo marca quien va en la ruta (repartidor o
+     * conductor; basta con uno) mientras la ruta está en curso. En tienda: el
+     * cajero o el bodeguero, cuando ya está preparado. Genera la venta si falta.
+     */
     public function entregar(int $id): Pedido
     {
         return $this->cambiar($id, function (Pedido $pedido) {
+            $this->exigirRol($pedido, 'entregar');
+            $entrega = null;
             if ($pedido->esADomicilio()) {
-                $this->exigirEstado($pedido, 'Un pedido a domicilio se entrega cuando su ruta está en curso.', Pedido::EN_RUTA);
+                $entrega = $this->viajeEnCurso($pedido, 'Un pedido a domicilio se entrega cuando su ruta está en curso.');
             } else {
                 $this->exigirEstado($pedido, 'Prepare el pedido antes de entregarlo.', Pedido::PREPARANDO);
             }
@@ -191,28 +215,39 @@ class PedidoService
                 'estado_pedido_id' => $this->estadoId(Pedido::ENTREGADO),
                 'fecha_entrega' => now(),
             ]);
+            if ($entrega) {
+                $this->cerrarViaje($entrega, Pedido::ENTREGADO);
+            }
         });
     }
 
-    /** En ruta → Preparando, sin ruta: no se pudo entregar y regresó a la tienda. */
-    public function devolver(int $id): Pedido
+    /**
+     * En ruta → No recibido: llegaron a la dirección y nadie lo recibió. Queda
+     * sin entregar ni cobrar; los productos siguen apartados para enviarlo en
+     * otra ruta (o cancelarlo y devolverlos).
+     */
+    public function noRecibido(int $id, ?string $observacion = null): Pedido
     {
-        return $this->cambiar($id, function (Pedido $pedido) {
-            $this->exigirEstado($pedido, 'Solo se devuelve a la tienda un pedido en ruta.', Pedido::EN_RUTA);
-            $pedido->update(['estado_pedido_id' => $this->estadoId(Pedido::PREPARANDO), 'ruta_id' => null]);
+        return $this->cambiar($id, function (Pedido $pedido) use ($observacion) {
+            $this->exigirRol($pedido, 'no-recibido');
+            $entrega = $this->viajeEnCurso($pedido, 'Solo se marca «No recibido» un pedido que va en camino.');
+
+            $pedido->update(['estado_pedido_id' => $this->estadoId(Pedido::NO_RECIBIDO)]);
+            $this->cerrarViaje($entrega, Pedido::NO_RECIBIDO, $observacion);
         });
     }
 
-    /** Recibido o Preparando → Cancelado. Si ya se había preparado, los productos regresan al inventario. */
+    /** Recibido, Preparando o No recibido → Cancelado. Si ya se había preparado, los productos regresan al inventario. */
     public function cancelar(int $id): Pedido
     {
         return $this->cambiar($id, function (Pedido $pedido) {
-            $this->exigirEstado($pedido, 'Solo se puede cancelar un pedido recibido o en preparación.', Pedido::RECIBIDO, Pedido::PREPARANDO);
+            $this->exigirEstado($pedido, 'Solo se puede cancelar un pedido que no ha salido o que no se recibió.', Pedido::RECIBIDO, Pedido::PREPARANDO, Pedido::NO_RECIBIDO);
 
-            if ($pedido->tieneEstado(Pedido::PREPARANDO)) {
+            if ($pedido->tieneEstado(Pedido::PREPARANDO, Pedido::NO_RECIBIDO)) {
                 $this->devolverProductos($pedido, 'Devolución por cancelación');
             }
-            $pedido->update(['estado_pedido_id' => $this->estadoId(Pedido::CANCELADO), 'ruta_id' => null]);
+            $this->quitarDeRuta($pedido);
+            $pedido->update(['estado_pedido_id' => $this->estadoId(Pedido::CANCELADO)]);
         });
     }
 
@@ -222,9 +257,7 @@ class PedidoService
         DB::transaction(function () use ($id) {
             $pedido = $this->bloquear($id);
             $this->exigirEstado($pedido, 'Solo se pueden eliminar pedidos recibidos o cancelados.', Pedido::RECIBIDO, Pedido::CANCELADO);
-            if ($pedido->ruta_id !== null) {
-                $pedido->update(['ruta_id' => null]);
-            }
+            $this->quitarDeRuta($pedido);
             if ($pedido->delete() === false) {
                 throw new \RuntimeException('No se pudo eliminar el pedido.');
             }
@@ -274,6 +307,84 @@ class PedidoService
 
         return $venta->detalles->groupBy('producto_id')
             ->map(fn ($lineas, $producto) => round((float) $lineas->sum('cantidad') - ($asignado[$producto] ?? 0), 2));
+    }
+
+    /** Estados en que todavía se le puede cambiar la ruta (no ha salido o volvió sin entregarse). */
+    private const PUEDE_CAMBIAR_RUTA = [Pedido::RECIBIDO, Pedido::PREPARANDO, Pedido::NO_RECIBIDO];
+
+    /** Viaje sin resultado (asignado o en camino), o null. */
+    private function entregaPendiente(Pedido $pedido): ?EntregaRuta
+    {
+        return EntregaRuta::with('ruta.estado')->where('pedido_id', $pedido->id)->pendientes()
+            ->lockForUpdate()->latest('id')->first();
+    }
+
+    /** Lo saca de la ruta programada a la que estaba asignado (el viaje va a la papelera, con su auditoría). */
+    private function quitarDeRuta(Pedido $pedido): void
+    {
+        $entrega = $this->entregaPendiente($pedido);
+        if ($entrega === null) {
+            return;
+        }
+        if (! $entrega->ruta?->tieneEstado(Ruta::PROGRAMADA)) {
+            $this->rechazar("El pedido ya salió en la ruta {$entrega->ruta?->codigo}: márquelo como entregado o no recibido.");
+        }
+        $entrega->delete();
+    }
+
+    /** unique(ruta_id, pedido_id) cuenta la papelera: si ya estuvo en esa ruta, se restaura. */
+    private function agregarARuta(Pedido $pedido, Ruta $ruta): void
+    {
+        $anterior = EntregaRuta::withTrashed()->where('ruta_id', $ruta->id)->where('pedido_id', $pedido->id)->lockForUpdate()->first();
+        if ($anterior === null) {
+            EntregaRuta::create(['ruta_id' => $ruta->id, 'pedido_id' => $pedido->id]);
+
+            return;
+        }
+        $anterior->restore();
+        $anterior->update(['estado_pedido_id' => null, 'fecha_resultado' => null, 'observacion' => null]);
+    }
+
+    /**
+     * El viaje que va en camino, con la ruta en curso. Un repartidor solo
+     * marca los pedidos de una ruta en la que va.
+     */
+    private function viajeEnCurso(Pedido $pedido, string $mensaje): EntregaRuta
+    {
+        $this->exigirEstado($pedido, $mensaje, Pedido::EN_RUTA);
+        $entrega = $this->entregaPendiente($pedido);
+        if (! $entrega?->ruta?->tieneEstado(Ruta::EN_CURSO)) {
+            $this->rechazar($mensaje);
+        }
+        $usuario = Auth::user();
+        if ($usuario?->esRepartidor() && ! $entrega->ruta->llevaA($usuario->empleado_id)) {
+            throw new AuthorizationException('Solo quien va en la ruta '.$entrega->ruta->codigo.' puede marcar este pedido.');
+        }
+
+        return $entrega;
+    }
+
+    /** Anota el resultado del viaje y, si era el último de la ruta, la ruta pasa a «De regreso». */
+    private function cerrarViaje(EntregaRuta $entrega, string $resultado, ?string $observacion = null): void
+    {
+        $entrega->update([
+            'estado_pedido_id' => $this->estadoId($resultado),
+            'fecha_resultado' => now(),
+            'observacion' => $observacion,
+        ]);
+        app(RutaService::class)->marcarRegresoSiTermino($entrega->ruta_id);
+    }
+
+    private function exigirRol(Pedido $pedido, string $accion): void
+    {
+        if (! $pedido->rolPuede(Auth::user(), $accion)) {
+            throw new AuthorizationException(match ($accion) {
+                'preparar', 'regresar' => 'Los pedidos a domicilio los prepara bodega.',
+                'entregar' => $pedido->esADomicilio() ? 'Un pedido a domicilio lo marca quien va en la ruta.' : 'Su rol no entrega pedidos en tienda.',
+                'no-recibido' => 'Solo quien va en la ruta marca un pedido como no recibido.',
+                default => 'Las rutas las asigna bodega.',
+            });
+        }
     }
 
     /** @param  \Closure(Pedido): void  $accion */

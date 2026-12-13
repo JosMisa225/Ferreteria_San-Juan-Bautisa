@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Ferretería San Juan Bautista - API",
-    "description": "API protegida con Laravel Sanctum.\n\n1. Ajuste la variable base_url (por defecto http://localhost:8000/api).\n2. Ejecute Autenticación > Login con un usuario existente. El script de prueba guarda el token en la variable token.\n3. Las demás peticiones envían Authorization: Bearer {{token}}.\n\nEl token dura 2 horas. No guarde tokens reales ni contraseñas en esta colección.\n\nCada rol usa solo sus módulos: si no tiene permiso, la API responde 403 «Su rol no tiene permiso para esta acción.» El Administrador puede todo; la lista está en config/permisos.php. Roles: Administrador, Cajero/Vendedor, Bodeguero y Repartidor (solo ve sus rutas y los pedidos de ellas).",
+    "description": "API protegida con Laravel Sanctum.\n\n1. Ajuste la variable base_url (por defecto http://localhost:8000/api).\n2. Ejecute Autenticación > Login con un usuario existente. El script de prueba guarda el token en la variable token.\n3. Las demás peticiones envían Authorization: Bearer {{token}}.\n\nEl token dura 2 horas. No guarde tokens reales ni contraseñas en esta colección.\n\nCada rol usa solo sus módulos: si no tiene permiso, la API responde 403 «Su rol no tiene permiso para esta acción.» El Administrador puede todo; la lista está en config/permisos.php. Roles: Administrador, Cajero, Bodeguero y Repartidor (conductores y repartidores; solo ve sus rutas y los pedidos de ellas). El rol sale del cargo del empleado; Vendedor y Ayudante no tienen cuenta.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -218,7 +218,7 @@
     },
     {
       "name": "Buscador de formularios",
-      "description": "Búsquedas para los campos de búsqueda de los formularios (venta, cotización, compra, pedido, ajuste). Hasta 10 resultados con forma {id, texto, detalle, datos}. Permisos: Cajero/Vendedor usa clientes, productos y direcciones; Bodeguero usa productos y proveedores.",
+      "description": "Búsquedas para los campos de búsqueda de los formularios (venta, cotización, compra, pedido, ajuste). Hasta 10 resultados con forma {id, texto, detalle, datos}. Permisos: Cajero usa clientes, productos y direcciones; Bodeguero usa productos y proveedores.",
       "item": [
         {
           "name": "Buscar clientes",
@@ -885,6 +885,223 @@
               ]
             },
             "description": "200 con el producto restaurado. 422 si su categoría, marca, unidad o estado están eliminados; 404 si no está en la papelera."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Marcas",
+      "description": "Marcas de productos (solo administrador). La marca es opcional en el producto (la arena no tiene). Nombre único sin importar mayúsculas, también contra la papelera. No se elimina mientras algún producto la use. proveedor_id filtra las marcas que distribuye un proveedor.",
+      "item": [
+        {
+          "name": "Listar marcas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/marcas?q=&proveedor_id=&ver=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "marcas"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "proveedor_id",
+                  "value": ""
+                },
+                {
+                  "key": "ver",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Alfabético, con productos_count."
+          },
+          "response": []
+        },
+        {
+          "name": "Papelera de marcas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/marcas?ver=eliminados&q=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "marcas"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver marca",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/marcas/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "marcas",
+                "1"
+              ]
+            },
+            "description": "Incluye los proveedores que la distribuyen."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear marca",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Stanley\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/marcas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "marcas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar marca",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Stanley\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/marcas/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "marcas",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar marca",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/marcas/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "marcas",
+                "1"
+              ]
+            },
+            "description": "422 si algún producto la usa."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar marca",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/marcas/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "marcas",
+                "1",
+                "restaurar"
+              ]
+            },
+            "description": "422 si ya existe otra con ese nombre."
           },
           "response": []
         }
@@ -2068,6 +2285,10 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
@@ -2081,7 +2302,11 @@
                 "anular"
               ]
             },
-            "description": "Estado Anulada; devuelve los productos al inventario. 422 si ya estaba anulada."
+            "description": "motivo: obligatorio (5 a 255 caracteres); queda en anulaciones_venta con quién y cuándo, y GET /ventas/{id} lo devuelve en anulacion. Estado Anulada; devuelve los productos al inventario. 422 si ya estaba anulada o si falta el motivo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"motivo\": \"El cliente se arrepintió de la compra\"\n}"
+            }
           },
           "response": []
         },
@@ -2420,7 +2645,7 @@
     },
     {
       "name": "Proveedores",
-      "description": "Proveedores (auth:sanctum, 60/min). Un proveedor es una empresa (1:1); si el RTN ya es de un cliente jurídico se reutiliza la misma empresa. Teléfonos: hasta 5, PUT los reemplaza todos. categorias: lo que surte (al menos una); contacto: nombre de quien atiende (opcional). Datos de ejemplo ficticios.",
+      "description": "Proveedores (auth:sanctum, 60/min). Un proveedor es una empresa (1:1); si el RTN ya es de un cliente jurídico se reutiliza la misma empresa. Teléfonos: hasta 5, PUT los reemplaza todos. categorias: lo que surte (al menos una); contactos: quien atiende cada teléfono (opcional, mismo orden que telefonos); marcas: las que distribuye (opcional). Datos de ejemplo ficticios.",
       "item": [
         {
           "name": "Listar proveedores",
@@ -2463,7 +2688,7 @@
                 }
               ]
             },
-            "description": "Paginado, alfabético. q busca por palabras en razón social, RTN, correo, teléfonos y persona de contacto. categoria_id: solo los que surten esa categoría. ver=eliminados: papelera."
+            "description": "Paginado, alfabético. q busca por palabras en razón social, RTN, correo, teléfonos y contactos de sus teléfonos. categoria_id: solo los que surten esa categoría. ver=eliminados: papelera."
           },
           "response": []
         },
@@ -2539,7 +2764,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"2552-0000\",\n        \"9999-1111\"\n    ],\n    \"contacto\": \"Pedro Álvarez\",\n    \"categorias\": [\n        3,\n        4\n    ]\n}"
+              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"2552-0000\",\n        \"9999-1111\"\n    ],\n    \"contactos\": [\n        \"Pedro Álvarez\",\n        null\n    ],\n    \"categorias\": [\n        3,\n        4\n    ],\n    \"marcas\": [\n        1,\n        2\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/proveedores",
@@ -2550,7 +2775,7 @@
                 "proveedores"
               ]
             },
-            "description": "categorias: ids de las categorías que surte (al menos una). Al registrar una compra solo se aceptan productos de esas categorías. contacto: nombre de quien atiende (opcional). El correo no puede ser de otra persona, empresa o cuenta. El teléfono y la razón social no pueden ser de otra empresa o persona, ni el RTN de una persona. Si el RTN ya es de un cliente jurídico, la respuesta 422 lo dice y pide confirmar_rtn: la empresa queda como cliente y proveedor con los mismos datos."
+            "description": "categorias: ids de las categorías que surte (al menos una). Al registrar una compra solo se aceptan productos de esas categorías. contactos: nombre de quien atiende cada teléfono, en el mismo orden que telefonos (opcional; null si nadie en particular). marcas: ids de las marcas que distribuye (opcional). El correo no puede ser de otra persona, empresa o cuenta. El teléfono y la razón social no pueden ser de otra empresa o persona, ni el RTN de una persona. Si el RTN ya es de un cliente jurídico, la respuesta 422 lo dice y pide confirmar_rtn: la empresa queda como cliente y proveedor con los mismos datos."
           },
           "response": [
             {
@@ -2583,7 +2808,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"9999-1111\"\n    ],\n    \"contacto\": \"Pedro Álvarez\",\n    \"categorias\": [\n        3,\n        4\n    ]\n}"
+              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"9999-1111\"\n    ],\n    \"contactos\": [\n        \"Pedro Álvarez\"\n    ],\n    \"categorias\": [\n        3,\n        4\n    ],\n    \"marcas\": [\n        1,\n        2\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/proveedores/1",
@@ -2595,7 +2820,7 @@
                 "1"
               ]
             },
-            "description": "categorias: ids de las categorías que surte (al menos una). Al registrar una compra solo se aceptan productos de esas categorías. contacto: nombre de quien atiende (opcional). El correo no puede ser de otra persona, empresa o cuenta."
+            "description": "categorias: ids de las categorías que surte (al menos una). Al registrar una compra solo se aceptan productos de esas categorías. contactos: nombre de quien atiende cada teléfono, en el mismo orden que telefonos (opcional; null si nadie en particular). marcas: ids de las marcas que distribuye (opcional). El correo no puede ser de otra persona, empresa o cuenta."
           },
           "response": []
         },
@@ -3450,7 +3675,7 @@
     },
     {
       "name": "Rutas",
-      "description": "Rutas de reparto con su vehículo y personal. Programada → En curso → Finalizada, o Programada → Cancelada. Búsqueda q (código, placa, personal, observación), filtros estado_ruta_id, vehiculo_id, fecha_desde, fecha_hasta y ver=eliminados.",
+      "description": "Rutas de reparto con su vehículo y personal (conductor, repartidores y ayudantes). Programada → En curso → De regreso (sola, cuando todas sus entregas están marcadas) → Finalizada; o Programada → Cancelada. Para iniciar debe llevar al menos un pedido. Búsqueda q (código, placa, personal, observación), filtros estado_ruta_id, vehiculo_id, fecha_desde, fecha_hasta y ver=eliminados.",
       "item": [
         {
           "name": "Listar rutas",
@@ -3600,7 +3825,8 @@
                 "rutas",
                 "1"
               ]
-            }
+            },
+            "description": "Incluye entregas: cada pedido con su resultado (null mientras va en camino), fecha y observación."
           },
           "response": []
         },
@@ -3701,7 +3927,7 @@
                 "iniciar"
               ]
             },
-            "description": "Programada → En curso; registra la hora de salida. Solo el día programado y si el vehículo y el personal no están en otra ruta en curso."
+            "description": "Programada → En curso. Exige conductor, al menos un pedido, y que todos estén preparados (o no recibidos en un viaje anterior); pasan a En ruta."
           },
           "response": [
             {
@@ -3739,7 +3965,7 @@
                 "finalizar"
               ]
             },
-            "description": "En curso → Finalizada; registra la hora de regreso."
+            "description": "De regreso → Finalizada: el vehículo volvió. 422 si sigue En curso (falta marcar pedidos)."
           },
           "response": []
         },
@@ -4166,7 +4392,8 @@
             "body": {
               "mode": "raw",
               "raw": "{\n    \"ruta_id\": 1\n}"
-            }
+            },
+            "description": "Solo bodega (o el administrador) y solo pedidos a domicilio Recibido, Preparando o No recibido. La ruta debe estar Programada. Queda como un viaje en entregas_ruta; data.entregas trae el historial."
           },
           "response": [
             {
@@ -4236,7 +4463,8 @@
                 "1",
                 "preparar"
               ]
-            }
+            },
+            "description": "A domicilio lo prepara bodega; un retiro en tienda, el cajero o el bodeguero. 403 si a su rol no le toca."
           },
           "response": []
         },
@@ -4285,7 +4513,8 @@
                 "1",
                 "entregar"
               ]
-            }
+            },
+            "description": "A domicilio: solo En ruta con la ruta en curso; lo marca el repartidor o el conductor de esa ruta (basta uno). Retiro en tienda: Preparando; lo entrega el cajero o el bodeguero. Genera la venta si se paga al recibir. 403 si a su rol no le toca."
           },
           "response": [
             {
@@ -4303,26 +4532,35 @@
           ]
         },
         {
-          "name": "Devolver a la tienda (no se entregó)",
+          "name": "Marcar no recibido (nadie lo recibió)",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"observacion\": \"Nadie en casa; el vecino no quiso recibirlo.\"\n}"
+            },
             "url": {
-              "raw": "{{base_url}}/pedidos/1/devolver",
+              "raw": "{{base_url}}/pedidos/1/no-recibido",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "pedidos",
                 "1",
-                "devolver"
+                "no-recibido"
               ]
-            }
+            },
+            "description": "Solo En ruta, con su ruta en curso. Lo marca el repartidor o el conductor de esa ruta (basta uno) o el administrador. observacion: opcional, máx. 255. El pedido queda No recibido: sin entregar ni cobrar, con los productos apartados; bodega puede asignarle otra ruta (PUT /pedidos/{id}/ruta) o cancelarlo (devuelve los productos). Cuando todas las entregas de la ruta tienen resultado, la ruta pasa a De regreso."
           },
           "response": []
         },
@@ -4397,7 +4635,8 @@
           },
           "response": []
         }
-      ]
+      ],
+      "description": "Pedidos a domicilio o para retirar en tienda. Estados: Recibido → Preparando → En ruta → Entregado o No recibido (vuelve a salir en otra ruta o se cancela); Cancelado. El cajero los toma; bodega prepara y asigna la ruta de los pedidos a domicilio; en la calle los marca quien va en la ruta. data.ruta es la ruta actual; data.entregas, cada viaje con su resultado."
     },
     {
       "name": "Empleados y cuentas",
@@ -4508,7 +4747,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"primer_nombre\": \"Pedro\",\n    \"segundo_nombre\": null,\n    \"primer_apellido\": \"Gómez\",\n    \"segundo_apellido\": null,\n    \"fecha_nacimiento\": \"1995-04-12\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"fecha_contratacion\": \"2026-01-15\",\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"<contraseña de prueba>\",\n    \"password_confirmation\": \"<contraseña de prueba>\",\n    \"rol_id\": 3\n}"
+              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"primer_nombre\": \"Pedro\",\n    \"segundo_nombre\": null,\n    \"primer_apellido\": \"Gómez\",\n    \"segundo_apellido\": null,\n    \"fecha_nacimiento\": \"1995-04-12\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"fecha_contratacion\": \"2026-01-15\",\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"<contraseña de prueba>\",\n    \"password_confirmation\": \"<contraseña de prueba>\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/empleados",
@@ -4519,7 +4758,7 @@
                 "empleados"
               ]
             },
-            "description": "201. Con crear_cuenta=false se omiten usuario, email, password y rol_id. Si el DNI ya es de otra persona responde 422; para usarla sin cambiar sus datos, repita el DNI en confirmar_dni. Primer nombre, primer apellido y fecha de nacimiento (mayor de 18 años) son obligatorios; segundo nombre y segundo apellido, opcionales."
+            "description": "201. Con crear_cuenta=false se omiten usuario, email y password. El rol no se envía: sale del cargo (Administrador, Cajero, Bodeguero; Conductor y Repartidor → Repartidor). Vendedor y Ayudante no pueden tener cuenta (422 en cargo_id). Si el DNI ya es de otra persona responde 422; para usarla sin cambiar sus datos, repita el DNI en confirmar_dni. Primer nombre, primer apellido y fecha de nacimiento (mayor de 18 años) son obligatorios; segundo nombre y segundo apellido, opcionales."
           },
           "response": [
             {
@@ -4552,7 +4791,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"primer_nombre\": \"Pedro\",\n    \"segundo_nombre\": null,\n    \"primer_apellido\": \"Gómez\",\n    \"segundo_apellido\": null,\n    \"fecha_nacimiento\": \"1995-04-12\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"\",\n    \"password_confirmation\": \"\",\n    \"rol_id\": 3\n}"
+              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"primer_nombre\": \"Pedro\",\n    \"segundo_nombre\": null,\n    \"primer_apellido\": \"Gómez\",\n    \"segundo_apellido\": null,\n    \"fecha_nacimiento\": \"1995-04-12\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"\",\n    \"password_confirmation\": \"\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/empleados/1",

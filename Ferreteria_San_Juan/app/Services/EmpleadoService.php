@@ -162,7 +162,7 @@ class EmpleadoService
         $nuevoRol = Rol::findOrFail($datos['rol_id']);
 
         if ($esUnoMismo && $usuario->esAdministrador() && $nuevoRol->nombre !== Rol::ADMINISTRADOR) {
-            throw ValidationException::withMessages(['rol_id' => 'No puede quitarse a sí mismo el rol de administrador.']);
+            throw ValidationException::withMessages(['cargo_id' => 'No puede quitarse a sí mismo el cargo de administrador.']);
         }
 
         $usuario->fill(['name' => $datos['usuario'], 'email' => $datos['email'], 'rol_id' => $nuevoRol->id]);

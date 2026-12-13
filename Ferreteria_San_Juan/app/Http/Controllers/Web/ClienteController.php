@@ -52,8 +52,12 @@ class ClienteController extends Controller
 
     public function show(int $cliente): View
     {
+        $cliente = Cliente::with(ClienteService::RELACIONES)->findOrFail($cliente);
+
         return view('clientes.show', [
-            'cliente' => Cliente::with(ClienteService::RELACIONES)->findOrFail($cliente),
+            'cliente' => $cliente,
+            // Papelera de direcciones: ya no hay listado propio, se restauran aquí.
+            'direccionesEliminadas' => $cliente->direcciones()->onlyTrashed()->latest('deleted_at')->get(),
         ]);
     }
 

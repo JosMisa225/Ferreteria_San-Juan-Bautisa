@@ -44,9 +44,14 @@ class RutaWebTest extends TestCase
         $this->put(route('rutas.update', $ruta->id), $this->datos(['observacion' => 'Zona este']))
             ->assertRedirect(route('rutas.show', $ruta->id));
 
+        $this->get(route('rutas.show', $ruta->id))->assertSee('Asígnele pedidos');
+        $pedido = $this->conPedido($ruta->id);
         $this->post(route('rutas.iniciar', $ruta->id))->assertRedirect(route('rutas.show', $ruta->id));
         $this->get(route('rutas.edit', $ruta->id))->assertRedirect(route('rutas.show', $ruta->id));
-        $this->get(route('rutas.show', $ruta->id))->assertSee('Finalizar ruta')->assertDontSee('Cancelar ruta')->assertSee('20:00');
+        $this->get(route('rutas.show', $ruta->id))->assertDontSee('Finalizar ruta')->assertDontSee('Cancelar ruta')->assertSee('20:00')
+            ->assertSee('0 de 1 entregas')->assertSee('Marcar no recibido');
+        $this->post(route('pedidos.no-recibido', $pedido->id), ['volver' => 'ruta'])->assertRedirect(route('rutas.show', $ruta->id));
+        $this->get(route('rutas.show', $ruta->id))->assertSee('De regreso')->assertSee('Finalizar ruta');
         $this->post(route('rutas.finalizar', $ruta->id))->assertSessionHasNoErrors();
 
         $this->get(route('rutas.index', ['q' => 'este']), ['X-Requested-With' => 'XMLHttpRequest'])

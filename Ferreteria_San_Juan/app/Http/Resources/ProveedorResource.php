@@ -28,8 +28,10 @@ class ProveedorResource extends JsonResource
                 'direccion' => $empresa->direccion,
             ],
             'telefonos' => $empresa->telefonos->pluck('numero'),
+            // Cada número con el nombre de quien atiende en él (opcional).
+            'contactos' => $empresa->telefonos->map(fn ($t) => ['numero' => $t->numero, 'contacto' => $t->contacto])->values(),
             'es_cliente' => $empresa->cliente !== null,
-            'contacto' => $this->contacto, // nombre de quien atiende
+            'marcas' => $this->whenLoaded('marcas', fn () => $this->marcas->map(fn ($m) => ['id' => $m->id, 'nombre' => $m->nombre])->values()),
             'categorias' => $this->whenLoaded('categorias', fn () => $this->categorias->map(fn ($c) => ['id' => $c->id, 'nombre' => $c->nombre])->values()),
             'created_by' => $this->created_by,
             'updated_by' => $this->updated_by,

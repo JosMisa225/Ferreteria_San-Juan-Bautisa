@@ -62,8 +62,9 @@ class RutaController extends Controller
     public function show(int $ruta): View
     {
         return view('rutas.show', ['ruta' => Ruta::with([
-            ...RutaService::RELACIONES, 'personal.empleado.cargo',
-            'pedidos.estado', 'pedidos.cliente.persona', 'pedidos.cliente.empresa', 'pedidos.direccion',
+            ...RutaService::RELACIONES, 'personal.empleado.cargo', 'entregas.resultado',
+            'entregas.pedido.estado', 'entregas.pedido.tipoEntrega', 'entregas.pedido.metodoPago', 'entregas.pedido.detalles',
+            'entregas.pedido.cliente.persona.telefonos', 'entregas.pedido.cliente.empresa.telefonos', 'entregas.pedido.direccion',
         ])->findOrFail($ruta)]);
     }
 

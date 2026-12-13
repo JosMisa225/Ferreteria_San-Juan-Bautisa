@@ -5,7 +5,7 @@
 @section('content')
     <h1 class="mb-6 titulo">Nuevo empleado</h1>
 
-    <form method="POST" action="{{ route('empleados.store') }}" class="space-y-6 tarjeta" novalidate>
+    <form method="POST" action="{{ route('empleados.store') }}" class="space-y-6 tarjeta" data-form-empleado novalidate>
         @csrf
         @include('empleados._form')
         <div class="flex gap-3">

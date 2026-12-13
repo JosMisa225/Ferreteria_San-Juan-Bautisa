@@ -30,11 +30,10 @@
                     <a href="{{ route('ventas.edit', $venta->id) }}" class="btn btn-secundario">Editar</a>
                 @endcan
                 @can('usar', 'ventas.anular')
-                    <form method="POST" action="{{ route('ventas.anular', $venta->id) }}"
-                          onsubmit="return confirm('¿Anular la venta #{{ $venta->id }}? Los productos regresarán al inventario.')">
-                        @csrf
-                        <button type="submit" class="btn btn-peligro">Anular</button>
-                    </form>
+                    <button type="button" data-abrir-dialogo="dialogo-anular" class="btn btn-peligro">Anular</button>
+                    <x-dialogo-motivo id="dialogo-anular" titulo="Anular venta #{{ $venta->id }}" :accion="route('ventas.anular', $venta->id)"
+                                      boton="Anular venta" etiqueta="¿Por qué se anula?"
+                                      aviso="Los productos regresarán al inventario. Esta acción no se puede deshacer." />
                 @endcan
             @else
                 @can('usar', 'ventas.destroy')
@@ -52,6 +51,14 @@
     @error('venta')
         <div class="aviso-error" role="alert">{{ $message }}</div>
     @enderror
+
+    @if ($venta->anulacion)
+        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-900" role="note">
+            <p class="font-semibold">Venta anulada</p>
+            <p class="mt-1">Motivo: {{ $venta->anulacion->motivo }}</p>
+            <p class="mt-1 text-sm">{{ $venta->anulacion->registradoPor() }}</p>
+        </div>
+    @endif
 
     <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-2 lg:grid-cols-4">
         @foreach ([

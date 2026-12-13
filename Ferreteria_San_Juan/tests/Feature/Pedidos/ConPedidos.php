@@ -38,7 +38,7 @@ trait ConPedidos
         $this->usuario = $this->crearUsuario();
         $this->prepararVentas($this->usuario);
         $this->comoActor($this->usuario, function () {
-            foreach (['Recibido', 'Preparando', 'En ruta', 'Entregado', 'Cancelado'] as $nombre) {
+            foreach (['Recibido', 'Preparando', 'En ruta', 'Entregado', 'Cancelado', 'No recibido'] as $nombre) {
                 EstadoPedido::create(['nombre' => $nombre]);
             }
             foreach (['Domicilio', 'Retiro en tienda'] as $nombre) {
@@ -47,7 +47,7 @@ trait ConPedidos
             TipoMovimiento::create(['nombre' => 'Salida por pedido', 'naturaleza' => 'salida']);
             TipoMovimiento::create(['nombre' => 'Devolución por cancelación', 'naturaleza' => 'entrada']);
             TipoMovimiento::create(['nombre' => 'Devolución por pedido no preparado', 'naturaleza' => 'entrada']);
-            foreach (['Programada', 'En curso', 'Finalizada', 'Cancelada'] as $nombre) {
+            foreach (['Programada', 'En curso', 'De regreso', 'Finalizada', 'Cancelada'] as $nombre) {
                 EstadoRuta::create(['nombre' => $nombre]);
             }
 

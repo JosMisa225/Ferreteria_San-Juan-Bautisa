@@ -19,11 +19,11 @@ final class Modulos
     public const LISTA = [
         ['nombre' => 'Productos', 'icono' => 'producto', 'pestanas' => [
             ['productos', 'Productos', 'producto'],
+            ['marcas', 'Marcas', 'etiqueta'],
             ['inventario', 'Kardex', 'movimiento'],
         ]],
         ['nombre' => 'Clientes', 'icono' => 'personas', 'pestanas' => [
             ['clientes', 'Clientes', 'personas'],
-            ['direcciones', 'Direcciones', 'ubicacion'],
         ]],
         ['nombre' => 'Cotizaciones', 'icono' => 'documento', 'pestanas' => [
             ['cotizaciones', 'Cotizaciones', 'documento'],

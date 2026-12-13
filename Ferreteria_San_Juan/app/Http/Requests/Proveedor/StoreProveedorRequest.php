@@ -5,7 +5,6 @@ namespace App\Http\Requests\Proveedor;
 use App\Http\Requests\Concerns\ConfirmaRegistrado;
 use App\Http\Requests\Concerns\ValidaTelefonos;
 use App\Models\Empresa;
-use App\Models\Persona;
 use App\Rules\CorreoDisponible;
 use App\Rules\RazonSocialDisponible;
 use App\Rules\RtnDisponible;
@@ -13,8 +12,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Registrar un proveedor: datos de su empresa, sus teléfonos, el nombre de
- * quien atiende (opcional) y las categorías que surte (al menos una).
+ * Registrar un proveedor: datos de su empresa, sus teléfonos (cada uno con el
+ * nombre de quien atiende, opcional) y las categorías que surte (al menos una).
  * Si el RTN ya es de una empresa registrada (p. ej. un cliente jurídico),
  * hay que confirmarlo repitiendo el RTN en confirmar_rtn: ProveedorService
  * reutiliza esa empresa sin cambiar sus datos.
@@ -31,7 +30,7 @@ class StoreProveedorRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->prepararTelefonos();
+        $this->prepararTelefonos(conContactos: true);
     }
 
     /** Empresa que se ignora en el unique del RTN (al editar). */
@@ -75,10 +74,12 @@ class StoreProveedorRequest extends FormRequest
             'rtn' => $rtn,
             'correo' => ['nullable', 'email', 'max:150', new CorreoDisponible(empresaId: $this->empresaId())],
             'direccion' => ['nullable', 'string', 'min:5', 'max:255', 'regex:/\p{L}/u'],
-            'contacto' => ['nullable', 'string', 'min:3', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
             'categorias' => ['required', 'array', 'min:1'],
             'categorias.*' => ['integer', 'distinct', Rule::exists('categorias', 'id')->whereNull('deleted_at')],
-        ] + $this->reglasTelefonos(empresaId: $this->empresaPropia());
+            // Marcas que distribuye: opcional (hay proveedores de productos sin marca).
+            'marcas' => ['nullable', 'array'],
+            'marcas.*' => ['integer', 'distinct', Rule::exists('marcas', 'id')->whereNull('deleted_at')],
+        ] + $this->reglasTelefonos(empresaId: $this->empresaPropia()) + $this->reglasContactos();
 
         return $this->registrado() ? $this->sinDatosDelRegistrado($reglas, ['razon_social', 'correo', 'direccion']) : $reglas;
     }
@@ -93,9 +94,10 @@ class StoreProveedorRequest extends FormRequest
             'rtn' => 'RTN',
             'correo' => 'correo',
             'direccion' => 'dirección',
-            'contacto' => 'persona de contacto',
             'categorias' => 'categorías',
             'categorias.*' => 'categoría',
+            'marcas' => 'marcas',
+            'marcas.*' => 'marca',
         ] + $this->atributosTelefonos();
     }
 
@@ -109,7 +111,6 @@ class StoreProveedorRequest extends FormRequest
             'rtn.unique' => 'Ya existe otra empresa con este RTN.',
             'razon_social.regex' => Empresa::MENSAJE_RAZON_SOCIAL,
             'direccion.regex' => 'Escriba una dirección con palabras (barrio, calle, ciudad).',
-            'contacto.regex' => 'El nombre de contacto solo admite letras.',
             'categorias.required' => 'Marque al menos una categoría que surte el proveedor.',
             'categorias.min' => 'Marque al menos una categoría que surte el proveedor.',
         ] + $this->mensajesTelefonos();

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Venta\AnularVentaRequest;
 use App\Http\Requests\Venta\IndexVentaRequest;
 use App\Http\Requests\Venta\StoreVentaRequest;
 use App\Http\Requests\Venta\UpdateVentaRequest;
@@ -64,10 +65,10 @@ class VentaController extends Controller
             ->setStatusCode(201);
     }
 
-    /** POST /api/ventas/{id}/anular — devuelve el inventario. */
-    public function anular(int $venta): VentaResource
+    /** POST /api/ventas/{id}/anular {motivo} — guarda el motivo y devuelve el inventario. */
+    public function anular(AnularVentaRequest $request, int $venta): VentaResource
     {
-        return new VentaResource($this->servicio->anular($venta));
+        return new VentaResource($this->servicio->anular($venta, $request->validated('motivo')));
     }
 
     /** DELETE /api/ventas/{id} — borrado suave de una venta anulada, 204. */

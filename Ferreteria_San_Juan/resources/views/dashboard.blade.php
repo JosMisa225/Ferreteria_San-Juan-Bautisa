@@ -3,10 +3,9 @@
 @section('title', 'Inicio')
 
 @section('content')
-    {{-- Bienvenida: banda azul marino con la franja de seguridad y las acciones rápidas. --}}
+    {{-- Bienvenida: banda azul marino con las acciones rápidas. --}}
     <section class="tarjeta-marca relative mb-6 overflow-hidden" aria-labelledby="bienvenida">
-        <div class="franja absolute inset-x-0 top-0 h-1.5" aria-hidden="true"></div>
-        <div class="relative flex flex-wrap items-center justify-between gap-4 pt-2">
+        <div class="relative flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-4">
                 <x-emblema tamano="size-14" />
                 <div>

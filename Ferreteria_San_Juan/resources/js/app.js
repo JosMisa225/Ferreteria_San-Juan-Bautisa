@@ -11,6 +11,7 @@ import { iniciarTelefonos } from './telefonos';
 import { iniciarDialogos } from './dialogos';
 import { iniciarNumeros } from './numeros';
 import { iniciarProducto } from './producto-form';
+import { iniciarEmpleado } from './empleado-form';
 import './buscador';
 
 document.querySelectorAll('[data-list-form]').forEach(iniciarListado);
@@ -18,6 +19,7 @@ document.querySelectorAll('[data-form-cotizacion], [data-form-venta], [data-form
 document.querySelectorAll('[data-form-pedido]').forEach(iniciarPedido);
 document.querySelectorAll('[data-form-vehiculo]').forEach(iniciarVehiculo);
 document.querySelectorAll('[data-form-producto]').forEach(iniciarProducto);
+document.querySelectorAll('[data-form-empleado]').forEach(iniciarEmpleado);
 document.querySelectorAll('[data-form-ruta]').forEach(iniciarRuta);
 document.querySelectorAll('[data-pos]').forEach(iniciarPos);
 document.querySelectorAll('[data-form-ajuste]').forEach(iniciarAjuste);
@@ -25,3 +27,17 @@ document.querySelectorAll('[data-pago]').forEach(iniciarPago);
 document.querySelectorAll('[data-telefonos]').forEach(iniciarTelefonos);
 iniciarDialogos();
 iniciarNumeros();
+
+// Diálogos simples (x-dialogo-motivo): un botón [data-abrir-dialogo="id"] los abre.
+document.querySelectorAll('[data-abrir-dialogo]').forEach(boton => {
+    const dialogo = document.getElementById(boton.dataset.abrirDialogo);
+    if (!dialogo) return;
+    boton.addEventListener('click', () => {
+        dialogo.showModal();
+        dialogo.querySelector('textarea, input:not([type=hidden])')?.focus();
+    });
+});
+document.querySelectorAll('dialog[id]').forEach(dialogo => {
+    dialogo.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', () => dialogo.close()));
+    if (dialogo.hasAttribute('data-abrir-al-cargar')) dialogo.showModal();
+});

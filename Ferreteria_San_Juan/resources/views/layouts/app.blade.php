@@ -14,7 +14,6 @@
 
         {{-- Celular y tableta: barra superior; <details> abre el menú sin JavaScript. --}}
         <header class="sticky top-0 z-30 bg-acero text-white lg:hidden">
-            <div class="franja h-1.5" aria-hidden="true"></div>
             <details>
                 <summary class="flex min-h-14 list-none items-center justify-between gap-3 px-4 [&::-webkit-details-marker]:hidden">
                     <span class="flex items-center gap-3 font-semibold"><x-emblema tamano="size-9" /> {{ config('ferreteria.nombre') }}</span>
@@ -28,9 +27,8 @@
         </header>
 
         {{-- Escritorio: menú lateral fijo. --}}
-        <aside class="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col bg-acero lg:flex">
-            <div class="franja h-1.5 shrink-0" aria-hidden="true"></div>
-            <a href="{{ route('dashboard') }}" class="flex shrink-0 items-center gap-3 px-5 py-5 leading-tight font-semibold text-white">
+        <aside class="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-white/5 bg-acero lg:flex">
+            <a href="{{ route('dashboard') }}" class="mb-2 flex shrink-0 items-center gap-3 border-b border-white/10 px-5 py-5 leading-tight font-semibold text-white">
                 <x-emblema />
                 <span><span class="block text-xs font-medium tracking-[0.2em] text-marca-viva uppercase">Ferretería</span> San Juan Bautista</span>
             </a>

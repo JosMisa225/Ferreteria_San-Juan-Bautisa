@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AnulacionVenta;
 use App\Models\Cai;
 use App\Models\Cliente;
 use App\Models\Cotizacion;
@@ -26,7 +27,7 @@ class VentaService
 {
     public const RELACIONES = [
         'cliente.persona', 'cliente.empresa', 'empleado.persona', 'metodoPago', 'estado',
-        'cotizacion', 'factura.cai', 'detalles.producto.unidadMedida',
+        'cotizacion', 'factura.cai', 'detalles.producto.unidadMedida', 'anulacion',
     ];
 
     public function __construct(private InventarioService $inventario) {}
@@ -183,9 +184,9 @@ class VentaService
     }
 
     /** Pasa la venta a Anulada y devuelve sus productos al inventario. */
-    public function anular(int $id): Venta
+    public function anular(int $id, string $motivo): Venta
     {
-        return DB::transaction(function () use ($id) {
+        return DB::transaction(function () use ($id, $motivo) {
             $venta = Venta::with(['estado', 'detalles'])->lockForUpdate()->findOrFail($id);
             $this->exigirPagada($venta, 'La venta ya está anulada.');
 
@@ -196,6 +197,7 @@ class VentaService
             }
 
             $venta->update(['estado_venta_id' => $this->estadoId(Venta::ANULADA)]);
+            AnulacionVenta::create(['venta_id' => $venta->id, 'motivo' => $motivo]);
 
             $productos = Producto::withTrashed()->whereIn('id', $venta->detalles->pluck('producto_id'))
                 ->orderBy('id')->lockForUpdate()->get()->keyBy('id');

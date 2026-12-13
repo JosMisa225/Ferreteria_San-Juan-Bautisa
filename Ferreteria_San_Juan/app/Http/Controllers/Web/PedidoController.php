@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pedido\AsignarRutaRequest;
 use App\Http\Requests\Pedido\IndexPedidoRequest;
+use App\Http\Requests\Pedido\NoRecibidoRequest;
 use App\Http\Requests\Pedido\RutaNuevaRequest;
 use App\Http\Requests\Pedido\StorePedidoRequest;
 use App\Http\Requests\Pedido\UpdatePedidoRequest;
@@ -136,20 +137,28 @@ class PedidoController extends Controller
         return $this->alDetalle($pedido, 'El pedido volvió a «Recibido» y sus productos regresaron al inventario.');
     }
 
-    public function entregar(int $pedido): RedirectResponse
+    public function entregar(Request $request, int $pedido): RedirectResponse
     {
         $entregado = $this->servicio->entregar($pedido);
+        $mensaje = $entregado->esDeMostrador()
+            ? "Pedido {$entregado->codigo} entregado."
+            : "Pedido {$entregado->codigo} entregado. Se generó la venta #{$entregado->venta_id}".($entregado->venta->factura ? " con factura {$entregado->venta->factura->numero()}." : ' sin factura: no hay un CAI vigente.');
 
-        return $this->alDetalle($pedido, $entregado->esDeMostrador()
-            ? 'Pedido entregado.'
-            : "Pedido entregado. Se generó la venta #{$entregado->venta_id}".($entregado->venta->factura ? " con factura {$entregado->venta->factura->numero()}." : ' sin factura: no hay un CAI vigente.'));
+        // El repartidor marca desde la ruta: vuelve a ella.
+        return $request->input('volver') === 'ruta' && $entregado->ruta
+            ? redirect()->route('rutas.show', $entregado->ruta->id)->with('status', $mensaje)
+            : $this->alDetalle($pedido, $mensaje);
     }
 
-    public function devolver(int $pedido): RedirectResponse
+    /** Llegaron y nadie lo recibió. Vuelve a la ruta si se marcó desde ahí. */
+    public function noRecibido(NoRecibidoRequest $request, int $pedido): RedirectResponse
     {
-        $this->servicio->devolver($pedido);
+        $marcado = $this->servicio->noRecibido($pedido, $request->validated('observacion'));
+        $mensaje = "Pedido {$marcado->codigo} marcado como no recibido: queda sin cobrar y bodega puede enviarlo en otra ruta.";
 
-        return $this->alDetalle($pedido, 'El pedido regresó a la tienda: asígnele otra ruta o cancélelo.');
+        return $request->input('volver') === 'ruta' && $marcado->ruta
+            ? redirect()->route('rutas.show', $marcado->ruta->id)->with('status', $mensaje)
+            : $this->alDetalle($pedido, $mensaje);
     }
 
     public function cancelar(int $pedido): RedirectResponse

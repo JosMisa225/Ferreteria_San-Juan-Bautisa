@@ -41,13 +41,14 @@ class PedidoWebTest extends TestCase
         $this->put(route('pedidos.ruta', $pedido->id), ['ruta_id' => $ruta->id])->assertRedirect($ver);
         $this->post(route('pedidos.preparar', $pedido->id))->assertRedirect($ver);
         $this->get(route('pedidos.edit', $pedido->id))->assertRedirect($ver)->assertSessionHasErrors('pedido');
-        $this->get($ver)->assertOk()->assertSee('iniciar la ruta RUT-000001 desde Rutas')->assertSee('Volver a recibido');
+        $this->get($ver)->assertOk()->assertSee('bodega inicia la ruta RUT-000001')->assertSee('Volver a recibido');
         $this->get(route('rutas.show', $ruta->id))->assertOk()->assertSee('PED-000001');
         $this->get(route('inventario.index'))->assertOk()->assertSee($ver);
 
         $this->post(route('rutas.iniciar', $ruta->id))->assertSessionHasNoErrors();
-        $this->get($ver)->assertOk()->assertSee('Marcar entregado')->assertSee('No se entregó');
+        $this->get($ver)->assertOk()->assertSee('Marcar entregado')->assertSee('No recibido');
         $this->post(route('pedidos.entregar', $pedido->id))->assertRedirect($ver)->assertSessionHas('status');
+        $this->get(route('rutas.show', $ruta->id))->assertOk()->assertSee('De regreso')->assertSee('Finalizar ruta');
         $venta = $pedido->fresh()->venta_id;
         $this->get($ver)->assertOk()->assertSee('Cobrado al entregar')->assertDontSee('Marcar entregado');
         $this->get(route('ventas.show', $venta))->assertOk()->assertSee('PED-000001')->assertDontSee('Programar entrega');
@@ -95,7 +96,7 @@ class PedidoWebTest extends TestCase
         // La venta muestra qué llevó cada entrega.
         $this->get(route('ventas.show', $venta->id))->assertOk()->assertDontSee('Programar entrega')
             ->assertSee('Entregas')->assertSee('1.5 ')->assertSee('· '.$this->llave->nombre, false);
-        $this->post(route('ventas.anular', $venta->id))->assertSessionHasErrors('venta');
+        $this->post(route('ventas.anular', $venta->id), ['motivo' => 'Cliente devolvió todo'])->assertSessionHasErrors('venta');
     }
 
     public function test_listado_parcial_y_papelera(): void

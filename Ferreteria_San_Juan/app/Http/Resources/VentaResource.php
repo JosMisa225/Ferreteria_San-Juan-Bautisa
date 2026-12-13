@@ -44,6 +44,11 @@ class VentaResource extends JsonResource
             'cambio' => $this->cambio() === null ? null : number_format($this->cambio(), 2, '.', ''),
             'referencia_pago' => $this->referencia_pago, // tarjeta o transferencia
             'observacion' => $this->observacion,
+            'anulacion' => $this->whenLoaded('anulacion', fn () => $this->anulacion ? [
+                'motivo' => $this->anulacion->motivo,
+                'anulada_por' => $this->anulacion->created_by,
+                'fecha' => $this->anulacion->created_at?->toIso8601String(),
+            ] : null),
             'detalles' => $this->whenLoaded('detalles', fn () => $this->detalles->map(fn ($d) => [
                 'id' => $d->id,
                 'producto' => $d->producto ? ['id' => $d->producto->id, 'codigo' => $d->producto->codigo, 'nombre' => $d->producto->nombre] : null,

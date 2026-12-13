@@ -30,7 +30,14 @@ class PedidoResource extends JsonResource
                 'documento' => $this->cliente?->documento(),
             ],
             'direccion' => $this->direccion ? ['id' => $this->direccion->id, 'texto' => $this->direccion->textoCompleto()] : null,
+            // Ruta actual (último viaje) y el historial de viajes con su resultado.
             'ruta' => $this->ruta ? ['id' => $this->ruta->id, 'codigo' => $this->ruta->codigo, 'fecha' => $this->ruta->fecha?->toDateString()] : null,
+            'entregas' => $this->whenLoaded('entregas', fn () => $this->entregas->map(fn ($e) => [
+                'ruta' => ['id' => $e->ruta_id, 'codigo' => $e->ruta?->codigo],
+                'resultado' => $e->resultado?->nombre, // null: asignado o en camino
+                'fecha_resultado' => $e->fecha_resultado?->toIso8601String(),
+                'observacion' => $e->observacion,
+            ])->values()),
             'venta_id' => $this->venta_id,
             'metodo_pago' => $this->metodoPago ? ['id' => $this->metodoPago->id, 'nombre' => $this->metodoPago->nombre] : null,
             'empleado' => $this->whenLoaded('empleado', fn () => [

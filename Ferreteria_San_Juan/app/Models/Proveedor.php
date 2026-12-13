@@ -11,15 +11,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Proveedor → Empresa exactamente 1 (1:1, unique en empresa_id).
  * Proveedor 1 → Compra 0..N
  * Proveedor N:M Categoria (categoria_proveedor): lo que surte; mínimo una.
+ * Proveedor N:M Marca (marca_proveedor): marcas que distribuye; opcional.
  * Sus teléfonos y correo pertenecen a la empresa, que también puede
- * ser cliente jurídico (la misma empresa, el mismo RTN). «contacto» es solo
- * el nombre de quien atiende (agente de ventas).
+ * ser cliente jurídico (la misma empresa, el mismo RTN). Cada teléfono puede
+ * llevar el nombre de quien atiende en él (telefonos.contacto).
  */
 class Proveedor extends ModelBase
 {
     protected $table = 'proveedores';
 
-    protected $fillable = ['empresa_id', 'contacto'];
+    protected $fillable = ['empresa_id'];
 
     public function empresa(): BelongsTo
     {
@@ -31,6 +32,13 @@ class Proveedor extends ModelBase
     {
         return $this->belongsToMany(Categoria::class, 'categoria_proveedor', 'proveedor_id', 'categoria_id')
             ->withTimestamps()->orderBy('categorias.nombre');
+    }
+
+    /** Marcas que distribuye (opcional). */
+    public function marcas(): BelongsToMany
+    {
+        return $this->belongsToMany(Marca::class, 'marca_proveedor', 'proveedor_id', 'marca_id')
+            ->withTimestamps()->orderBy('marcas.nombre');
     }
 
     public function compras(): HasMany

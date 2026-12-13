@@ -165,13 +165,15 @@ class VentaApiTest extends TestCase
         $this->putJson("/api/ventas/{$id}", ['metodo_pago_id' => $this->efectivo->id, 'monto_recibido' => '1'])
             ->assertUnprocessable()->assertJsonValidationErrors('monto_recibido');
 
-        $this->postJson("/api/ventas/{$id}/anular")->assertOk()->assertJsonPath('data.estado.nombre', 'Anulada');
+        $this->postJson("/api/ventas/{$id}/anular")->assertUnprocessable()->assertJsonValidationErrors('motivo');
+        $this->postJson("/api/ventas/{$id}/anular", ['motivo' => 'Cobro duplicado'])->assertOk()
+            ->assertJsonPath('data.estado.nombre', 'Anulada')->assertJsonPath('data.anulacion.motivo', 'Cobro duplicado');
         $this->assertSame('10.00', $this->existencia($this->martillo));
         $this->assertSame('5.00', $this->existencia($this->llave));
         $this->assertSame(2, MovimientoInventario::where('venta_id', $id)
             ->whereHas('tipo', fn ($q) => $q->where('nombre', 'Devolución por anulación'))->count());
 
-        $this->postJson("/api/ventas/{$id}/anular")->assertUnprocessable()->assertJsonValidationErrors('venta');
+        $this->postJson("/api/ventas/{$id}/anular", ['motivo' => 'Cobro duplicado'])->assertUnprocessable()->assertJsonValidationErrors('venta');
     }
 
     public function test_solo_elimina_anuladas_y_restaura(): void
@@ -180,7 +182,7 @@ class VentaApiTest extends TestCase
 
         $this->deleteJson("/api/ventas/{$id}")->assertUnprocessable()->assertJsonValidationErrors('venta');
 
-        $this->postJson("/api/ventas/{$id}/anular");
+        $this->postJson("/api/ventas/{$id}/anular", ['motivo' => 'Cobro duplicado']);
         $this->deleteJson("/api/ventas/{$id}")->assertNoContent();
         $this->getJson("/api/ventas/{$id}")->assertNotFound();
         $this->assertSame($this->usuario->id, Venta::withTrashed()->find($id)->deleted_by);
@@ -198,7 +200,7 @@ class VentaApiTest extends TestCase
         $this->vender($uno);
         $this->vender($uno + ['cliente_id' => $this->cliente->id, 'metodo_pago_id' => $this->tarjeta->id]);
         $tercera = $this->vender($uno)['id'];
-        $this->postJson("/api/ventas/{$tercera}/anular");
+        $this->postJson("/api/ventas/{$tercera}/anular", ['motivo' => 'Cobro duplicado']);
 
         $this->getJson('/api/ventas?q=000-001-01-00000002')->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.cliente.nombre', 'María Rodríguez');

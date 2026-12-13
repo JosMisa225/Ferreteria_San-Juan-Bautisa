@@ -32,9 +32,9 @@
         @foreach ([
             'Correo' => $empresa->correo ?? '—',
             'Dirección' => $empresa->direccion ?? '—',
-            'Teléfonos' => $empresa->telefonos->pluck('numero')->join(', ') ?: '—',
-            'Persona de contacto' => $proveedor->contacto ?? '—',
+            'Teléfonos' => $empresa->telefonos->map(fn ($t) => $t->contacto ? $t->numero.' ('.$t->contacto.')' : $t->numero)->join(', ') ?: '—',
             'Surte' => $proveedor->categorias->pluck('nombre')->join(', ') ?: '—',
+            'Marcas que distribuye' => $proveedor->marcas->pluck('nombre')->join(', ') ?: '—',
             'Registrado' => $proveedor->registradoPor(),
             'Última edición' => $proveedor->editadoPor() ?? '—',
         ] as $etiqueta => $valor)

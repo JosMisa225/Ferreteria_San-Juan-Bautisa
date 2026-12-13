@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CotizacionController;
 use App\Http\Controllers\Api\DireccionController;
 use App\Http\Controllers\Api\EmpleadoController;
 use App\Http\Controllers\Api\InventarioController;
+use App\Http\Controllers\Api\MarcaController;
 use App\Http\Controllers\Api\PanelController;
 use App\Http\Controllers\Api\PedidoController;
 use App\Http\Controllers\Api\ProductoController;
@@ -49,6 +50,14 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     // Foto: se envía en «imagen» (multipart). Para editar con foto use POST con _method=PUT.
     Route::get('/productos/{producto}/imagen', ProductoImagenController::class)->whereNumber('producto')->name('api.productos.imagen');
     Route::post('/productos/{producto}/restaurar', [ProductoController::class, 'restore'])->whereNumber('producto')->name('api.productos.restore');
+
+    // Marcas de productos. Papelera: GET /marcas?ver=eliminados.
+    Route::get('/marcas', [MarcaController::class, 'index'])->name('api.marcas.index');
+    Route::post('/marcas', [MarcaController::class, 'store'])->name('api.marcas.store');
+    Route::get('/marcas/{marca}', [MarcaController::class, 'show'])->whereNumber('marca')->name('api.marcas.show');
+    Route::put('/marcas/{marca}', [MarcaController::class, 'update'])->whereNumber('marca')->name('api.marcas.update');
+    Route::delete('/marcas/{marca}', [MarcaController::class, 'destroy'])->whereNumber('marca')->name('api.marcas.destroy');
+    Route::post('/marcas/{marca}/restaurar', [MarcaController::class, 'restore'])->whereNumber('marca')->name('api.marcas.restore');
 
     // Clientes. Papelera: GET /clientes?ver=eliminados.
     Route::get('/clientes', [ClienteController::class, 'index'])->name('api.clientes.index');
@@ -139,11 +148,13 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::post('/pedidos/{pedido}/restaurar', [PedidoController::class, 'restore'])->whereNumber('pedido')->name('api.pedidos.restore');
     Route::put('/pedidos/{pedido}/ruta', [PedidoController::class, 'asignarRuta'])->whereNumber('pedido')->name('api.pedidos.ruta');
     Route::post('/pedidos/{pedido}/ruta-nueva', [PedidoController::class, 'rutaNueva'])->whereNumber('pedido')->name('api.pedidos.ruta-nueva');
-    foreach (['preparar', 'regresar', 'entregar', 'devolver', 'cancelar'] as $accion) {
+    foreach (['preparar', 'regresar', 'entregar', 'cancelar'] as $accion) {
         Route::post("/pedidos/{pedido}/$accion", [PedidoController::class, $accion])->whereNumber('pedido')->name("api.pedidos.$accion");
     }
+    Route::post('/pedidos/{pedido}/no-recibido', [PedidoController::class, 'noRecibido'])->whereNumber('pedido')->name('api.pedidos.no-recibido');
 
-    // Rutas de reparto. Papelera: GET /rutas?ver=eliminados. El estado solo cambia con iniciar, finalizar y cancelar.
+    // Rutas de reparto. Papelera: GET /rutas?ver=eliminados. Estado: iniciar, finalizar y cancelar;
+    // pasa sola a «De regreso» cuando se marcan todas sus entregas.
     Route::get('/rutas', [RutaController::class, 'index'])->name('api.rutas.index');
     Route::get('/rutas/catalogos', [RutaController::class, 'catalogos'])->name('api.rutas.catalogos');
     Route::post('/rutas', [RutaController::class, 'store'])->name('api.rutas.store');

@@ -27,8 +27,8 @@
                 <label for="tipo" class="etiqueta">Tipo</label>
                 <select id="tipo" name="tipo" class="campo">
                     <option value="">Todos</option>
-                    <option value="natural" @selected(($filtros['tipo'] ?? null) === 'natural')>Natural (persona)</option>
-                    <option value="juridico" @selected(($filtros['tipo'] ?? null) === 'juridico')>Jurídico (empresa)</option>
+                    <option value="natural" @selected(($filtros['tipo'] ?? null) === 'natural')>Natural</option>
+                    <option value="juridico" @selected(($filtros['tipo'] ?? null) === 'juridico')>Jurídico</option>
                 </select>
             </div>
             <div class="col-span-full flex flex-wrap items-end gap-2">

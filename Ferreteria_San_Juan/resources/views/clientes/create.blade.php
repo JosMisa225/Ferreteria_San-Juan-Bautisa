@@ -9,7 +9,7 @@
 
     {{-- Selector de tipo con enlaces: funciona sin JavaScript. --}}
     <nav class="mb-4 flex gap-2" aria-label="Tipo de cliente">
-        @foreach (['natural' => 'Natural (persona)', 'juridico' => 'Jurídico (empresa)'] as $valor => $texto)
+        @foreach (['natural' => 'Natural', 'juridico' => 'Jurídico'] as $valor => $texto)
             <a href="{{ route('clientes.create', ['tipo' => $valor]) }}" @if ($tipo === $valor) aria-current="page" @endif
                class="btn {{ $tipo === $valor ? 'bg-acero text-white' : 'btn-secundario' }}">
                 {{ $texto }}

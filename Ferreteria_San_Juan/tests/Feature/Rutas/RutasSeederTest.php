@@ -23,7 +23,16 @@ class RutasSeederTest extends TestCase
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
         $this->assertSame(6, Ruta::count()); // 5 + la ruta de hoy de PedidosSeeder
-        $this->assertSame(4, Ruta::distinct()->count('estado_ruta_id'));
+        // Una por estado: PedidosSeeder les asigna pedidos y las lleva a su estado final.
+        $this->assertEqualsCanonicalizing(
+            ['Programada', 'En curso', 'De regreso', 'Finalizada', 'Cancelada'],
+            Ruta::with('estado')->get()->pluck('estado.nombre')->unique()->values()->all(),
+        );
+        foreach (Ruta::with('estado', 'entregas')->get() as $ruta) {
+            if (! $ruta->tieneEstado('Programada', 'Cancelada')) {
+                $this->assertNotEmpty($ruta->entregas, $ruta->codigo); // ninguna sale sin pedidos
+            }
+        }
         $this->assertSame(0, Ruta::where('created_by', '!=', $admin->id)->count());
         foreach (Ruta::with('personal.rol')->get() as $ruta) {
             $this->assertNotNull($ruta->conductor());

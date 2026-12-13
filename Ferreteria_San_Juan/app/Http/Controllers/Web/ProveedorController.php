@@ -7,6 +7,7 @@ use App\Http\Requests\Proveedor\IndexProveedorRequest;
 use App\Http\Requests\Proveedor\StoreProveedorRequest;
 use App\Http\Requests\Proveedor\UpdateProveedorRequest;
 use App\Models\Categoria;
+use App\Models\Marca;
 use App\Models\Proveedor;
 use App\Queries\ProveedorQuery;
 use App\Services\ProveedorService;
@@ -38,7 +39,7 @@ class ProveedorController extends Controller
 
     public function create(): View
     {
-        return view('proveedores.create', ['proveedor' => new Proveedor, 'categorias' => $this->categorias()]);
+        return view('proveedores.create', ['proveedor' => new Proveedor, 'categorias' => $this->categorias(), 'marcas' => $this->marcas()]);
     }
 
     public function store(StoreProveedorRequest $request): RedirectResponse
@@ -61,8 +62,9 @@ class ProveedorController extends Controller
     public function edit(int $proveedor): View
     {
         return view('proveedores.edit', [
-            'proveedor' => Proveedor::with(['empresa.telefonos', 'categorias'])->findOrFail($proveedor),
+            'proveedor' => Proveedor::with(['empresa.telefonos', 'categorias', 'marcas'])->findOrFail($proveedor),
             'categorias' => $this->categorias(),
+            'marcas' => $this->marcas(),
         ]);
     }
 
@@ -85,6 +87,12 @@ class ProveedorController extends Controller
         $this->servicio->restaurar($proveedor);
 
         return redirect()->route('proveedores.show', $proveedor)->with('status', 'Proveedor restaurado correctamente.');
+    }
+
+    /** @return Collection<int, Marca> */
+    private function marcas()
+    {
+        return Marca::orderBy('nombre')->get(['id', 'nombre']);
     }
 
     /** @return Collection<int, Categoria> */

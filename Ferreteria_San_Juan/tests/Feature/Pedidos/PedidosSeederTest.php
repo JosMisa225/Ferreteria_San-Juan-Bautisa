@@ -15,7 +15,7 @@ class PedidosSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_crea_8_pedidos_coherentes_y_no_duplica(): void
+    public function test_crea_11_pedidos_coherentes_y_no_duplica(): void
     {
         config(['ferreteria.admin' => [
             'usuario' => 'admin', 'email' => 'admin@ferreteria.test', 'password' => 'clave-de-prueba',
@@ -26,8 +26,8 @@ class PedidosSeederTest extends TestCase
 
         $pedidos = Pedido::with(['estado', 'detalles', 'ruta.estado'])->get();
         $this->assertSame(
-            ['Recibido' => 2, 'Preparando' => 2, 'En ruta' => 1, 'Entregado' => 2, 'Cancelado' => 1],
-            collect(['Recibido', 'Preparando', 'En ruta', 'Entregado', 'Cancelado'])
+            ['Recibido' => 2, 'Preparando' => 2, 'En ruta' => 1, 'Entregado' => 4, 'Cancelado' => 1, 'No recibido' => 1],
+            collect(['Recibido', 'Preparando', 'En ruta', 'Entregado', 'Cancelado', 'No recibido'])
                 ->mapWithKeys(fn ($e) => [$e => $pedidos->where('estado.nombre', $e)->count()])->all(),
         );
         $this->assertSame(0, Pedido::where('created_by', '!=', $admin->id)->count());
@@ -41,6 +41,12 @@ class PedidosSeederTest extends TestCase
         }
         $this->assertSame('En curso', $pedidos->firstWhere('estado.nombre', 'En ruta')->ruta->estado->nombre);
 
+        // El no recibido conserva su primer viaje y vuelve a salir mañana en otra ruta.
+        $noRecibido = Pedido::with('entregas.resultado', 'ruta.estado')->get()->firstWhere(fn ($p) => $p->tieneEstado('No recibido'));
+        $this->assertSame([null, 'No recibido'], $noRecibido->entregas->map(fn ($e) => $e->resultado?->nombre)->all());
+        $this->assertSame('Programada', $noRecibido->ruta->estado->nombre);
+        $this->assertNull($noRecibido->venta_id);
+
         // La existencia sigue siendo la suma de los movimientos.
         foreach (Producto::all() as $producto) {
             $suma = MovimientoInventario::with('tipo')->where('producto_id', $producto->id)->get()
@@ -50,6 +56,6 @@ class PedidosSeederTest extends TestCase
         $this->assertFalse(Auth::check());
 
         $this->seed(PedidosSeeder::class);
-        $this->assertSame(8, Pedido::withTrashed()->count());
+        $this->assertSame(11, Pedido::withTrashed()->count());
     }
 }

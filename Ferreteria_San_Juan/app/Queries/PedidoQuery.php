@@ -48,10 +48,14 @@ class PedidoQuery
                         ->orWhere('rtn', 'like', $texto))))));
         }
 
-        foreach (['estado_pedido_id', 'tipo_entrega_id', 'ruta_id', 'venta_id'] as $campo) {
+        foreach (['estado_pedido_id', 'tipo_entrega_id', 'venta_id'] as $campo) {
             if (! empty($filtros[$campo])) {
                 $consulta->where($campo, $filtros[$campo]);
             }
+        }
+        // Pedidos que viajan o viajaron en esa ruta.
+        if (! empty($filtros['ruta_id'])) {
+            $consulta->whereHas('entregas', fn ($e) => $e->where('ruta_id', $filtros['ruta_id']));
         }
         // Origen: entrega de una venta de la tienda o encargo que se paga al recibir.
         if (! empty($filtros['origen'])) {

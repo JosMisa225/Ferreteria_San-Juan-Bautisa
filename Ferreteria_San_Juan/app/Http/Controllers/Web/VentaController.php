@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Venta\AnularVentaRequest;
 use App\Http\Requests\Venta\IndexVentaRequest;
 use App\Http\Requests\Venta\StoreVentaRequest;
 use App\Http\Requests\Venta\UpdateVentaRequest;
@@ -93,9 +94,9 @@ class VentaController extends Controller
         return view('ventas.factura', $facturas->deVenta($venta));
     }
 
-    public function anular(int $venta): RedirectResponse
+    public function anular(AnularVentaRequest $request, int $venta): RedirectResponse
     {
-        $this->servicio->anular($venta);
+        $this->servicio->anular($venta, $request->validated('motivo'));
 
         return redirect()->route('ventas.show', $venta)
             ->with('status', 'Venta anulada. Los productos regresaron al inventario.');

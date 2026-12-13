@@ -18,7 +18,7 @@ class PermisosTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const VENDEDOR = 'Cajero/Vendedor';
+    private const CAJERO = 'Cajero';
 
     private const BODEGUERO = 'Bodeguero';
 
@@ -39,22 +39,23 @@ class PermisosTest extends TestCase
     public static function matriz(): array
     {
         return [
-            'cajero/vendedor' => [self::VENDEDOR,
+            'cajero' => [self::CAJERO,
                 ['dashboard', 'ventas.index', 'ventas.show', 'ventas.store', 'cotizaciones.destroy', 'clientes.update',
                     'direcciones.store', 'pedidos.entregar', 'pedidos.cancelar', 'productos.show', 'rutas.show', 'vehiculos.index'],
                 ['ventas.anular', 'ventas.edit', 'ventas.update', 'ventas.destroy', 'ventas.restore', 'cai.index', 'empleados.index',
-                    'productos.store', 'productos.edit', 'compras.index', 'proveedores.index', 'inventario.index', 'rutas.iniciar', 'vehiculos.store'],
+                    'productos.store', 'productos.edit', 'compras.index', 'proveedores.index', 'inventario.index', 'rutas.iniciar', 'vehiculos.store',
+                    'pedidos.ruta', 'pedidos.ruta-nueva', 'pedidos.no-recibido', 'marcas.index'],
             ],
             'bodeguero' => [self::BODEGUERO,
-                ['dashboard', 'productos.index', 'productos.show', 'rutas.iniciar',
-                    'vehiculos.update', 'clientes.show', 'direcciones.index', 'pedidos.show', 'pedidos.preparar', 'pedidos.ruta'],
-                ['ventas.index', 'ventas.store', 'cotizaciones.index', 'cai.index', 'empleados.index', 'clientes.store',
-                    'direcciones.edit', 'pedidos.store', 'pedidos.entregar', 'pedidos.cancelar', 'pedidos.destroy',
+                ['dashboard', 'productos.index', 'productos.show', 'rutas.iniciar', 'rutas.finalizar', 'vehiculos.index',
+                    'clientes.show', 'pedidos.show', 'pedidos.preparar', 'pedidos.ruta', 'pedidos.entregar'],
+                ['vehiculos.store', 'vehiculos.update', 'vehiculos.destroy', 'pedidos.no-recibido', 'marcas.store', 'ventas.index', 'ventas.store', 'cotizaciones.index', 'cai.index', 'empleados.index', 'clientes.store',
+                    'direcciones.edit', 'pedidos.store', 'pedidos.cancelar', 'pedidos.destroy',
                     'productos.store', 'productos.destroy', 'compras.index', 'compras.store', 'proveedores.index', 'inventario.index', 'inventario.store'],
             ],
             'repartidor' => ['Repartidor',
-                ['dashboard', 'rutas.index', 'rutas.show', 'pedidos.show', 'pedidos.entregar', 'pedidos.devolver'],
-                ['rutas.store', 'rutas.iniciar', 'pedidos.index', 'pedidos.store', 'pedidos.preparar', 'pedidos.cancelar',
+                ['dashboard', 'rutas.index', 'rutas.show', 'pedidos.show', 'pedidos.entregar', 'pedidos.no-recibido'],
+                ['rutas.store', 'rutas.iniciar', 'rutas.finalizar', 'pedidos.index', 'pedidos.store', 'pedidos.preparar', 'pedidos.cancelar',
                     'productos.index', 'compras.index', 'proveedores.index', 'inventario.index', 'vehiculos.index', 'clientes.index', 'ventas.index'],
             ],
         ];
@@ -76,7 +77,7 @@ class PermisosTest extends TestCase
     /** @return array<string, array{string}> */
     public static function roles(): array
     {
-        return ['cajero/vendedor' => [self::VENDEDOR], 'bodeguero' => [self::BODEGUERO]];
+        return ['cajero' => [self::CAJERO], 'bodeguero' => [self::BODEGUERO]];
     }
 
     /** Se llama de verdad a cada ruta prohibida, en la web y en la API. */
@@ -134,7 +135,7 @@ class PermisosTest extends TestCase
             ->assertJsonPath('data.ventas_hoy', null)->assertJsonPath('data.ventas_mes', null)->assertJsonPath('data.aviso_cai', null);
 
         // El cajero sí ve el aviso, sin enlace a un módulo que no puede abrir.
-        $this->actingAs($this->crearUsuario(rol: self::VENDEDOR), 'web')->get('/')->assertOk()
+        $this->actingAs($this->crearUsuario(rol: self::CAJERO), 'web')->get('/')->assertOk()
             ->assertSee('Ventas de hoy')->assertSee('No hay un CAI vigente')->assertDontSee('Revisar CAI');
     }
 
@@ -180,7 +181,9 @@ class PermisosTest extends TestCase
 
         $this->assertSame(5, User::count()); // administrador + 4
         $this->assertSame(self::BODEGUERO, User::where('name', 'julio')->first()->rol->nombre);
-        $this->assertSame(self::VENDEDOR, User::where('name', 'laura')->first()->rol->nombre);
+        $this->assertSame(self::CAJERO, User::where('name', 'oscar')->first()->rol->nombre);
+        $this->assertSame('Repartidor', User::where('name', 'rosa')->first()->rol->nombre);
+        $this->assertNull(User::where('name', 'laura')->first()); // vendedora: sin cuenta
         $this->assertSame('Repartidor', User::where('name', 'kevin')->first()->rol->nombre);
         $this->assertTrue(Hash::check('clave-de-prueba-1', User::where('name', 'oscar')->first()->password));
     }

@@ -48,7 +48,7 @@ class EmpleadoWebTest extends TestCase
     {
         $this->get('/empleados')->assertRedirect(route('login'));
 
-        $cajero = $this->crearUsuario(rol: 'Cajero/Vendedor');
+        $cajero = $this->crearUsuario(rol: 'Cajero');
         $this->actingAs($cajero)->get('/empleados')->assertForbidden();
         $this->get('/')->assertOk()->assertDontSee(route('empleados.index'));
 
@@ -81,7 +81,7 @@ class EmpleadoWebTest extends TestCase
 
     public function test_baja_cierra_la_sesion_abierta_del_empleado(): void
     {
-        $vendedor = $this->crearUsuario(rol: 'Cajero/Vendedor');
+        $vendedor = $this->crearUsuario(rol: 'Cajero');
 
         // El vendedor tiene una sesión abierta...
         $this->actingAs($vendedor)->get('/')->assertOk();

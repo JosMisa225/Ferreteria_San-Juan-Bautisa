@@ -189,11 +189,6 @@
         @apply inline-block rounded border-2 border-tinta bg-white px-2 py-0.5 font-mono font-medium tracking-wider text-tinta;
     }
 
-    /* Franja de seguridad: la marca visual de la ferretería. */
-    .franja {
-        background: repeating-linear-gradient(-45deg, var(--color-marca-viva) 0 12px, var(--color-tinta) 12px 24px);
-    }
-
     /* Enlaces del menú lateral. */
     .menu-enlace {
         @apply flex min-h-11 items-center gap-3 rounded-lg px-3 text-slate-200 transition-colors duration-200 hover:bg-white/10 hover:text-white motion-reduce:transition-none lg:min-h-10;

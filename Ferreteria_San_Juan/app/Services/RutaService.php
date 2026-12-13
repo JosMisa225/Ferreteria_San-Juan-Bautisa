@@ -23,8 +23,11 @@ use Illuminate\Validation\ValidationException;
  * - Solo se editan rutas programadas.
  * - Un vehículo o empleado no puede estar en dos rutas abiertas (programadas o
  *   en curso) el mismo día, ni en dos rutas en curso a la vez.
- * - Al iniciar, sus pedidos pasan a «En ruta»; para finalizar, cada uno debe estar
- *   entregado o devuelto a la tienda. Al cancelar o eliminar la ruta quedan sin ruta.
+ * - Para iniciar debe llevar al menos un pedido, y todos preparados (o no
+ *   recibidos en un viaje anterior); al iniciar pasan a «En ruta».
+ * - Cuando cada pedido queda Entregado o No recibido, la ruta pasa sola a
+ *   «De regreso»; solo entonces el bodeguero la finaliza (el vehículo volvió).
+ * - Al cancelar o eliminar la ruta, sus pedidos quedan sin ruta.
  * - La hora de salida y la de regreso las pone el servidor.
  */
 class RutaService
@@ -107,8 +110,12 @@ class RutaService
                 $this->rechazar('No se puede iniciar: '.$ocupado->nombreEmpleado().' ya está en otra ruta en curso.');
             }
 
-            $pedidos = $ruta->pedidos()->with('estado')->lockForUpdate()->get();
-            $sinPreparar = $pedidos->reject(fn ($p) => $p->tieneEstado(Pedido::PREPARANDO));
+            $pedidos = Pedido::with('estado')->whereKey($ruta->entregas()->pendientes()->pluck('pedido_id'))
+                ->orderBy('id')->lockForUpdate()->get();
+            if ($pedidos->isEmpty()) {
+                $this->rechazar('No se puede iniciar: la ruta no lleva ningún pedido. Asígnele pedidos desde cada pedido.');
+            }
+            $sinPreparar = $pedidos->reject(fn ($p) => $p->tieneEstado(Pedido::PREPARANDO, Pedido::NO_RECIBIDO));
             if ($sinPreparar->isNotEmpty()) {
                 $this->rechazar('No se puede iniciar: falta preparar '.$sinPreparar->pluck('codigo')->join(', ', ' y ').'.');
             }
@@ -123,22 +130,34 @@ class RutaService
         });
     }
 
-    /** En curso → Finalizada. Registra la hora de regreso. */
+    /** De regreso → Finalizada: el vehículo volvió. Registra la hora de regreso. */
     public function finalizar(int $id, ?CarbonInterface $hora = null): Ruta
     {
         $hora ??= now();
 
         return DB::transaction(function () use ($id, $hora) {
             $ruta = $this->bloquear($id);
-            $this->exigirEstado($ruta, 'Solo se puede finalizar una ruta en curso.', Ruta::EN_CURSO);
-            $pendientes = $ruta->pedidos()->abiertos()->pluck('codigo');
-            if ($pendientes->isNotEmpty()) {
-                $this->rechazar('No se puede finalizar: marque como entregado o devuelto '.$pendientes->join(', ', ' y ').'.');
+            if ($ruta->tieneEstado(Ruta::EN_CURSO)) {
+                $pendientes = Pedido::whereKey($ruta->entregas()->pendientes()->pluck('pedido_id'))->orderBy('id')->pluck('codigo');
+                $this->rechazar('No se puede finalizar: el repartidor todavía no marca '.$pendientes->join(', ', ' y ').' como entregado o no recibido.');
             }
+            $this->exigirEstado($ruta, 'Solo se finaliza una ruta que viene de regreso.', Ruta::DE_REGRESO);
             $ruta->update(['estado_ruta_id' => $this->estadoId(Ruta::FINALIZADA), 'hora_regreso' => $hora]);
 
             return $ruta->load(self::RELACIONES);
         });
+    }
+
+    /**
+     * En curso → De regreso, cuando ya no le queda ningún pedido por marcar.
+     * La llama PedidoService al marcar una entrega (dentro de su transacción).
+     */
+    public function marcarRegresoSiTermino(int $id): void
+    {
+        $ruta = $this->bloquear($id);
+        if ($ruta->tieneEstado(Ruta::EN_CURSO) && ! $ruta->entregas()->pendientes()->exists()) {
+            $ruta->update(['estado_ruta_id' => $this->estadoId(Ruta::DE_REGRESO)]);
+        }
     }
 
     /** Programada → Cancelada. */
@@ -224,14 +243,16 @@ class RutaService
     {
         $rol = fn (string $nombre) => RolRuta::where('nombre', $nombre)->firstOrFail()->id;
         $repartidores = $datos['repartidores'] ?? [];
-        $repartidor = $repartidores ? $rol(RolRuta::REPARTIDOR) : null;
+        // Quien tiene cargo Ayudante va como ayudante; los demás, como repartidores.
+        $ayudantes = Empleado::whereKey($repartidores)->whereHas('cargo', fn ($c) => $c->where('nombre', 'Ayudante'))->pluck('id')->all();
+        $papel = fn ($id) => $rol(in_array((int) $id, $ayudantes, true) ? RolRuta::AYUDANTE : RolRuta::REPARTIDOR);
 
         $conductor = empty($datos['conductor_id']) ? [] // se asigna después, antes de iniciar
             : [['empleado_id' => (int) $datos['conductor_id'], 'rol_ruta_id' => $rol(RolRuta::CONDUCTOR)]];
 
         return [
             ...$conductor,
-            ...array_map(fn ($id) => ['empleado_id' => (int) $id, 'rol_ruta_id' => $repartidor], $repartidores),
+            ...array_map(fn ($id) => ['empleado_id' => (int) $id, 'rol_ruta_id' => $papel($id)], $repartidores),
         ];
     }
 
@@ -268,11 +289,11 @@ class RutaService
         }
     }
 
-    /** Deja sin ruta a sus pedidos (uno por uno, para que quede la auditoría). */
+    /** Deja sin ruta a sus pedidos: sus viajes van a la papelera (uno por uno, con su auditoría). */
     private function liberarPedidos(Ruta $ruta): void
     {
-        foreach ($ruta->pedidos()->lockForUpdate()->get() as $pedido) {
-            $pedido->update(['ruta_id' => null]);
+        foreach ($ruta->entregas()->pendientes()->lockForUpdate()->get() as $entrega) {
+            $entrega->delete();
         }
     }
 

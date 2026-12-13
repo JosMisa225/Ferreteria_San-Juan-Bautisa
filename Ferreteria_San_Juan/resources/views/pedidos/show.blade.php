@@ -8,13 +8,20 @@
         $mostrador = $pedido->esDeMostrador();
         $dinero = fn ($valor) => 'L '.number_format((float) $valor, 2);
 
-        // Qué falta para entregarlo.
+        $usuario = auth()->user();
+        // Ruta asignada que todavía no tiene resultado (programada o en camino).
+        $asignada = $pedido->entregas->first(fn ($e) => $e->estaPendiente())?->ruta;
+
+        // Qué falta para entregarlo y quién lo hace.
         $siguiente = match (true) {
-            $pedido->tieneEstado('Recibido') => 'Siguiente paso: preparar los productos'.($domicilio && ! $pedido->ruta ? ' y asignarle una ruta.' : '.'),
-            $pedido->tieneEstado('Preparando') && $domicilio && ! $pedido->ruta => 'Siguiente paso: asignarle una ruta.',
-            $pedido->tieneEstado('Preparando') && $domicilio => 'Siguiente paso: iniciar la ruta '.$pedido->ruta->codigo.' desde Rutas; el pedido pasará a «En ruta».',
+            $pedido->tieneEstado('Recibido') && $domicilio => 'Siguiente paso: bodega lo prepara'.($asignada ? '.' : ' y le asigna una ruta.'),
+            $pedido->tieneEstado('Recibido') => 'Siguiente paso: preparar los productos para que el cliente los retire.',
+            $pedido->tieneEstado('Preparando') && $domicilio && ! $asignada => 'Siguiente paso: bodega le asigna una ruta.',
+            $pedido->tieneEstado('Preparando') && $domicilio => 'Siguiente paso: bodega inicia la ruta '.$asignada->codigo.'; el pedido pasará a «En ruta».',
             $pedido->tieneEstado('Preparando') => 'Listo para que el cliente lo retire.',
-            $pedido->tieneEstado('En ruta') => 'En camino: marque si se entregó o si regresó a la tienda.',
+            $pedido->tieneEstado('En ruta') => 'En camino: el repartidor o el conductor marca si se entregó o no se recibió.',
+            $pedido->tieneEstado('No recibido') && ! $asignada => 'Nadie lo recibió: bodega puede enviarlo en otra ruta, o se cancela.',
+            $pedido->tieneEstado('No recibido') => 'Volverá a salir en la ruta '.$asignada->codigo.'.',
             default => null,
         };
     @endphp
@@ -28,46 +35,39 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
+            @if ($pedido->tieneEstado('Recibido') && $pedido->rolPuede($usuario, 'preparar'))
+                <form method="POST" action="{{ route('pedidos.preparar', $pedido->id) }}"
+                      onsubmit="return confirm('¿Preparar el pedido? {{ $mostrador ? 'Ya' : 'Los productos saldrán del inventario y ya' }} no se podrá editar.')">
+                    @csrf
+                    <button type="submit" class="btn btn-primario">Preparar</button>
+                </form>
+            @endif
             @if ($pedido->tieneEstado('Recibido'))
-                @can('usar', 'pedidos.preparar')
-                    <form method="POST" action="{{ route('pedidos.preparar', $pedido->id) }}"
-                          onsubmit="return confirm('¿Preparar el pedido? {{ $mostrador ? 'Ya' : 'Los productos saldrán del inventario y ya' }} no se podrá editar.')">
-                        @csrf
-                        <button type="submit" class="btn btn-primario">Preparar</button>
-                    </form>
-                @endcan
                 @can('usar', 'pedidos.edit')
                     <a href="{{ route('pedidos.edit', $pedido->id) }}" class="btn btn-secundario">Editar</a>
                 @endcan
             @endif
-            @if ($pedido->tieneEstado('Preparando'))
-                @can('usar', 'pedidos.regresar')
-                    <form method="POST" action="{{ route('pedidos.regresar', $pedido->id) }}"
-                          onsubmit="return confirm('¿Volver el pedido a «Recibido»? {{ $mostrador ? '' : 'Los productos regresarán al inventario.' }}')">
-                        @csrf
-                        <button type="submit" class="btn btn-secundario">Volver a recibido</button>
-                    </form>
-                @endcan
+            @if ($pedido->tieneEstado('Preparando') && $pedido->rolPuede($usuario, 'regresar'))
+                <form method="POST" action="{{ route('pedidos.regresar', $pedido->id) }}"
+                      onsubmit="return confirm('¿Volver el pedido a «Recibido»? {{ $mostrador ? '' : 'Los productos regresarán al inventario.' }}')">
+                    @csrf
+                    <button type="submit" class="btn btn-secundario">Volver a recibido</button>
+                </form>
             @endif
-            @if ($pedido->tieneEstado($domicilio ? 'En ruta' : 'Preparando'))
-                @can('usar', 'pedidos.entregar')
-                    <form method="POST" action="{{ route('pedidos.entregar', $pedido->id) }}"
-                          onsubmit="return confirm('{{ $mostrador ? '¿Marcar como entregado?' : '¿Se entregó y se cobró? Se registrará la venta.' }}')">
-                        @csrf
-                        <button type="submit" class="btn btn-primario">Marcar entregado</button>
-                    </form>
-                @endcan
+            @if ($pedido->tieneEstado($domicilio ? 'En ruta' : 'Preparando') && $pedido->rolPuede($usuario, 'entregar'))
+                <form method="POST" action="{{ route('pedidos.entregar', $pedido->id) }}"
+                      onsubmit="return confirm('{{ $mostrador ? '¿Marcar como entregado?' : '¿Se entregó y se cobró? Se registrará la venta.' }}')">
+                    @csrf
+                    <button type="submit" class="btn btn-primario">Marcar entregado</button>
+                </form>
             @endif
-            @if ($pedido->tieneEstado('En ruta'))
-                @can('usar', 'pedidos.devolver')
-                    <form method="POST" action="{{ route('pedidos.devolver', $pedido->id) }}"
-                          onsubmit="return confirm('¿El pedido no se entregó y regresó a la tienda?')">
-                        @csrf
-                        <button type="submit" class="btn btn-secundario">No se entregó</button>
-                    </form>
-                @endcan
+            @if ($pedido->tieneEstado('En ruta') && $pedido->rolPuede($usuario, 'no-recibido'))
+                <button type="button" data-abrir-dialogo="dialogo-no-recibido" class="btn btn-secundario">No recibido</button>
+                <x-dialogo-motivo id="dialogo-no-recibido" titulo="{{ $pedido->codigo }}: no recibido" :accion="route('pedidos.no-recibido', $pedido->id)"
+                                  campo="observacion" :requerido="false" etiqueta="¿Qué pasó?" boton="Marcar no recibido" :peligro="false"
+                                  aviso="Llegaron y nadie lo recibió. Queda sin entregar ni cobrar; bodega podrá enviarlo en otra ruta." />
             @endif
-            @if ($pedido->tieneEstado('Recibido', 'Preparando'))
+            @if ($pedido->tieneEstado('Recibido', 'Preparando', 'No recibido'))
                 @can('usar', 'pedidos.cancelar')
                     <form method="POST" action="{{ route('pedidos.cancelar', $pedido->id) }}"
                           onsubmit="return confirm('¿Cancelar este pedido? No se podrá reactivar.')">
@@ -140,7 +140,11 @@
             <div>
                 <dt class="text-sm text-tinta-suave">Ruta</dt>
                 <dd class="font-medium">
-                    <a href="{{ route('rutas.show', $pedido->ruta_id) }}" class="enlace font-mono">{{ $pedido->ruta->codigo }}</a>
+                    @can('usar', 'rutas.show')
+                        <a href="{{ route('rutas.show', $pedido->ruta->id) }}" class="enlace font-mono">{{ $pedido->ruta->codigo }}</a>
+                    @else
+                        <span class="font-mono">{{ $pedido->ruta->codigo }}</span>
+                    @endcan
                     · {{ $pedido->ruta->fecha?->format('d/m/Y') }}
                 </dd>
             </div>
@@ -153,8 +157,27 @@
         @endif
     </dl>
 
-    @if ($domicilio && $pedido->tieneEstado('Recibido', 'Preparando'))
-        @can('usar', 'pedidos.ruta')
+    @if ($pedido->entregas->count() > 1 || $pedido->entregas->contains(fn ($e) => $e->resultado?->nombre === 'No recibido'))
+        <section class="mt-6 tarjeta">
+            <h2 class="mb-3 text-lg font-medium">Viajes</h2>
+            <ol class="space-y-2">
+                @foreach ($pedido->entregas as $entrega)
+                    <li class="flex flex-wrap items-center gap-2">
+                        <span class="font-mono">{{ $entrega->ruta?->codigo }}</span>
+                        <span class="text-tinta-suave">{{ $entrega->ruta?->fecha?->format('d/m/Y') }}</span>
+                        @if ($entrega->resultado)
+                            @include('pedidos._estado', ['estado' => $entrega->resultado])
+                        @else
+                            <span class="insignia bg-slate-100 text-slate-700">Pendiente</span>
+                        @endif
+                        @if ($entrega->observacion)<span class="text-sm">— {{ $entrega->observacion }}</span>@endif
+                    </li>
+                @endforeach
+            </ol>
+        </section>
+    @endif
+
+    @if ($domicilio && $pedido->tieneEstado('Recibido', 'Preparando', 'No recibido') && $pedido->rolPuede($usuario, 'ruta'))
             <form method="POST" action="{{ route('pedidos.ruta', $pedido->id) }}" class="tarjeta mt-6">
                 @csrf
                 @method('PUT')
@@ -164,7 +187,7 @@
                             @error('ruta_id') aria-invalid="true" aria-describedby="ruta_id-error" @enderror>
                         <option value="">Sin ruta</option>
                         @foreach ($rutas as $ruta)
-                            <option value="{{ $ruta->id }}" @selected($pedido->ruta_id == $ruta->id)>{{ $ruta->codigo }} · {{ $ruta->fecha->format('d/m/Y') }} · {{ $ruta->vehiculo?->descripcion() }}</option>
+                            <option value="{{ $ruta->id }}" @selected($asignada?->id == $ruta->id)>{{ $ruta->codigo }} · {{ $ruta->fecha->format('d/m/Y') }} · {{ $ruta->vehiculo?->descripcion() }}</option>
                         @endforeach
                     </select>
                     <button type="submit" class="btn btn-secundario">Guardar ruta</button>
@@ -174,7 +197,6 @@
                     <p class="mt-1 text-sm text-tinta-suave">No hay rutas programadas: cree una aquí abajo.</p>
                 @endif
             </form>
-        @endcan
         @can('usar', 'pedidos.ruta-nueva')
             {{-- Ruta nueva sin salir del pedido: el personal se asigna después en Rutas. --}}
             <details class="tarjeta mt-3" @if ($rutas->isEmpty() || $errors->hasAny(['vehiculo_id', 'fecha'])) open @endif>

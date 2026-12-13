@@ -21,7 +21,8 @@ class Telefono extends ModelBase
     /** Máximo de teléfonos por persona o empresa en los formularios. */
     public const MAXIMO = 5;
 
-    protected $fillable = ['persona_id', 'empresa_id', 'numero'];
+    /** contacto: a quién se llama con ese número (solo teléfonos de proveedores, opcional). */
+    protected $fillable = ['persona_id', 'empresa_id', 'numero', 'contacto'];
 
     /** «+504 9999 1111», «99991111» y «9999-1111» son el mismo número. Lo que no tenga 8 dígitos queda igual y no pasa REGEX. */
     public static function normalizar(string $numero): string

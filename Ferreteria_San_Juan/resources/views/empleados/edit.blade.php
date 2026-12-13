@@ -5,7 +5,7 @@
 @section('content')
     <h1 class="mb-6 titulo">Editar empleado <span class="text-tinta-suave">{{ $empleado->persona?->nombreCompleto() }}</span></h1>
 
-    <form method="POST" action="{{ route('empleados.update', $empleado->id) }}" class="space-y-6 tarjeta" novalidate>
+    <form method="POST" action="{{ route('empleados.update', $empleado->id) }}" class="space-y-6 tarjeta" data-form-empleado data-tiene-cuenta="{{ $empleado->usuario ? 1 : 0 }}" novalidate>
         @csrf
         @method('PUT')
         @include('empleados._form')

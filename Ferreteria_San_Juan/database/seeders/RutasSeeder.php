@@ -11,10 +11,14 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Datos de prueba (solo entorno local): 5 rutas, al menos una por estado, con
- * los vehículos y empleados de prueba. Usa RutaService, con la auditoría del
- * administrador. La marca «[Prueba N]» en la observación evita repetirlas,
- * también si están en la papelera. Requiere VehiculosSeeder y EmpleadosSeeder.
+ * Datos de prueba (solo entorno local): 5 rutas con los vehículos y empleados
+ * de prueba. Usa RutaService, con la auditoría del administrador. La marca
+ * «[Prueba N]» en la observación evita repetirlas, también si están en la papelera.
+ * Requiere VehiculosSeeder y EmpleadosSeeder.
+ *
+ * Aquí quedan programadas (y la 3 cancelada): una ruta solo sale con pedidos,
+ * así que PedidosSeeder les asigna pedidos y las lleva a su estado final
+ * (1 y 2 finalizadas, 4 de regreso, 5 programada para mañana).
  */
 class RutasSeeder extends Seeder
 {
@@ -22,15 +26,19 @@ class RutasSeeder extends Seeder
 
     private const KEVIN = '0601200100805';
 
-    private const JULIO = '0601198700803';
+    /** Conductor. */
+    private const MARVIN = '0601199300806';
 
-    /** [días desde hoy, estado final, placa, DNI del conductor, DNI de repartidores, observación] */
+    /** Ayudante: va a cargar y descargar, sin cuenta en el sistema. */
+    private const ELVIN = '0601199800807';
+
+    /** [días desde hoy, ¿se cancela?, placa, DNI del conductor, DNI de repartidores y ayudantes, observación] */
     private const RUTAS = [
-        [-3, Ruta::FINALIZADA, 'HAA0001', self::ROSA, [self::KEVIN], '[Prueba 1] Entrega de cemento y arena en Choluteca centro'],
-        [-1, Ruta::FINALIZADA, 'MAA0001', self::ROSA, [], '[Prueba 2] Entrega rápida de accesorios eléctricos'],
-        [-1, Ruta::CANCELADA, 'HAA0002', self::ROSA, [self::KEVIN], '[Prueba 3] Cancelada por lluvia'],
-        [0, Ruta::EN_CURSO, 'HAA0003', self::ROSA, [self::JULIO], '[Prueba 4] Reparto de bloques y varillas'],
-        [1, Ruta::PROGRAMADA, 'HAA0001', self::ROSA, [self::KEVIN, self::JULIO], '[Prueba 5] Entregas programadas para mañana'],
+        [-3, false, 'HAA0001', self::ROSA, [self::KEVIN], '[Prueba 1] Entrega de cemento y arena en Choluteca centro'],
+        [-1, false, 'MAA0001', self::ROSA, [], '[Prueba 2] Entrega rápida de accesorios eléctricos'],
+        [-1, true, 'HAA0002', self::MARVIN, [self::KEVIN], '[Prueba 3] Cancelada por lluvia'],
+        [0, false, 'HAA0003', self::ROSA, [self::ELVIN], '[Prueba 4] Reparto de bloques y varillas'],
+        [1, false, 'HAA0001', self::ROSA, [self::KEVIN, self::ELVIN], '[Prueba 5] Entregas programadas para mañana'],
     ];
 
     public function run(RutaService $servicio): void
@@ -44,7 +52,7 @@ class RutasSeeder extends Seeder
         try {
             Auth::setUser($admin);
 
-            foreach (self::RUTAS as [$dias, $estado, $placa, $dniConductor, $dniRepartidores, $observacion]) {
+            foreach (self::RUTAS as [$dias, $cancelar, $placa, $dniConductor, $dniRepartidores, $observacion]) {
                 if (Ruta::withTrashed()->where('observacion', $observacion)->exists()) {
                     continue;
                 }
@@ -58,15 +66,9 @@ class RutasSeeder extends Seeder
                     'repartidores' => array_map(fn ($dni) => $this->empleado($dni), $dniRepartidores),
                 ]);
 
-                match ($estado) {
-                    Ruta::FINALIZADA => [
-                        $servicio->iniciar($ruta->id, $fecha->copy()->setTime(8, 0)),
-                        $servicio->finalizar($ruta->id, $fecha->copy()->setTime(11, 30)),
-                    ],
-                    Ruta::EN_CURSO => $servicio->iniciar($ruta->id),
-                    Ruta::CANCELADA => $servicio->cancelar($ruta->id),
-                    default => null,
-                };
+                if ($cancelar) {
+                    $servicio->cancelar($ruta->id);
+                }
             }
         } finally {
             Auth::forgetGuards();

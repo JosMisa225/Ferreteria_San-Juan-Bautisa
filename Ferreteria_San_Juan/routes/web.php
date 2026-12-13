@@ -10,6 +10,7 @@ use App\Http\Controllers\Web\CotizacionController;
 use App\Http\Controllers\Web\DireccionController;
 use App\Http\Controllers\Web\EmpleadoController;
 use App\Http\Controllers\Web\InventarioController;
+use App\Http\Controllers\Web\MarcaController;
 use App\Http\Controllers\Web\PanelController;
 use App\Http\Controllers\Web\PedidoController;
 use App\Http\Controllers\Web\ProductoController;
@@ -45,16 +46,24 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     Route::resource('productos', ProductoController::class)
         ->where(['producto' => '[0-9]+']);
 
+    // Marcas de productos (SSR). Papelera: ver=eliminados.
+    Route::post('/marcas/{marca}/restaurar', [MarcaController::class, 'restore'])
+        ->whereNumber('marca')->name('marcas.restore');
+    Route::resource('marcas', MarcaController::class)
+        ->where(['marca' => '[0-9]+']);
+
     // Clientes (SSR). Papelera: ver=eliminados.
     Route::post('/clientes/{cliente}/restaurar', [ClienteController::class, 'restore'])
         ->whereNumber('cliente')->name('clientes.restore');
     Route::resource('clientes', ClienteController::class)
         ->where(['cliente' => '[0-9]+']);
 
-    // Direcciones de entrega de clientes (SSR). Papelera: ver=eliminados.
+    // Direcciones de entrega: se manejan desde el detalle del cliente (sin listado propio).
+    // Su papelera también se ve en el detalle del cliente.
     Route::post('/direcciones/{direccion}/restaurar', [DireccionController::class, 'restore'])
         ->whereNumber('direccion')->name('direcciones.restore');
     Route::resource('direcciones', DireccionController::class)
+        ->except(['index', 'show'])
         ->parameters(['direcciones' => 'direccion'])
         ->where(['direccion' => '[0-9]+']);
 
@@ -117,9 +126,10 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
         ->where(['vehiculo' => '[0-9]+']);
 
     // Pedidos (SSR). Papelera: ver=eliminados. El estado solo cambia con estas acciones o al iniciar su ruta.
-    foreach (['preparar', 'regresar', 'entregar', 'devolver', 'cancelar'] as $accion) {
+    foreach (['preparar', 'regresar', 'entregar', 'cancelar'] as $accion) {
         Route::post("/pedidos/{pedido}/$accion", [PedidoController::class, $accion])->whereNumber('pedido')->name("pedidos.$accion");
     }
+    Route::post('/pedidos/{pedido}/no-recibido', [PedidoController::class, 'noRecibido'])->whereNumber('pedido')->name('pedidos.no-recibido');
     Route::post('/pedidos/{pedido}/restaurar', [PedidoController::class, 'restore'])
         ->whereNumber('pedido')->name('pedidos.restore');
     Route::put('/pedidos/{pedido}/ruta', [PedidoController::class, 'asignarRuta'])->whereNumber('pedido')->name('pedidos.ruta');
@@ -127,7 +137,8 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     Route::resource('pedidos', PedidoController::class)
         ->where(['pedido' => '[0-9]+']);
 
-    // Rutas de reparto (SSR). Papelera: ver=eliminados. El estado solo cambia con iniciar, finalizar y cancelar.
+    // Rutas de reparto (SSR). Papelera: ver=eliminados. Estado: iniciar, finalizar y cancelar;
+    // pasa sola a «De regreso» cuando se marcan todas sus entregas.
     foreach (['iniciar', 'finalizar', 'cancelar'] as $accion) {
         Route::post("/rutas/{ruta}/$accion", [RutaController::class, $accion])->whereNumber('ruta')->name("rutas.$accion");
     }

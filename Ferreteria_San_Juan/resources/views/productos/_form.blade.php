@@ -42,6 +42,11 @@
                 @endforeach
             </select>
             @error($nombre)<p id="{{ $nombre }}-error" class="campo-error">{{ $message }}</p>@enderror
+            @if ($nombre === 'marca_id')
+                @can('usar', 'marcas.create')
+                    <a href="{{ route('marcas.create') }}" target="_blank" class="enlace mt-1 inline-flex min-h-11 items-center gap-1 text-sm"><x-icono nombre="mas" class="size-4!" /> ¿No está? Registrar marca</a>
+                @endcan
+            @endif
         </div>
     @endforeach
 

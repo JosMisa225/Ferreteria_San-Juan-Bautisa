@@ -88,7 +88,6 @@
                               onsubmit="return confirm('¿Enviar esta dirección a la papelera?')">
                             @csrf
                             @method('DELETE')
-                            <input type="hidden" name="volver" value="cliente">
                             <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
                         </form>
                     @endcan
@@ -97,8 +96,19 @@
         @empty
             <p class="text-tinta-suave">Sin direcciones registradas.</p>
         @endforelse
-        @if ($cliente->direcciones->isNotEmpty())
-            <a href="{{ route('direcciones.index', ['cliente_id' => $cliente->id, 'ver' => 'eliminados']) }}" class="mt-2 inline-block text-sm text-tinta-suave hover:underline">Ver direcciones en la papelera</a>
+        @if ($direccionesEliminadas->isNotEmpty() && auth()->user()->can('usar', 'direcciones.restore'))
+            <details class="mt-3">
+                <summary class="cursor-pointer text-sm text-tinta-suave hover:underline">Direcciones en la papelera ({{ $direccionesEliminadas->count() }})</summary>
+                @foreach ($direccionesEliminadas as $eliminada)
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2 text-tinta-suave">
+                        <p>{{ $eliminada->direccion }}, {{ $eliminada->ciudad }}</p>
+                        <form method="POST" action="{{ route('direcciones.restore', $eliminada->id) }}">
+                            @csrf
+                            <button type="submit" class="tabla-accion text-marca">Restaurar</button>
+                        </form>
+                    </div>
+                @endforeach
+            </details>
         @endif
     </section>
 

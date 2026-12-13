@@ -168,7 +168,6 @@
             @include('ventas._linea', ['i' => '__INDICE__', 'linea' => []])
         </template>
 
-        <button type="button" data-agregar-linea class="btn btn-secundario mt-2 hidden">+ Agregar producto</button>
         <p class="mt-1 text-sm text-tinta-suave">Se usa el precio de venta vigente más ISV; el envío se cobra aparte. Las filas sin producto ni cantidad se ignoran.</p>
     @endif
 </fieldset>

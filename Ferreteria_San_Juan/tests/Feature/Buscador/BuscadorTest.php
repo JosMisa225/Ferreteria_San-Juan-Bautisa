@@ -66,7 +66,7 @@ class BuscadorTest extends TestCase
         $this->getJson('/buscar/proveedores?q=a')->assertForbidden(); // proveedores: solo el Administrador
         $this->getJson('/buscar/clientes?q=a')->assertForbidden();
 
-        $this->actingAs($this->crearUsuario(rol: 'Cajero/Vendedor'));
+        $this->actingAs($this->crearUsuario(rol: 'Cajero'));
         $this->getJson('/buscar/clientes?q=a')->assertOk();
         $this->getJson('/buscar/proveedores?q=a')->assertForbidden();
     }

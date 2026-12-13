@@ -24,7 +24,7 @@ class AuthController extends Controller
         $credenciales = $request->validated();
 
         // attemptWhen: además de la contraseña, el empleado debe estar activo.
-        if (! Auth::attemptWhen($credenciales, fn ($usuario) => $usuario->tieneAcceso(), $request->boolean('remember'))) {
+        if (! Auth::attemptWhen($credenciales, fn ($usuario) => $usuario->tieneAcceso())) {
             return back()
                 ->withErrors(['email' => 'Credenciales inválidas.'])
                 ->onlyInput('email');

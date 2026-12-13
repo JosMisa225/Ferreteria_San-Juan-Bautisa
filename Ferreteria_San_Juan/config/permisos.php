@@ -6,49 +6,61 @@
 |
 | Lo que no aparece aquí está prohibido: un módulo nuevo solo lo ve el
 | Administrador hasta que se agregue. El Administrador puede todo.
+|
+| Pedidos: además del permiso de la ruta, Pedido::rolPuede() decide quién
+| prepara y entrega según el tipo de entrega (ver allí).
 */
 return [
     // Rutas que puede usar cualquier cuenta con acceso.
     'todos' => ['dashboard', 'panel', 'me', 'logout'],
 
     'roles' => [
-        'Cajero/Vendedor' => [
+        // Atiende el mostrador: vende, cotiza, registra clientes y pedidos.
+        // Los pedidos a domicilio los manda a bodega: no prepara ni asigna rutas.
+        // Los de retiro en tienda (cosas pequeñas) sí puede prepararlos y entregarlos.
+        'Cajero' => [
             'ventas.index', 'ventas.show', 'ventas.factura', 'ventas.factura-pdf', 'ventas.create', 'ventas.store', // no edita, anula ni elimina
             'buscar.clientes', 'buscar.productos', 'buscar.catalogo', 'buscar.direcciones',
-            'cotizaciones.*', 'clientes.*', 'direcciones.*', 'pedidos.*',
+            'cotizaciones.*', 'clientes.*', 'direcciones.*',
+            'pedidos.index', 'pedidos.show', 'pedidos.catalogos', 'pedidos.create', 'pedidos.store', 'pedidos.edit', 'pedidos.update',
+            'pedidos.cancelar', 'pedidos.destroy', 'pedidos.restore',
+            'pedidos.preparar', 'pedidos.regresar', 'pedidos.entregar', // solo retiro en tienda
             'productos.index', 'productos.show', 'productos.imagen',
-            'rutas.index', 'rutas.show', 'rutas.catalogos',
-            'vehiculos.index', 'vehiculos.show', 'vehiculos.catalogos',
+            'rutas.index', 'rutas.show',
+            'vehiculos.index', 'vehiculos.show',
         ],
 
-        // Prepara pedidos y organiza el reparto. Productos solo los consulta:
-        // productos, compras, proveedores y Kardex son del Administrador.
+        // Se queda en bodega: prepara pedidos, arma las rutas, las inicia y las
+        // finaliza cuando el camión regresa. Entrega en tienda (arena, varilla).
+        // Productos solo los consulta; vehículos también (no los registra).
         'Bodeguero' => [
             'buscar.productos', 'buscar.catalogo',
             'productos.index', 'productos.show', 'productos.imagen',
-            'rutas.*', 'vehiculos.*',
-            'clientes.index', 'clientes.show', 'direcciones.index', 'direcciones.show',
-            'pedidos.index', 'pedidos.show', 'pedidos.catalogos', 'pedidos.preparar', 'pedidos.regresar', 'pedidos.ruta', 'pedidos.ruta-nueva',
+            'rutas.*',
+            'vehiculos.index', 'vehiculos.show',
+            'clientes.index', 'clientes.show',
+            'pedidos.index', 'pedidos.show', 'pedidos.catalogos', 'pedidos.preparar', 'pedidos.regresar',
+            'pedidos.ruta', 'pedidos.ruta-nueva', 'pedidos.entregar', // entregar: solo retiro en tienda
         ],
 
-        // Conductores y repartidores: solo ven las rutas en que van o han ido
-        // y sus pedidos (filtro en Ruta y Pedido), y marcan cómo terminó la entrega.
+        // Conductores y repartidores: salen con el camión. Solo ven las rutas en
+        // que van o han ido y sus pedidos (filtro en Ruta y Pedido), y marcan
+        // cada entrega: entregado o no recibido. Basta con que lo marque uno.
         'Repartidor' => [
             'rutas.index', 'rutas.show',
-            'pedidos.show', 'pedidos.entregar', 'pedidos.devolver',
+            'pedidos.show', 'pedidos.entregar', 'pedidos.no-recibido',
         ],
     ],
 
     /*
-    | Qué rol puede tener la cuenta de un empleado según su cargo. Un cargo que
-    | no aparece aquí no puede tener cuenta.
+    | Rol de la cuenta según el cargo del empleado. El rol no se elige: sale de
+    | aquí. Un cargo que no aparece (Vendedor, Ayudante) no puede tener cuenta.
     */
-    'roles_por_cargo' => [
-        'Administrador' => ['Administrador'],
-        'Cajero' => ['Cajero/Vendedor'],
-        'Vendedor' => ['Cajero/Vendedor'],
-        'Bodeguero' => ['Bodeguero'],
-        'Conductor' => ['Repartidor'],
-        'Repartidor' => ['Repartidor'],
+    'rol_por_cargo' => [
+        'Administrador' => 'Administrador',
+        'Cajero' => 'Cajero',
+        'Bodeguero' => 'Bodeguero',
+        'Conductor' => 'Repartidor',
+        'Repartidor' => 'Repartidor',
     ],
 ];

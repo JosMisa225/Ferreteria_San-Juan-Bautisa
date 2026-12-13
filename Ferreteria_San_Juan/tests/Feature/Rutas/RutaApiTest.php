@@ -103,6 +103,8 @@ class RutaApiTest extends TestCase
         $this->postJson("/api/rutas/$id/iniciar")->assertStatus(422)
             ->assertJsonValidationErrors(['ruta' => 'Asigne el conductor']);
         $this->putJson("/api/rutas/$id", $this->datos())->assertOk();
+        $this->postJson("/api/rutas/$id/iniciar")->assertStatus(422)->assertJsonValidationErrors(['ruta' => 'no lleva ningún pedido']);
+        $this->conPedido($id);
         $this->postJson("/api/rutas/$id/iniciar")->assertOk()->assertJsonPath('data.estado.nombre', 'En curso');
     }
 
@@ -110,6 +112,7 @@ class RutaApiTest extends TestCase
     {
         Sanctum::actingAs($this->usuario);
         $id = $this->crear();
+        $pedidos = [$this->conPedido($id)->id, $this->conPedido($id)->id];
 
         $this->postJson("/api/rutas/$id/finalizar")->assertStatus(422)->assertJsonValidationErrors('ruta');
         $this->postJson("/api/rutas/$id/iniciar")->assertOk()->assertJsonPath('data.estado.nombre', 'En curso')
@@ -120,7 +123,14 @@ class RutaApiTest extends TestCase
         $this->putJson("/api/rutas/$id", $this->datos())->assertStatus(422)->assertJsonValidationErrors('ruta');
         $this->deleteJson("/api/rutas/$id")->assertStatus(422);
 
-        $this->travel(2)->hours();
+        // Sigue en curso hasta que se marque el último pedido; entonces viene de regreso.
+        $this->travel(1)->hours();
+        $this->postJson("/api/pedidos/{$pedidos[0]}/no-recibido")->assertOk();
+        $this->postJson("/api/rutas/$id/finalizar")->assertStatus(422)->assertJsonValidationErrors(['ruta' => 'PED-000002']);
+        $this->postJson("/api/pedidos/{$pedidos[1]}/no-recibido")->assertOk();
+        $this->getJson("/api/rutas/$id")->assertJsonPath('data.estado.nombre', 'De regreso')->assertJsonCount(2, 'data.entregas');
+
+        $this->travel(1)->hours();
         $this->postJson("/api/rutas/$id/finalizar")->assertOk()->assertJsonPath('data.estado.nombre', 'Finalizada');
         $this->assertTrue(Ruta::find($id)->hora_regreso->greaterThan(Ruta::find($id)->hora_salida));
         $this->deleteJson("/api/rutas/$id")->assertStatus(422);
@@ -202,7 +212,7 @@ class RutaApiTest extends TestCase
         $this->assertSame(1, $total(['fecha_hasta' => today()->toDateString()]));
         $this->assertSame(0, $total(['estado_ruta_id' => 2]));
         $this->getJson('/api/rutas?per_page=7')->assertStatus(422);
-        $this->getJson('/api/rutas/catalogos')->assertOk()->assertJsonCount(4, 'data.estados')->assertJsonCount(2, 'data.vehiculos');
+        $this->getJson('/api/rutas/catalogos')->assertOk()->assertJsonCount(5, 'data.estados')->assertJsonCount(2, 'data.vehiculos');
     }
 
     public function test_el_repartidor_solo_ve_sus_rutas_y_sus_pedidos(): void

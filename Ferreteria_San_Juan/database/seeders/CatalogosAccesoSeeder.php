@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\Auth;
  */
 class CatalogosAccesoSeeder extends Seeder
 {
-    private const CARGOS = ['Administrador', 'Vendedor', 'Cajero', 'Bodeguero', 'Conductor', 'Repartidor'];
+    private const CARGOS = ['Administrador', 'Vendedor', 'Cajero', 'Bodeguero', 'Conductor', 'Repartidor', 'Ayudante'];
 
-    private const ROLES = ['Administrador', 'Cajero/Vendedor', 'Bodeguero', 'Repartidor'];
+    private const ROLES = ['Administrador', 'Cajero', 'Bodeguero', 'Repartidor'];
 
     public function run(): void
     {

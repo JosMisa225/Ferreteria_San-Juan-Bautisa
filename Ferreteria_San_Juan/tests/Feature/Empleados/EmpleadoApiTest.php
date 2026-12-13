@@ -56,7 +56,7 @@ class EmpleadoApiTest extends TestCase
 
     public function test_solo_administradores(): void
     {
-        Sanctum::actingAs($this->crearUsuario(rol: 'Cajero/Vendedor'));
+        Sanctum::actingAs($this->crearUsuario(rol: 'Cajero'));
         $this->getJson('/api/empleados')->assertForbidden();
         $this->postJson('/api/empleados', $this->datos())->assertForbidden();
 
@@ -94,7 +94,7 @@ class EmpleadoApiTest extends TestCase
             'dni' => '0601-1999', 'primer_nombre' => '', 'fecha_nacimiento' => '', 'cargo_id' => 999, 'fecha_contratacion' => now()->addDay()->toDateString(),
             'usuario' => 'Con Espacio', 'email' => 'admin@pruebas.test', 'password' => 'corta', 'rol_id' => null,
         ]))->assertUnprocessable()->assertJsonValidationErrors([
-            'dni', 'primer_nombre', 'fecha_nacimiento', 'cargo_id', 'fecha_contratacion', 'usuario', 'email', 'password', 'rol_id',
+            'dni', 'primer_nombre', 'fecha_nacimiento', 'cargo_id', 'fecha_contratacion', 'usuario', 'email', 'password',
         ]);
 
         // El mismo DNI ya es empleado.
@@ -179,9 +179,9 @@ class EmpleadoApiTest extends TestCase
         $persona = $this->admin->empleado->persona;
         $this->putJson("/api/empleados/{$propio}", [
             'dni' => $persona->dni, 'primer_nombre' => $persona->primer_nombre, 'primer_apellido' => $persona->primer_apellido, 'fecha_nacimiento' => '1990-01-01',
-            'cargo_id' => $this->admin->empleado->cargo_id, 'fecha_contratacion' => '2026-01-01',
-            'usuario' => $this->admin->name, 'email' => $this->admin->email, 'rol_id' => $this->rolBodega->id,
-        ])->assertUnprocessable()->assertJsonValidationErrors('rol_id');
+            'cargo_id' => $this->bodeguero->id, 'fecha_contratacion' => '2026-01-01',
+            'usuario' => $this->admin->name, 'email' => $this->admin->email,
+        ])->assertUnprocessable()->assertJsonValidationErrors('cargo_id');
         $this->assertTrue($this->admin->fresh()->esAdministrador());
     }
 
@@ -238,22 +238,30 @@ class EmpleadoApiTest extends TestCase
             ->assertOk();
     }
 
-    public function test_el_rol_de_la_cuenta_corresponde_al_cargo(): void
+    public function test_el_rol_sale_del_cargo_y_vendedor_y_ayudante_no_tienen_cuenta(): void
     {
-        [$repartidor, $rolRepartidor, $rolCajero] = (function () {
+        [$conductor, $vendedor, $ayudante, $rolCajero] = (function () {
             Auth::setUser($this->admin);
             try {
-                return [Cargo::firstOrCreate(['nombre' => 'Repartidor']), Rol::firstOrCreate(['nombre' => 'Repartidor']), Rol::firstOrCreate(['nombre' => 'Cajero/Vendedor'])];
+                Rol::firstOrCreate(['nombre' => 'Repartidor']);
+
+                return [Cargo::firstOrCreate(['nombre' => 'Conductor']), Cargo::firstOrCreate(['nombre' => 'Vendedor']),
+                    Cargo::firstOrCreate(['nombre' => 'Ayudante']), Rol::firstOrCreate(['nombre' => 'Cajero'])];
             } finally {
                 Auth::forgetGuards();
             }
         })();
         Sanctum::actingAs($this->admin);
 
-        $this->postJson('/api/empleados', $this->datos(['rol_id' => $rolCajero->id]))
-            ->assertStatus(422)->assertJsonValidationErrors(['rol_id' => 'Con cargo Bodeguero la cuenta debe tener el rol Bodeguero.']);
-        $this->postJson('/api/empleados', $this->datos(['cargo_id' => $repartidor->id]))
-            ->assertStatus(422)->assertJsonValidationErrors(['rol_id' => 'rol Repartidor']);
-        $this->crear(['cargo_id' => $repartidor->id, 'rol_id' => $rolRepartidor->id]);
+        // El rol enviado se ignora: un conductor siempre es Repartidor.
+        $data = $this->crear(['cargo_id' => $conductor->id, 'rol_id' => $rolCajero->id]);
+        $this->assertSame('Repartidor', $data['cuenta']['rol']['nombre']);
+
+        foreach ([$vendedor, $ayudante] as $i => $cargo) {
+            $this->postJson('/api/empleados', $this->datos(['dni' => '060119990020'.$i, 'correo' => null, 'cargo_id' => $cargo->id, 'usuario' => 'sin'.$i, 'email' => "sin{$i}@ferreteria.test"]))
+                ->assertStatus(422)->assertJsonValidationErrors(['cargo_id' => 'no tiene acceso al sistema']);
+            $sinCuenta = $this->crear(['dni' => '060119990020'.$i, 'correo' => null, 'cargo_id' => $cargo->id, 'crear_cuenta' => false]);
+            $this->assertNull($sinCuenta['cuenta']);
+        }
     }
 }

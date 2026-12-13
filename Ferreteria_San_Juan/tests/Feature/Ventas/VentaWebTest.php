@@ -86,7 +86,13 @@ class VentaWebTest extends TestCase
         $this->get('/ventas?q='.$venta->id, ['X-Requested-With' => 'XMLHttpRequest'])
             ->assertOk()->assertSee('Efectivo')->assertDontSee('<html', false);
 
-        $this->post(route('ventas.anular', $venta->id))->assertRedirect(route('ventas.show', $venta->id));
+        $this->post(route('ventas.anular', $venta->id), ['motivo' => ''])->assertSessionHasErrors('motivo');
+        $this->from(route('ventas.show', $venta->id))->followingRedirects()
+            ->post(route('ventas.anular', $venta->id), ['motivo' => ''])
+            ->assertSee('data-abrir-al-cargar', false)->assertSee('motivo de la anulación');
+        $this->post(route('ventas.anular', $venta->id), ['motivo' => 'Producto equivocado'])->assertRedirect(route('ventas.show', $venta->id));
+        $this->get(route('ventas.show', $venta->id))->assertSee('Motivo: Producto equivocado');
+        $this->assertDatabaseHas('anulaciones_venta', ['venta_id' => $venta->id, 'motivo' => 'Producto equivocado', 'created_by' => $this->usuario->id]);
         $this->delete(route('ventas.destroy', $venta->id))->assertRedirect(route('ventas.index'));
         $this->get('/ventas?ver=eliminados')->assertSee('Restaurar');
     }

@@ -33,13 +33,13 @@ class VentasSeederTest extends TestCase
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
         $this->assertSame(20, MovimientoInventario::where('observacion', 'Inventario inicial de prueba')->count()); // inventario inicial
-        $this->assertSame(11, Venta::count()); // 10 + la que genera PedidosSeeder
+        $this->assertSame(13, Venta::count()); // 10 + las 3 que generan los pedidos entregados de PedidosSeeder
         $this->assertSame(3, Venta::whereNull('cliente_id')->count());
         $this->assertSame(3, Venta::whereNotNull('cotizacion_id')->count());
         $this->assertSame(3, Cotizacion::whereHas('estado', fn ($q) => $q->where('nombre', 'Convertida'))->count());
         $this->assertSame(1, Venta::whereHas('estado', fn ($q) => $q->where('nombre', 'Anulada'))->count());
-        $this->assertSame(11, Factura::count());
-        $this->assertSame(11, Factura::max('correlativo'));
+        $this->assertSame(13, Factura::count());
+        $this->assertSame(13, Factura::max('correlativo'));
         $this->assertSame('2026-12-11', substr(Venta::whereDoesntHave('pedidos')->max('fecha'), 0, 10)); // las de PedidosSeeder usan la fecha actual
         $this->assertSame(0, Venta::where('created_by', '!=', $admin->id)->count());
         $this->assertFalse(Auth::check());
@@ -61,7 +61,7 @@ class VentasSeederTest extends TestCase
 
         $this->seed([InventarioInicialSeeder::class, VentasSeeder::class]);
 
-        $this->assertSame(11, Venta::count()); // 10 + la que genera PedidosSeeder
+        $this->assertSame(13, Venta::count()); // 10 + las 3 que generan los pedidos entregados de PedidosSeeder
         $this->assertSame(20, MovimientoInventario::where('observacion', 'Inventario inicial de prueba')->count());
     }
 }
