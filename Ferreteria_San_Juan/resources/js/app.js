@@ -12,6 +12,7 @@ import { iniciarDialogos } from './dialogos';
 import { iniciarNumeros } from './numeros';
 import { iniciarProducto } from './producto-form';
 import { iniciarEmpleado } from './empleado-form';
+import { iniciarLogin } from './login';
 import './buscador';
 
 document.querySelectorAll('[data-list-form]').forEach(iniciarListado);
@@ -20,6 +21,7 @@ document.querySelectorAll('[data-form-pedido]').forEach(iniciarPedido);
 document.querySelectorAll('[data-form-vehiculo]').forEach(iniciarVehiculo);
 document.querySelectorAll('[data-form-producto]').forEach(iniciarProducto);
 document.querySelectorAll('[data-form-empleado]').forEach(iniciarEmpleado);
+document.querySelectorAll('[data-form-login]').forEach(iniciarLogin);
 document.querySelectorAll('[data-form-ruta]').forEach(iniciarRuta);
 document.querySelectorAll('[data-pos]').forEach(iniciarPos);
 document.querySelectorAll('[data-form-ajuste]').forEach(iniciarAjuste);

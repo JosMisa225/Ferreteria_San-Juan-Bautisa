@@ -25,6 +25,31 @@ class WebAuthTest extends TestCase
         $this->get('/login')->assertOk()->assertSee('Iniciar sesión');
     }
 
+    public function test_login_indica_acceso_de_empleados_y_no_ofrece_registro(): void
+    {
+        $this->get('/login')->assertOk()
+            ->assertSee('Acceso exclusivo para empleados')
+            ->assertSee('data-ver-clave', false)
+            ->assertDontSee('Recordarme')
+            ->assertDontSee('Registr');
+    }
+
+    public function test_los_errores_se_muestran_dentro_del_formulario(): void
+    {
+        // Campos vacíos: cada error debajo de su campo, marcado como inválido.
+        $this->from('/login')->followingRedirects()->post('/login', ['email' => 'no-es-correo', 'password' => ''])
+            ->assertOk()
+            ->assertSee('id="password" name="password"', false)
+            ->assertSee('aria-invalid="true"', false)
+            ->assertSee('El campo contraseña es obligatorio.')
+            ->assertDontSee('no son correctos');
+
+        // Credenciales malas: aviso general arriba, sin perder el correo escrito.
+        $user = $this->crearUsuario(['password' => 'secreto123']);
+        $this->from('/login')->followingRedirects()->post('/login', ['email' => $user->email, 'password' => 'mala'])
+            ->assertOk()->assertSee('no son correctos')->assertSee('value="'.$user->email.'"', false);
+    }
+
     public function test_login_web_valido_inicia_sesion(): void
     {
         $user = $this->crearUsuario(['password' => 'secreto123']);
