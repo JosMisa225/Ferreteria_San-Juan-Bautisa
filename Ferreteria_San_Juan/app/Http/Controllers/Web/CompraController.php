@@ -7,12 +7,9 @@ use App\Http\Requests\Compra\IndexCompraRequest;
 use App\Http\Requests\Compra\StoreCompraRequest;
 use App\Http\Requests\Compra\UpdateCompraRequest;
 use App\Models\Compra;
-use App\Models\Producto;
-use App\Models\Proveedor;
 use App\Queries\CompraQuery;
 use App\Services\CompraService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
@@ -37,17 +34,12 @@ class CompraController extends Controller
         return view('compras.index', [
             'compras' => $compras,
             'filtros' => $filtros,
-            'proveedores' => $this->proveedores(),
         ]);
     }
 
     public function create(): View
     {
-        return view('compras.create', [
-            'proveedores' => $this->proveedores(),
-            'productos' => Producto::with('unidadMedida')->orderBy('nombre')
-                ->get(['id', 'codigo', 'nombre', 'existencia', 'unidad_medida_id']),
-        ]);
+        return view('compras.create');
     }
 
     public function store(StoreCompraRequest $request): RedirectResponse
@@ -89,11 +81,5 @@ class CompraController extends Controller
 
         return redirect()->route('compras.show', $compra)
             ->with('status', 'Compra restaurada. Su mercadería se sumó de nuevo al inventario.');
-    }
-
-    /** Proveedores activos, alfabéticos, para los selectores. */
-    private function proveedores(): Collection
-    {
-        return Proveedor::with('empresa')->get()->sortBy('empresa.razon_social', SORT_NATURAL | SORT_FLAG_CASE)->values();
     }
 }

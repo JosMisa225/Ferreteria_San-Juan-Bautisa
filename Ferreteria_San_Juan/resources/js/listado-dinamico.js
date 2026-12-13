@@ -60,6 +60,14 @@ export function iniciarListado(form) {
         }
     }
 
+    function limpiarBuscadores(solo = null) {
+        (solo ? [solo] : form.querySelectorAll('[data-buscador]')).forEach(caja => {
+            caja.querySelector('[data-buscador-texto]').value = '';
+            const detalle = caja.querySelector('[data-buscador-detalle]');
+            if (detalle) detalle.textContent = '';
+        });
+    }
+
     form.addEventListener('submit', event => {
         event.preventDefault();
         cargar(urlFormulario());
@@ -70,8 +78,9 @@ export function iniciarListado(form) {
         status.textContent = 'Esperando búsqueda…';
         timer = setTimeout(() => cargar(urlFormulario()), 300);
     });
+    // Los buscadores (<x-buscador>) avisan con «change» en su campo oculto; su texto no filtra.
     form.addEventListener('change', event => {
-        if (event.target.name !== 'q') cargar(urlFormulario());
+        if (event.target.name && event.target.name !== 'q') cargar(urlFormulario());
     });
     // «Limpiar»: vacía búsqueda y filtros y vuelve a la página 1. Se queda en activos o eliminados («ver»).
     form.querySelector('[data-list-clear]')?.addEventListener('click', event => {
@@ -81,6 +90,7 @@ export function iniciarListado(form) {
                 control.value = '';
             }
         }
+        limpiarBuscadores();
         cargar(urlFormulario());
     });
     form.addEventListener('reset', () => {
@@ -103,6 +113,10 @@ export function iniciarListado(form) {
             // Patrón para búsqueda y filtros de texto/select/date simples.
             control.value = url.searchParams.get(control.name) ?? '';
         }
+        // El texto de un buscador solo se conserva si sigue elegido el mismo valor.
+        form.querySelectorAll('[data-buscador]').forEach(caja => {
+            if (!caja.querySelector('input[type=hidden]').value) limpiarBuscadores(caja);
+        });
         cargar(url, false);
     });
 }

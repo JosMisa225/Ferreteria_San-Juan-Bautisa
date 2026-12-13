@@ -23,12 +23,8 @@
             </div>
             <div class="col-span-2">
                 <label for="proveedor_id" class="etiqueta">Proveedor</label>
-                <select id="proveedor_id" name="proveedor_id" class="campo">
-                    <option value="">Todos</option>
-                    @foreach ($proveedores as $proveedor)
-                        <option value="{{ $proveedor->id }}" @selected(($filtros['proveedor_id'] ?? null) == $proveedor->id)>{{ $proveedor->empresa->razon_social }}</option>
-                    @endforeach
-                </select>
+                <x-buscador name="proveedor_id" id="proveedor_id" :url="route('buscar.proveedores')" :elegido="app(\App\Queries\BuscadorQuery::class)->proveedorPorId($filtros['proveedor_id'] ?? null)"
+                            placeholder="Todos (busque uno)" />
             </div>
             <div>
                 <label for="fecha_desde" class="etiqueta">Desde</label>

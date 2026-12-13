@@ -85,6 +85,22 @@ La lista está en un solo archivo, `config/permisos.php`, y vale igual para la w
 - El menú, los botones y el panel ocultan lo que el rol no puede usar, con `@can('usar', 'ventas.anular')`. Ocultar es solo comodidad; quien protege es el middleware.
 - **Cuentas de prueba:** `CuentasPruebaSeeder` crea `laura@ferreteria.test` y `oscar@ferreteria.test` (Cajero/Vendedor) y `julio@ferreteria.test` (Bodeguero), con la contraseña de `CUENTAS_PRUEBA_PASSWORD` en `.env`. Si está vacía, no las crea.
 
+## Buscador de los formularios
+
+Las listas largas de los formularios (clientes, productos y proveedores en ventas, cotizaciones, compras, pedidos y ajustes; y los filtros de compras y kardex) se cambiaron por **campos de búsqueda**: se escribe el código, nombre o documento y el servidor devuelve hasta 10 coincidencias.
+
+| Capa | Archivo |
+|---|---|
+| Consulta | `app/Queries/BuscadorQuery.php` (búsqueda por palabras, sin comodines de LIKE) |
+| Validación | `app/Http/Requests/BuscarRequest.php` |
+| Controlador | `app/Http/Controllers/BuscadorController.php` (el mismo para web y API) |
+| Vista / JS | componente `<x-buscador>` y `resources/js/buscador.js` (teclado: flechas, Enter, Escape) |
+
+- **Rutas** web y API: `GET /buscar/{clientes|productos|proveedores}?q=` y `GET /buscar/direcciones?cliente_id=`; en la API, bajo `/api/buscar/...`.
+- **Permisos**: Cajero/Vendedor busca clientes, productos y direcciones; Bodeguero, productos y proveedores.
+- El formulario sigue enviando el id en un campo oculto, así que la validación del servidor no cambió. Al volver con errores, lo ya elegido se muestra de nuevo.
+- En el pedido, al elegir el cliente se cargan sus direcciones; el botón «Nueva dirección» la registra sin salir (`POST /direcciones` con respuesta JSON).
+
 ## Diseño de las pantallas
 
 Gris industrial con naranja de seguridad, definido con la skill `ui-ux-pro-max`. Blade y Tailwind, sin librerías de componentes.
@@ -145,7 +161,7 @@ CRUD sobre la migración `proveedores`, junto con `empresas`, `telefonos` y `con
 | Escrituras | `app/Services/ProveedorService.php` |
 | Web / API | `Web/ProveedorController`, vistas `resources/views/proveedores/*`; `Api/ProveedorController`, `ProveedorResource`, `ContactoResource` |
 
-- **Empresa compartida**: si el RTN ya es de un cliente jurídico, el proveedor usa esa misma empresa (y actualiza sus datos) en lugar de duplicarla.
+- **Empresa compartida**: si el RTN ya es de un cliente jurídico, el formulario pide confirmarlo («Sí, es la misma empresa», campo `confirmar_rtn`). Confirmado, el proveedor usa esa misma empresa **sin cambiar sus datos** y solo se le agregan los teléfonos nuevos.
 - **Teléfonos**: de 1 a 5 por empresa, de 8 dígitos; al editar se conservan los que siguen, los quitados van a la papelera y se crean los nuevos.
 - **Contactos** desde el detalle del proveedor: nombre, cargo, DNI opcional, correo y teléfono (al menos uno de los dos). Con el DNI de una persona registrada se reutiliza; quitar un contacto conserva la persona y agregarlo de nuevo reactiva el mismo registro.
 - Al eliminar un proveedor (papelera) su empresa se conserva, porque puede ser cliente.
@@ -226,6 +242,8 @@ CRUD sobre la migración `2026_12_12_200025_create_clientes_table.php`: un clien
 - **Búsqueda al escribir** por palabras en nombre, apellido, razón social, DNI, RTN y correo; **filtros** por tipo (natural/jurídico) y papelera; 15 por página (en la API, `per_page`: 10/15/25/50).
 - **Rutas web** (`auth`): `/clientes` (CRUD) y `POST /clientes/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/clientes`, `GET|PUT|DELETE /api/clientes/{id}`, `POST /api/clientes/{id}/restaurar`.
 - El tipo se elige al crear y no cambia. Al eliminar un cliente su persona o empresa se conserva (puede ser empleado, contacto o proveedor).
+- **Persona o empresa ya registrada**: si el DNI es de un empleado o contacto (o el RTN de un proveedor), se pide confirmarlo (`confirmar_dni` / `confirmar_rtn`, con el mismo documento). Se reutiliza sin cambiar sus datos y solo se agregan los teléfonos nuevos (`TelefonoService::agregar`); debe quedar al menos uno. Si ya es cliente (aunque esté en la papelera) se rechaza.
+- **Nuevo cliente sin salir**: ventas, cotizaciones y pedidos tienen el botón «Nuevo cliente», que abre un diálogo (`clientes/_dialogo.blade.php`, `resources/js/dialogos.js`). Envía a `POST /clientes` con `Accept: application/json`, que responde 201 con el cliente, y lo deja elegido.
 - **Teléfonos** (`telefonos[]`, de 1 a 5): deben tener 8 dígitos y se guardan como `9999-1111`, aunque se escriban con espacios o `+504`. Además, se guardan en la persona o la empresa con `TelefonoService` (el mismo que usa Proveedores), así que un cliente jurídico que también es proveedor comparte los números. El listado los muestra y la búsqueda los encuentra.
 
 ## Módulo Direcciones de clientes

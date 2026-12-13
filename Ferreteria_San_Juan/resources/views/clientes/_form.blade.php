@@ -49,6 +49,10 @@
             @error('sexo')<p class="campo-error">{{ $message }}</p>@enderror
         </div>
     @endif
+
+    @unless ($cliente->exists)
+        <x-confirmar-registrado :campo="$tipo === 'natural' ? 'dni' : 'rtn'" :etiqueta="$tipo === 'natural' ? 'Sí, es la misma persona' : 'Sí, es la misma empresa'" class="sm:col-span-2" />
+    @endunless
 </fieldset>
 
 <x-telefonos :numeros="$origen?->telefonos?->pluck('numero')->all() ?? []"

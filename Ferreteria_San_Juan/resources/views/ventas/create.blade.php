@@ -6,8 +6,9 @@
     <h1 class="mb-6 titulo">Nueva venta</h1>
 
     @php
-        // Filas de reserva vacías para trabajar sin JavaScript (las vacías se ignoran).
-        $filas = array_merge(array_values(old('detalles', [])), array_fill(0, 3, []));
+        // Una fila vacía al final para seguir agregando (las vacías se ignoran).
+        $filas = [...array_values(old('detalles', [])), []];
+        $elegidos = app(\App\Queries\BuscadorQuery::class)->productosDeLineas($filas);
     @endphp
 
     <form method="POST" action="{{ route('ventas.store') }}" class="space-y-6 tarjeta"
@@ -17,16 +18,11 @@
         <div class="grid gap-4 sm:grid-cols-3">
             <div class="sm:col-span-2">
                 <label for="cliente_id" class="etiqueta">Cliente</label>
-                <select id="cliente_id" name="cliente_id" class="campo"
-                        @error('cliente_id') aria-invalid="true" aria-describedby="cliente_id-error" @enderror>
-                    <option value="">Consumidor final</option>
-                    @foreach ($clientes as $cliente)
-                        <option value="{{ $cliente->id }}" @selected(old('cliente_id') == $cliente->id)>
-                            {{ $cliente->nombreMostrar() }} · {{ $cliente->documento() }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('cliente_id')<p id="cliente_id-error" class="campo-error">{{ $message }}</p>@enderror
+                <x-buscador name="cliente_id" id="cliente_id" :url="route('buscar.clientes')" :elegido="app(\App\Queries\BuscadorQuery::class)->clientePorId(old('cliente_id'))" :error="$errors->first('cliente_id')"
+                            placeholder="Consumidor final (o busque nombre, DNI, RTN)" />
+                @can('usar', 'clientes.store')
+                    <button type="button" data-nuevo-cliente="cliente_id" class="enlace mt-1 inline-flex min-h-11 items-center gap-1 text-sm"><x-icono nombre="mas" class="size-4!" /> Nuevo cliente</button>
+                @endcan
             </div>
             <div>
                 <label for="metodo_pago_id" class="etiqueta">Método de pago <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -90,4 +86,6 @@
             <a href="{{ route('ventas.index') }}" class="btn btn-secundario">Cancelar</a>
         </div>
     </form>
+
+    @include('clientes._dialogo')
 @endsection

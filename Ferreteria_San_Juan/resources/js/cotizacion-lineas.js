@@ -1,7 +1,10 @@
 // Mejora progresiva de los formularios con líneas de productos
 // (cotizaciones, ventas y compras): agregar/quitar líneas, proponer o mostrar el
 // precio del producto, avisar si falta existencia y calcular totales.
-// Sin JavaScript los formularios funcionan con las filas de reserva.
+// El producto se elige con un buscador (buscador.js): sus datos (precio,
+// existencia) quedan en el campo oculto [data-producto].
+import { elegir } from './buscador';
+
 const lempiras = new Intl.NumberFormat('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function iniciarLineas(form) {
@@ -18,15 +21,15 @@ export function iniciarLineas(form) {
 
     // Cotización: precio editable (input). Venta: precio del producto (solo lectura).
     function precioDe(fila) {
-        const entrada = fila.querySelector('input[data-precio]');
+        const entrada = fila.querySelector('[data-precio-manual]');
         if (entrada) return parseFloat(entrada.value);
-        return parseFloat(fila.querySelector('[data-producto]').selectedOptions[0]?.dataset.precio);
+        return parseFloat(fila.querySelector('[data-producto]').dataset.precio);
     }
 
     function recalcular() {
         let suma = 0;
         for (const fila of cuerpo.querySelectorAll('[data-linea]')) {
-            const opcion = fila.querySelector('[data-producto]').selectedOptions[0];
+            const producto = fila.querySelector('[data-producto]');
             const cantidad = parseFloat(fila.querySelector('[data-cantidad]').value);
             const precio = precioDe(fila);
             const textoPrecio = fila.querySelector('[data-precio-texto]');
@@ -34,7 +37,7 @@ export function iniciarLineas(form) {
 
             const aviso = fila.querySelector('[data-aviso-existencia]');
             if (aviso) {
-                const existencia = parseFloat(opcion?.dataset.existencia);
+                const existencia = parseFloat(producto.dataset.existencia);
                 const falta = Number.isFinite(existencia) && Number.isFinite(cantidad) && cantidad > existencia;
                 aviso.textContent = falta ? `Solo hay ${existencia} en existencia.` : '';
                 aviso.classList.toggle('hidden', !falta);
@@ -68,9 +71,9 @@ export function iniciarLineas(form) {
 
     cuerpo.addEventListener('change', event => {
         if (event.target.matches('[data-producto]')) {
-            const opcion = event.target.selectedOptions[0];
-            const precio = event.target.closest('[data-linea]').querySelector('input[data-precio]');
-            if (precio && opcion?.dataset.precio && precio.value === '') precio.value = opcion.dataset.precio;
+            const propuesto = event.target.dataset.precio;
+            const precio = event.target.closest('[data-linea]').querySelector('[data-precio-manual]');
+            if (precio && propuesto && precio.value === '') precio.value = propuesto;
         }
         recalcular();
     });
@@ -79,7 +82,14 @@ export function iniciarLineas(form) {
     cuerpo.addEventListener('click', event => {
         const boton = event.target.closest('[data-quitar-linea]');
         if (!boton) return;
-        boton.closest('[data-linea]').remove();
+        const fila = boton.closest('[data-linea]');
+        // Queda al menos una fila para seguir agregando productos.
+        if (cuerpo.querySelectorAll('[data-linea]').length === 1) {
+            fila.querySelectorAll('[data-buscador]').forEach(caja => { elegir(caja, null); caja.querySelector('[data-buscador-texto]').value = ''; });
+            fila.querySelectorAll('[data-cantidad], [data-precio-manual]').forEach(campo => { campo.value = ''; });
+        } else {
+            fila.remove();
+        }
         recalcular();
     });
 
@@ -90,7 +100,7 @@ export function iniciarLineas(form) {
             cuerpo.insertAdjacentHTML('beforeend', html);
             const fila = cuerpo.lastElementChild;
             prepararFila(fila);
-            fila.querySelector('[data-producto]')?.focus();
+            fila.querySelector('[data-buscador-texto]')?.focus();
         });
     }
 

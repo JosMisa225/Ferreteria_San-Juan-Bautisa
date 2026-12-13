@@ -40,7 +40,6 @@ class InventarioController extends Controller
         }
 
         return view('inventario.index', $datos + [
-            'productos' => Producto::orderBy('nombre')->get(['id', 'codigo', 'nombre']),
             'tipos' => TipoMovimiento::orderBy('id')->get(['id', 'nombre']),
         ]);
     }
@@ -48,7 +47,6 @@ class InventarioController extends Controller
     public function create(Request $request): View
     {
         return view('inventario.create', [
-            'productos' => Producto::with('unidadMedida')->orderBy('nombre')->get(['id', 'codigo', 'nombre', 'existencia', 'unidad_medida_id']),
             'productoId' => $request->integer('producto_id') ?: null,
         ]);
     }

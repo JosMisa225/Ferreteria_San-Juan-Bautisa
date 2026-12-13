@@ -90,9 +90,6 @@ class PedidoController extends Controller
 
         $venta = $pedido->esDeMostrador() ? $this->venta($pedido->venta_id) : null;
         $datos = $this->catalogos();
-        // Los productos que ya estaban muestran (y conservan) el precio pactado.
-        $pactados = $pedido->detalles->pluck('precio_unitario', 'producto_id');
-        $datos['productos']->each(fn ($p) => $p->precio_venta = $pactados[$p->id] ?? $p->precio_venta);
 
         return view('pedidos.edit', [
             'pedido' => $pedido,
@@ -173,8 +170,6 @@ class PedidoController extends Controller
     private function catalogos(): array
     {
         return [
-            'clientes' => $this->consulta->clientes(),
-            'productos' => $this->consulta->productos(),
             'tiposEntrega' => $this->consulta->tiposEntrega(),
             'canales' => $this->consulta->canales()->where('nombre', '!=', Pedido::MOSTRADOR),
             'metodos' => $this->consulta->metodosPago(),

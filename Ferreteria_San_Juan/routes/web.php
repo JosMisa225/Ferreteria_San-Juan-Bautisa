@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BuscadorController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\CaiController;
 use App\Http\Controllers\Web\ClienteController;
@@ -29,6 +30,11 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     Route::get('/', PanelController::class)->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Buscadores de los formularios: {data: [{id, texto, detalle, datos}]}.
+    foreach (['clientes', 'productos', 'proveedores', 'direcciones'] as $tipo) {
+        Route::get("/buscar/$tipo", [BuscadorController::class, $tipo])->name("buscar.$tipo");
+    }
 
     // Productos (SSR). La papelera es el filtro ver=eliminados del listado.
     Route::post('/productos/{producto}/restaurar', [ProductoController::class, 'restore'])

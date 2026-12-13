@@ -37,4 +37,9 @@ class UpdateClienteRequest extends StoreClienteRequest
     {
         return $this->cliente()->empresa_id;
     }
+
+    protected function registrado(): bool
+    {
+        return false;
+    }
 }

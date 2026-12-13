@@ -217,6 +217,132 @@
       "description": "Resumen del día. Las ventas y el aviso del CAI llegan en null si el rol no puede ver ventas."
     },
     {
+      "name": "Buscador de formularios",
+      "description": "Búsquedas para los campos de búsqueda de los formularios (venta, cotización, compra, pedido, ajuste). Hasta 10 resultados con forma {id, texto, detalle, datos}. Permisos: Cajero/Vendedor usa clientes, productos y direcciones; Bodeguero usa productos y proveedores.",
+      "item": [
+        {
+          "name": "Buscar clientes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/buscar/clientes?q=maria",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "buscar",
+                "clientes"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "maria"
+                }
+              ]
+            },
+            "description": "Por nombre, apellido, razón social, DNI o RTN."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar productos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/buscar/productos?q=martillo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "buscar",
+                "productos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "martillo"
+                }
+              ]
+            },
+            "description": "Por código o nombre. datos: precio, existencia y unidad."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar proveedores",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/buscar/proveedores?q=truper",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "buscar",
+                "proveedores"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "truper"
+                }
+              ]
+            },
+            "description": "Por razón social o RTN."
+          },
+          "response": []
+        },
+        {
+          "name": "Direcciones de un cliente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/buscar/direcciones?cliente_id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "buscar",
+                "direcciones"
+              ],
+              "query": [
+                {
+                  "key": "cliente_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Todas las direcciones del cliente (para el pedido a domicilio)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Productos",
       "description": "CRUD de productos (auth:sanctum, 60 peticiones/min). La auditoría (created_by, updated_by, deleted_by) la asigna el servidor según el token; no se envía. 'existencia' no se acepta: cambia con movimientos de inventario. Requiere catálogos (categorías, unidades, estados) con datos: ajuste los IDs del cuerpo.",
       "item": [
@@ -675,6 +801,50 @@
             "description": "201. Crea la empresa y el cliente en una transacción. telefonos: de 1 a 5, obligatorio, de 8 dígitos; en PUT, la lista reemplaza a la anterior."
           },
           "response": []
+        },
+        {
+          "name": "Crear cliente con DNI ya registrado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"tipo\": \"natural\",\n    \"dni\": \"0801199900001\",\n    \"confirmar_dni\": \"0801199900001\",\n    \"telefonos\": [\n        \"9999-2222\"\n    ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/clientes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "description": "201. Si el DNI ya es de una persona registrada (p. ej. un empleado), sin confirmar_dni responde 422 con errores en dni y confirmar_dni. Con confirmar_dni igual al DNI se reutiliza la persona sin cambiar sus datos (nombre, correo... se ignoran) y solo se agregan los teléfonos nuevos. Para un jurídico es igual con rtn y confirmar_rtn (p. ej. un proveedor que también compra)."
+          },
+          "response": [
+            {
+              "name": "422 falta confirmar",
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n    \"message\": \"Este DNI ya es de Ana López. (y 1 error más)\",\n    \"errors\": {\n        \"dni\": [\n            \"Este DNI ya es de Ana López.\"\n        ],\n        \"confirmar_dni\": [\n            \"Confirme si Ana López es el cliente que está registrando. Se usarán sus datos registrados, sin cambiarlos.\"\n        ]\n    }\n}"
+            }
+          ]
         },
         {
           "name": "Actualizar cliente",
@@ -2019,7 +2189,7 @@
                 "proveedores"
               ]
             },
-            "description": "201. telefonos: de 1 a 5, obligatorio, de 8 dígitos."
+            "description": "201. telefonos: de 1 a 5, obligatorio, de 8 dígitos. Si el RTN ya es de una empresa registrada (p. ej. un cliente jurídico) responde 422 en rtn y confirmar_rtn; con \"confirmar_rtn\" igual al RTN se reutiliza la empresa sin cambiar sus datos y solo se agregan los teléfonos nuevos."
           },
           "response": [
             {

@@ -14,14 +14,12 @@
             <input type="hidden" name="cliente_id" value="{{ $venta->cliente_id }}">
         @else
             <label for="cliente_id" class="etiqueta">{{ $venta ? 'Quién recibe' : 'Cliente' }} <span class="text-red-600" aria-hidden="true">*</span></label>
-            <select id="cliente_id" name="cliente_id" required class="campo" {{ $aria('cliente_id') }}>
-                <option value="">— Seleccione —</option>
-                @foreach ($clientes as $cliente)
-                    <option value="{{ $cliente->id }}" @selected(old('cliente_id', $pedido->cliente_id) == $cliente->id)>{{ $cliente->nombreMostrar() }} · {{ $cliente->documento() }}</option>
-                @endforeach
-            </select>
+            <x-buscador name="cliente_id" id="cliente_id" :url="route('buscar.clientes')" :elegido="app(\App\Queries\BuscadorQuery::class)->clientePorId(old('cliente_id', $pedido->cliente_id))" :error="$errors->first('cliente_id')" requerido
+                        placeholder="Busque por nombre, DNI o RTN" />
+            @can('usar', 'clientes.store')
+                <button type="button" data-nuevo-cliente="cliente_id" class="enlace mt-1 inline-flex min-h-11 items-center gap-1 text-sm"><x-icono nombre="mas" class="size-4!" /> Nuevo cliente</button>
+            @endcan
         @endif
-        @error('cliente_id')<p id="cliente_id-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
     @unless ($venta)
         <div>
@@ -71,21 +69,24 @@
         </div>
         <div data-solo-domicilio class="sm:col-span-2 lg:col-span-3">
             <label for="direccion_cliente_id" class="etiqueta">Dirección de entrega <span class="text-red-600" aria-hidden="true">*</span></label>
-            <select id="direccion_cliente_id" name="direccion_cliente_id" class="campo" {{ $aria('direccion_cliente_id') }}>
-                <option value="">— Seleccione —</option>
-                @foreach ($clientes as $cliente)
-                    @if ($cliente->direcciones->isNotEmpty())
-                        <optgroup label="{{ $cliente->nombreMostrar() }}" data-cliente="{{ $cliente->id }}">
-                            @foreach ($cliente->direcciones as $direccion)
-                                <option value="{{ $direccion->id }}" @selected($direccionElegida == $direccion->id)>{{ $direccion->textoCompleto() }}</option>
-                            @endforeach
-                        </optgroup>
-                    @endif
-                @endforeach
-            </select>
+            @php
+                $clienteElegido = $venta?->cliente_id ?? old('cliente_id', $pedido->cliente_id);
+                $direcciones = app(\App\Queries\BuscadorQuery::class)->direcciones(is_numeric($clienteElegido) ? (int) $clienteElegido : null);
+            @endphp
+            <div class="flex flex-wrap gap-2">
+                <select id="direccion_cliente_id" name="direccion_cliente_id" class="campo min-w-0 flex-1" data-url="{{ route('buscar.direcciones') }}" {{ $aria('direccion_cliente_id') }}>
+                    <option value="">{{ $clienteElegido ? '— Seleccione —' : 'Primero elija el cliente' }}</option>
+                    @foreach ($direcciones as $direccion)
+                        <option value="{{ $direccion['id'] }}" @selected($direccionElegida == $direccion['id'])>{{ $direccion['texto'] }}</option>
+                    @endforeach
+                </select>
+                @can('usar', 'direcciones.store')
+                    <button type="button" data-nueva-direccion class="btn btn-secundario" @disabled(! $clienteElegido)><x-icono nombre="mas" /> Nueva dirección</button>
+                @endcan
+            </div>
             @error('direccion_cliente_id')<p id="direccion_cliente_id-error" class="campo-error">{{ $message }}</p>@enderror
-            <p data-sin-direcciones class="mt-1 hidden text-sm text-amber-700" aria-live="polite">
-                Este cliente no tiene direcciones. <a href="{{ route('direcciones.create') }}" class="enlace">Agréguele una</a> antes de registrar el pedido.
+            <p data-sin-direcciones class="mt-1 text-sm text-amber-700 @if (! $clienteElegido || count($direcciones)) hidden @endif" aria-live="polite">
+                Este cliente no tiene direcciones registradas: agregue una con «Nueva dirección».
             </p>
         </div>
     </div>
@@ -122,9 +123,13 @@
         </div>
     @else
         @php
-            // Filas de reserva vacías para trabajar sin JavaScript (las vacías se ignoran).
+            // Una fila vacía al final para seguir agregando (las vacías se ignoran).
+            // Se conservan los índices del formulario para que cada error salga en su fila.
             $filas = old('detalles', $pedido->detalles->map->only(['producto_id', 'cantidad'])->values()->all());
-            array_push($filas, [], [], []);
+            $filas = is_array($filas) ? $filas : [];
+            $filas[] = [];
+            // Al editar, los productos que ya estaban muestran (y conservan) el precio pactado.
+            $elegidos = app(\App\Queries\BuscadorQuery::class)->productosDeLineas($filas, $pedido->detalles->pluck('precio_unitario', 'producto_id'));
         @endphp
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
@@ -173,3 +178,6 @@
     <textarea id="observacion" name="observacion" rows="2" maxlength="2000" class="campo" {{ $aria('observacion') }}>{{ old('observacion', $pedido->observacion) }}</textarea>
     @error('observacion')<p id="observacion-error" class="campo-error">{{ $message }}</p>@enderror
 </div>
+
+@include('clientes._dialogo')
+@include('direcciones._dialogo')

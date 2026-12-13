@@ -6,10 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Venta\IndexVentaRequest;
 use App\Http\Requests\Venta\StoreVentaRequest;
 use App\Http\Requests\Venta\UpdateVentaRequest;
-use App\Models\Cliente;
 use App\Models\EstadoVenta;
 use App\Models\MetodoPago;
-use App\Models\Producto;
 use App\Models\Venta;
 use App\Queries\FacturaQuery;
 use App\Queries\VentaQuery;
@@ -48,9 +46,6 @@ class VentaController extends Controller
     public function create(): View
     {
         return view('ventas.create', [
-            'clientes' => Cliente::with(['persona', 'empresa'])->orderBy('id')->get(),
-            'productos' => Producto::with('unidadMedida')->orderBy('nombre')
-                ->get(['id', 'codigo', 'nombre', 'precio_venta', 'existencia', 'unidad_medida_id']),
             'metodos' => MetodoPago::orderBy('id')->get(['id', 'nombre']),
             'isv' => (float) config('ferreteria.isv'),
         ]);

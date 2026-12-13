@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Cliente;
 
+use App\Http\Requests\Concerns\ConfirmaRegistrado;
 use App\Http\Requests\Concerns\ValidaTelefonos;
 use App\Models\Cliente;
+use App\Models\Empresa;
 use App\Models\Persona;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -11,9 +13,12 @@ use Illuminate\Validation\Rule;
 /**
  * Crear cliente. Según "tipo" se validan los datos de la persona (natural)
  * o de la empresa (jurídico). Web y API usan esta misma clase.
+ * Si el DNI o el RTN ya está registrado (un empleado, un proveedor...), el
+ * servicio pide confirmarlo (confirmar_dni / confirmar_rtn) y lo reutiliza.
  */
 class StoreClienteRequest extends FormRequest
 {
+    use ConfirmaRegistrado;
     use ValidaTelefonos;
 
     protected function prepareForValidation(): void
@@ -32,15 +37,28 @@ class StoreClienteRequest extends FormRequest
         return $this->input('tipo');
     }
 
-    /** Persona o empresa que se ignora en los unique (al editar). */
+    /** Persona o empresa que se ignora en los unique: al crear, la ya registrada con ese DNI o RTN. */
     protected function personaId(): ?int
     {
-        return null;
+        $dni = $this->input('dni');
+
+        return is_string($dni) ? Persona::withTrashed()->where('dni', $dni)->value('id') : null;
     }
 
     protected function empresaId(): ?int
     {
-        return null;
+        $rtn = $this->input('rtn');
+
+        return $this->tipo() === Cliente::JURIDICO && is_string($rtn) ? Empresa::withTrashed()->where('rtn', $rtn)->value('id') : null;
+    }
+
+    /**
+     * ¿El documento ya es de una persona o empresa registrada? Entonces sus
+     * datos no se piden: el servicio exige confirmarlo y la reutiliza tal cual.
+     */
+    protected function registrado(): bool
+    {
+        return ($this->tipo() === Cliente::NATURAL ? $this->personaId() : $this->empresaId()) !== null;
     }
 
     /**
@@ -75,7 +93,15 @@ class StoreClienteRequest extends FormRequest
         }
 
         // Teléfonos de la persona (natural) o de la empresa (jurídico).
-        return $reglas + $this->reglasTelefonos();
+        $reglas += $this->reglasTelefonos() + ['confirmar_dni' => ['nullable', 'string'], 'confirmar_rtn' => ['nullable', 'string']];
+
+        if ($this->registrado()) { // ya registrada: sus datos no se piden
+            $reglas = $this->sinDatosDelRegistrado($reglas, $this->tipo() === Cliente::NATURAL
+                ? ['rtn', 'nombre', 'apellido', 'sexo', 'correo']
+                : ['razon_social', 'correo', 'direccion']);
+        }
+
+        return $reglas;
     }
 
     /**

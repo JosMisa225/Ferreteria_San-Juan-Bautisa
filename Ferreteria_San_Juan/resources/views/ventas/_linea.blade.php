@@ -1,23 +1,15 @@
-{{-- Una fila de producto. $i es el índice (o __INDICE__ en la plantilla para JS). El precio lo pone el servidor. --}}
+{{-- Una fila de producto. $elegidos: productos ya elegidos por id (BuscadorQuery::productosDeLineas). $i es el índice (o __INDICE__ en la plantilla para JS). El precio lo pone el servidor. --}}
 @php
     $err = fn ($campo) => is_int($i) ? $errors->first("detalles.$i.$campo") : null;
 @endphp
 <tr data-linea>
-    <td class="py-1 pr-2">
+    <td class="min-w-64 py-1 pr-2 align-top">
         <label for="detalles-{{ $i }}-producto" class="sr-only">Producto de la línea</label>
-        <select id="detalles-{{ $i }}-producto" name="detalles[{{ $i }}][producto_id]" data-producto
-                class="campo campo-compacto" @if ($err('producto_id')) aria-invalid="true" @endif>
-            <option value="">— Producto —</option>
-            @foreach ($productos as $producto)
-                <option value="{{ $producto->id }}" data-precio="{{ $producto->precio_venta }}" data-existencia="{{ (float) $producto->existencia }}"
-                        @selected(($linea['producto_id'] ?? null) == $producto->id)>
-                    {{ $producto->codigo }} · {{ $producto->nombre }} — L {{ number_format((float) $producto->precio_venta, 2) }} · hay {{ (float) $producto->existencia }} {{ $producto->unidadMedida?->abreviatura }}
-                </option>
-            @endforeach
-        </select>
-        @if ($err('producto_id'))<p class="campo-error">{{ $err('producto_id') }}</p>@endif
+        <x-buscador name="detalles[{{ $i }}][producto_id]" id="detalles-{{ $i }}-producto" :url="route('buscar.productos')"
+                    :elegido="$elegidos->get($linea['producto_id'] ?? '')" :error="$err('producto_id')" compacto
+                    placeholder="Buscar por código o nombre…" data-producto />
     </td>
-    <td class="py-1 pr-2">
+    <td class="py-1 pr-2 align-top">
         <label for="detalles-{{ $i }}-cantidad" class="sr-only">Cantidad</label>
         <input id="detalles-{{ $i }}-cantidad" name="detalles[{{ $i }}][cantidad]" type="number" step="0.01" min="0.01"
                value="{{ $linea['cantidad'] ?? '' }}" data-cantidad
@@ -25,9 +17,9 @@
         @if ($err('cantidad'))<p class="campo-error">{{ $err('cantidad') }}</p>@endif
         <p data-aviso-existencia class="mt-1 hidden text-xs text-amber-700" aria-live="polite"></p>
     </td>
-    <td class="py-1 pr-2 text-right font-mono" data-precio-texto>—</td>
-    <td class="py-1 pr-2 text-right font-mono" data-subtotal>—</td>
-    <td class="py-1">
+    <td class="py-1 pr-2 pt-3 align-top text-right font-mono" data-precio-texto>—</td>
+    <td class="py-1 pr-2 pt-3 align-top text-right font-mono" data-subtotal>—</td>
+    <td class="py-1 pt-2 align-top">
         <button type="button" data-quitar-linea class="tabla-accion hidden text-red-700">Quitar</button>
     </td>
 </tr>

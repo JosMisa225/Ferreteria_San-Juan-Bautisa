@@ -31,7 +31,7 @@ class CompraWebTest extends TestCase
     public function test_registra_desde_el_formulario_con_filas_vacias(): void
     {
         $this->actingAs($this->usuario)->get('/compras/create')->assertOk()
-            ->assertSee('Distribuidora Truper')->assertSee('name="detalles[0][costo_unitario]"', false);
+            ->assertSee(route('buscar.proveedores'))->assertSee('name="detalles[0][costo_unitario]"', false);
 
         $datos = $this->datosCompra();
         $datos['fecha'] = now()->subHour()->format('Y-m-d\TH:i'); // formato de datetime-local

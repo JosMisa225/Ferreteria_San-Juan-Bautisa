@@ -25,7 +25,8 @@ class ProveedorService
 
     /**
      * Crea el proveedor. Si el RTN ya es de una empresa (p. ej. un cliente
-     * jurídico), la reutiliza y actualiza sus datos: es la misma empresa.
+     * jurídico), la reutiliza solo con confirmación (confirmar_rtn) y sin
+     * cambiar sus datos; solo se le agregan los teléfonos nuevos.
      *
      * @param  array<string, mixed>  $datos  datos validados
      */
@@ -43,13 +44,21 @@ class ProveedorService
                         'rtn' => 'Esta empresa ya es proveedor (revise también la papelera).',
                     ]);
                 }
-                $empresa->update($this->datosEmpresa($datos));
+                if (($datos['confirmar_rtn'] ?? null) !== $datos['rtn']) {
+                    throw ValidationException::withMessages([
+                        'rtn' => "Este RTN ya es de «{$empresa->razon_social}».",
+                        'confirmar_rtn' => 'Confirme si es la misma empresa. Se usarán sus datos registrados, sin cambiarlos.',
+                    ]);
+                }
+                if (! $this->telefonos->agregar($empresa, $datos['telefonos'] ?? [])) {
+                    throw ValidationException::withMessages(['telefonos' => 'Escriba al menos un número de teléfono.']);
+                }
             } else {
                 $empresa = Empresa::create($this->datosEmpresa($datos));
+                $this->telefonos->sincronizar($empresa, $datos['telefonos'] ?? []);
             }
 
             $proveedor = Proveedor::create(['empresa_id' => $empresa->id]);
-            $this->telefonos->sincronizar($empresa, $datos['telefonos'] ?? []);
 
             return $proveedor->load(self::RELACIONES);
         });

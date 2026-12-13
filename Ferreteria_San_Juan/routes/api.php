@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ProveedorController;
 use App\Http\Controllers\Api\RutaController;
 use App\Http\Controllers\Api\VehiculoController;
 use App\Http\Controllers\Api\VentaController;
+use App\Http\Controllers\BuscadorController;
 use Illuminate\Support\Facades\Route;
 
 // Laravel agrega el prefijo /api automáticamente a este archivo.
@@ -31,6 +32,11 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
 
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
+
+    // Buscadores de los formularios: {data: [{id, texto, detalle, datos}]}.
+    foreach (['clientes', 'productos', 'proveedores', 'direcciones'] as $tipo) {
+        Route::get("/buscar/$tipo", [BuscadorController::class, $tipo])->name("api.buscar.$tipo");
+    }
 
     // Productos. La papelera se consulta con GET /productos?ver=eliminados.
     Route::get('/productos', [ProductoController::class, 'index'])->name('api.productos.index');

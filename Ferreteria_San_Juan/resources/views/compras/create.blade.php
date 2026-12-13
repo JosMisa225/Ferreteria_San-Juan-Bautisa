@@ -7,11 +7,12 @@
 
     @php
         $compra = new \App\Models\Compra;
-        // Filas de reserva vacías para trabajar sin JavaScript (las vacías se ignoran).
-        $filas = array_merge(array_values(old('detalles', [])), array_fill(0, 3, []));
+        // Una fila vacía al final para seguir agregando (las vacías se ignoran).
+        $filas = [...array_values(old('detalles', [])), []];
+        $elegidos = app(\App\Queries\BuscadorQuery::class)->productosDeLineas($filas);
     @endphp
 
-    @if ($proveedores->isEmpty())
+    @if (! \App\Models\Proveedor::exists())
         <p class="aviso-atencion mb-4">
             No hay proveedores registrados. <a href="{{ route('proveedores.create') }}" class="underline">Registre uno</a> antes de la compra.
         </p>
@@ -23,16 +24,8 @@
         <div class="grid gap-4 sm:grid-cols-3">
             <div>
                 <label for="proveedor_id" class="etiqueta">Proveedor <span class="text-red-600" aria-hidden="true">*</span></label>
-                <select id="proveedor_id" name="proveedor_id" required class="campo"
-                        @error('proveedor_id') aria-invalid="true" aria-describedby="proveedor_id-error" @enderror>
-                    <option value="">— Seleccione —</option>
-                    @foreach ($proveedores as $proveedor)
-                        <option value="{{ $proveedor->id }}" @selected(old('proveedor_id') == $proveedor->id)>
-                            {{ $proveedor->empresa->razon_social }} · {{ $proveedor->empresa->rtn }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('proveedor_id')<p id="proveedor_id-error" class="campo-error">{{ $message }}</p>@enderror
+                <x-buscador name="proveedor_id" id="proveedor_id" :url="route('buscar.proveedores')" :elegido="app(\App\Queries\BuscadorQuery::class)->proveedorPorId(old('proveedor_id'))" :error="$errors->first('proveedor_id')" requerido
+                            placeholder="Busque por razón social o RTN" />
             </div>
             @include('compras._encabezado')
         </div>

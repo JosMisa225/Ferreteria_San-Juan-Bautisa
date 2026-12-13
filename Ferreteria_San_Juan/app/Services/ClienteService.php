@@ -25,22 +25,56 @@ class ClienteService
     public function __construct(private TelefonoService $telefonos) {}
 
     /**
+     * Si el DNI o el RTN ya es de una persona o empresa registrada (empleado,
+     * contacto, proveedor), se reutiliza solo con confirmación y sin cambiar
+     * sus datos; solo se le agregan los teléfonos nuevos.
+     *
      * @param  array<string, mixed>  $datos  datos validados (incluye "tipo")
      */
     public function crear(array $datos): Cliente
     {
         return DB::transaction(function () use ($datos) {
-            if ($datos['tipo'] === Cliente::NATURAL) {
-                $dueno = Persona::create(Arr::only($datos, self::CAMPOS_PERSONA));
-                $cliente = Cliente::create(['persona_id' => $dueno->id]);
+            $natural = $datos['tipo'] === Cliente::NATURAL;
+            $campo = $natural ? 'dni' : 'rtn';
+            $dueno = ($natural ? Persona::withTrashed() : Empresa::withTrashed())
+                ->where($campo, $datos[$campo])->lockForUpdate()->first();
+
+            if ($dueno) {
+                $this->exigirReutilizable($dueno, $campo, $datos);
+                if (! $this->telefonos->agregar($dueno, $datos['telefonos'] ?? [])) {
+                    throw ValidationException::withMessages(['telefonos' => 'Escriba al menos un número de teléfono.']);
+                }
             } else {
-                $dueno = Empresa::create(Arr::only($datos, self::CAMPOS_EMPRESA));
-                $cliente = Cliente::create(['empresa_id' => $dueno->id]);
+                $dueno = $natural
+                    ? Persona::create(Arr::only($datos, self::CAMPOS_PERSONA))
+                    : Empresa::create(Arr::only($datos, self::CAMPOS_EMPRESA));
+                $this->telefonos->sincronizar($dueno, $datos['telefonos'] ?? []);
             }
-            $this->telefonos->sincronizar($dueno, $datos['telefonos'] ?? []);
+            $cliente = Cliente::create([$natural ? 'persona_id' : 'empresa_id' => $dueno->id]);
 
             return $cliente->load(self::RELACIONES);
         });
+    }
+
+    /** La persona o empresa registrada solo se usa si está activa, aún no es cliente y se confirmó. */
+    private function exigirReutilizable(Persona|Empresa $dueno, string $campo, array $datos): void
+    {
+        $documento = $campo === 'dni' ? 'DNI' : 'RTN';
+        $nombre = $dueno instanceof Persona ? $dueno->nombreCompleto() : "«{$dueno->razon_social}»";
+
+        if ($dueno->trashed()) {
+            throw ValidationException::withMessages([$campo => "El registro con este $documento está eliminado."]);
+        }
+        $columna = $dueno instanceof Persona ? 'persona_id' : 'empresa_id';
+        if (Cliente::withTrashed()->where($columna, $dueno->id)->exists()) {
+            throw ValidationException::withMessages([$campo => 'Ya existe un cliente con este '.$documento.' (revise también la papelera).']);
+        }
+        if (($datos["confirmar_$campo"] ?? null) !== $datos[$campo]) {
+            throw ValidationException::withMessages([
+                $campo => "Este $documento ya es de $nombre.",
+                "confirmar_$campo" => "Confirme si $nombre es el cliente que está registrando. Se usarán sus datos registrados, sin cambiarlos.",
+            ]);
+        }
     }
 
     /**

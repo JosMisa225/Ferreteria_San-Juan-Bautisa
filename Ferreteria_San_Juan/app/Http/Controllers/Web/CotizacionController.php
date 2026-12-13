@@ -6,15 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Cotizacion\IndexCotizacionRequest;
 use App\Http\Requests\Cotizacion\StoreCotizacionRequest;
 use App\Http\Requests\Cotizacion\UpdateCotizacionRequest;
-use App\Models\Cliente;
 use App\Models\Cotizacion;
 use App\Models\EstadoCotizacion;
 use App\Models\MetodoPago;
-use App\Models\Producto;
 use App\Queries\CotizacionQuery;
 use App\Services\CotizacionService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
@@ -50,7 +47,7 @@ class CotizacionController extends Controller
             'fecha_vencimiento' => now()->addDays(15)->toDateString(),
         ]);
 
-        return view('cotizaciones.create', ['cotizacion' => $cotizacion] + $this->opciones());
+        return view('cotizaciones.create', ['cotizacion' => $cotizacion]);
     }
 
     public function store(StoreCotizacionRequest $request): RedirectResponse
@@ -82,7 +79,7 @@ class CotizacionController extends Controller
         return view('cotizaciones.edit', [
             'cotizacion' => $cotizacion,
             'estados' => EstadoCotizacion::where('nombre', '!=', Cotizacion::CONVERTIDA)->orderBy('id')->get(['id', 'nombre']),
-        ] + $this->opciones());
+        ]);
     }
 
     public function update(UpdateCotizacionRequest $request, int $cotizacion): RedirectResponse
@@ -107,18 +104,5 @@ class CotizacionController extends Controller
 
         return redirect()->route('cotizaciones.show', $cotizacion)
             ->with('status', 'Cotización restaurada correctamente.');
-    }
-
-    /**
-     * Clientes y productos activos para los selectores del formulario.
-     *
-     * @return array<string, Collection>
-     */
-    private function opciones(): array
-    {
-        return [
-            'clientes' => Cliente::with(['persona', 'empresa'])->orderBy('id')->get(),
-            'productos' => Producto::with('unidadMedida')->orderBy('nombre')->get(['id', 'codigo', 'nombre', 'precio_venta', 'unidad_medida_id']),
-        ];
     }
 }

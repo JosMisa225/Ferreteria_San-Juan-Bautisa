@@ -1,32 +1,50 @@
-// Mejora progresiva del formulario de pedidos: muestra solo las direcciones del
-// cliente elegido y oculta dirección y envío cuando se retira en tienda.
-// Sin JavaScript se ven todas, agrupadas por cliente, y el servidor valida.
+// Formulario de pedidos: al elegir el cliente carga sus direcciones y oculta
+// dirección y envío cuando se retira en tienda. El servidor valida todo.
 export function iniciarPedido(form) {
     const cliente = form.querySelector('[name=cliente_id]');
     const tipo = form.querySelector('[name=tipo_entrega_id]');
     const direccion = form.querySelector('[name=direccion_cliente_id]');
     const aviso = form.querySelector('[data-sin-direcciones]');
-    const grupos = [...direccion.querySelectorAll('optgroup')];
+    const nueva = form.querySelector('[data-nueva-direccion]');
+    let turno = 0;
 
-    function actualizar() {
-        let delCliente = null;
-        for (const grupo of grupos) {
-            const visible = grupo.dataset.cliente === cliente.value;
-            grupo.hidden = !visible;
-            grupo.disabled = !visible;
-            if (visible) delCliente = grupo;
-        }
-        // Si la dirección elegida es de otro cliente, se limpia; si el cliente tiene una sola, se propone.
-        const elegida = direccion.selectedOptions[0];
-        if (elegida?.value && elegida.parentElement !== delCliente) direccion.value = '';
-        if (!direccion.value && delCliente?.children.length === 1) direccion.value = delCliente.children[0].value;
-
+    function mostrarDomicilio() {
         const aDomicilio = tipo.value === form.dataset.domicilio;
         form.querySelectorAll('[data-solo-domicilio]').forEach(bloque => bloque.classList.toggle('hidden', !aDomicilio));
-        aviso.classList.toggle('hidden', !aDomicilio || !cliente.value || delCliente !== null);
     }
 
-    cliente.addEventListener('change', actualizar);
-    tipo.addEventListener('change', actualizar);
-    actualizar();
+    /** Llena la lista de direcciones; con una sola, la propone. */
+    function llenar(direcciones, elegida = '') {
+        const primera = new Option(cliente.value ? '— Seleccione —' : 'Primero elija el cliente', '');
+        direccion.replaceChildren(primera, ...direcciones.map(d => new Option(d.texto, d.id)));
+        direccion.value = elegida || (direcciones.length === 1 ? String(direcciones[0].id) : '');
+        aviso.classList.toggle('hidden', !cliente.value || direcciones.length > 0);
+        if (nueva) nueva.disabled = !cliente.value;
+    }
+
+    async function cargarDirecciones() {
+        const actual = ++turno;
+        if (!cliente.value) return llenar([]);
+        direccion.replaceChildren(new Option('Cargando direcciones…', ''));
+        const url = new URL(direccion.dataset.url, window.location.href);
+        url.searchParams.set('cliente_id', cliente.value);
+        try {
+            const respuesta = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            if (!respuesta.ok) throw new Error();
+            const { data } = await respuesta.json();
+            if (actual === turno) llenar(data);
+        } catch {
+            if (actual === turno) direccion.replaceChildren(new Option('No se pudieron cargar las direcciones. Recargue la página.', ''));
+        }
+    }
+
+    // La dirección creada en el diálogo se agrega y queda elegida.
+    form.addEventListener('direccion-creada', event => {
+        const opciones = [...direccion.options].slice(1).map(o => ({ id: o.value, texto: o.text }));
+        llenar([...opciones, event.detail], String(event.detail.id));
+    });
+
+    if (cliente.type === 'hidden' && cliente.closest('[data-buscador]')) cliente.addEventListener('change', cargarDirecciones);
+    tipo.addEventListener('change', mostrarDomicilio);
+    mostrarDomicilio();
 }

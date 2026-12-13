@@ -24,12 +24,8 @@
             </div>
             <div class="col-span-2">
                 <label for="producto_id" class="etiqueta">Producto</label>
-                <select id="producto_id" name="producto_id" class="campo">
-                    <option value="">Todos</option>
-                    @foreach ($productos as $p)
-                        <option value="{{ $p->id }}" @selected(($filtros['producto_id'] ?? null) == $p->id)>{{ $p->codigo }} · {{ $p->nombre }}</option>
-                    @endforeach
-                </select>
+                <x-buscador name="producto_id" id="producto_id" :url="route('buscar.productos')" :elegido="app(\App\Queries\BuscadorQuery::class)->productosDeLineas([['producto_id' => $filtros['producto_id'] ?? null]])->first()"
+                            placeholder="Todos (busque uno)" />
             </div>
             <div>
                 <label for="tipo_movimiento_id" class="etiqueta">Tipo</label>

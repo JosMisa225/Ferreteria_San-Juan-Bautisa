@@ -14,6 +14,21 @@ use App\Models\Persona;
 class TelefonoService
 {
     /**
+     * Agrega los números que falten sin quitar ninguno (persona o empresa ya
+     * registrada que se reutiliza). Devuelve si queda al menos un teléfono.
+     *
+     * @param  list<string>  $numeros  ya validados y sin repetidos
+     */
+    public function agregar(Persona|Empresa $dueno, array $numeros): bool
+    {
+        foreach (array_diff($numeros, $dueno->telefonos()->pluck('numero')->all()) as $numero) {
+            $dueno->telefonos()->create(['numero' => $numero]);
+        }
+
+        return $dueno->telefonos()->exists();
+    }
+
+    /**
      * @param  list<string>  $numeros  ya validados y sin repetidos
      */
     public function sincronizar(Persona|Empresa $dueno, array $numeros): void

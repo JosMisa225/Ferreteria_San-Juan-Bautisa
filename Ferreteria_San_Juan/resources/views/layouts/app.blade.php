@@ -46,5 +46,6 @@
             @yield('content')
         </div>
     </main>
+    @stack('dialogos')
 </body>
 </html>

@@ -50,7 +50,7 @@ class VentaWebTest extends TestCase
     public function test_formulario_y_error_de_existencia_por_linea(): void
     {
         $this->actingAs($this->usuario)->get('/ventas/create')->assertOk()
-            ->assertSee('data-form-venta', false)->assertSee('data-existencia="10"', false);
+            ->assertSee('data-form-venta', false)->assertSee(route('buscar.productos'))->assertSee('data-nuevo-cliente', false);
 
         $this->from('/ventas/create')->post('/ventas', $this->datosVenta(['detalles' => [
             ['producto_id' => $this->llave->id, 'cantidad' => '50'],

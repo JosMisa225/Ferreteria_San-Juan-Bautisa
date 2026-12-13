@@ -100,4 +100,28 @@ class ClienteWebTest extends TestCase
         $this->actingAs($this->usuario)->post("/clientes/{$cliente->id}/restaurar")->assertRedirect();
         $this->assertNotSoftDeleted($cliente);
     }
+
+    public function test_dialogo_crea_el_cliente_y_responde_json(): void
+    {
+        $this->actingAs($this->usuario)->postJson('/clientes', [
+            'tipo' => 'natural', 'dni' => '0801199912345', 'nombre' => 'Ana', 'apellido' => 'López',
+        ])->assertUnprocessable()->assertJsonValidationErrors('telefonos');
+
+        $this->postJson('/clientes', [
+            'tipo' => 'natural', 'dni' => '0801199912345', 'nombre' => 'Ana', 'apellido' => 'López', 'telefonos' => ['9999 1111'],
+        ])->assertCreated()->assertJsonPath('data.nombre', 'Ana López')->assertJsonPath('data.documento', '0801199912345');
+    }
+
+    public function test_dni_de_un_empleado_pide_confirmacion_en_el_formulario(): void
+    {
+        $dni = $this->usuario->empleado->persona->dni;
+        $datos = ['tipo' => 'natural', 'dni' => $dni, 'nombre' => 'Otro', 'apellido' => 'Nombre', 'telefonos' => ['9999-1111']];
+
+        $this->actingAs($this->usuario)->from('/clientes/create')->post('/clientes', $datos)
+            ->assertRedirect('/clientes/create');
+        $this->get('/clientes/create')->assertSee('Este DNI ya es de')->assertSee('Sí, es la misma persona')->assertSee('name="confirmar_dni" value="'.$dni.'"', false);
+
+        $this->post('/clientes', $datos + ['confirmar_dni' => $dni])->assertSessionHasNoErrors();
+        $this->assertSame(1, Cliente::count());
+    }
 }

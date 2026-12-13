@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Cliente\IndexClienteRequest;
 use App\Http\Requests\Cliente\StoreClienteRequest;
 use App\Http\Requests\Cliente\UpdateClienteRequest;
+use App\Http\Resources\ClienteResource;
 use App\Models\Cliente;
 use App\Queries\ClienteQuery;
 use App\Services\ClienteService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -35,9 +37,14 @@ class ClienteController extends Controller
         return view('clientes.create', ['cliente' => new Cliente]);
     }
 
-    public function store(StoreClienteRequest $request): RedirectResponse
+    /** Con Accept: application/json (diálogo «Nuevo cliente» de otros formularios) responde el cliente creado. */
+    public function store(StoreClienteRequest $request): RedirectResponse|JsonResponse
     {
         $cliente = $this->servicio->crear($request->validated());
+
+        if ($request->expectsJson()) {
+            return (new ClienteResource($cliente))->response()->setStatusCode(201);
+        }
 
         return redirect()->route('clientes.show', $cliente->id)
             ->with('status', 'Cliente creado correctamente.');

@@ -62,6 +62,7 @@ class ProveedoresSeeder extends Seeder
                 $proveedor = $servicio->crear([
                     'razon_social' => $razonSocial, 'rtn' => $rtn, 'correo' => $correo,
                     'direccion' => $direccion, 'telefonos' => $telefonos,
+                    'confirmar_rtn' => $rtn, // si ya es cliente jurídico, es la misma empresa
                 ]);
 
                 foreach ($contactos as [$nombre, $apellido, $dni, $cargo, $telefono, $correoContacto]) {

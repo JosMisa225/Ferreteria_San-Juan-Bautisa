@@ -7,7 +7,6 @@ use App\Models\Cliente;
 use App\Models\EstadoPedido;
 use App\Models\MetodoPago;
 use App\Models\Pedido;
-use App\Models\Producto;
 use App\Models\Ruta;
 use App\Models\TipoEntrega;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -86,19 +85,6 @@ class PedidoQuery
     public function metodosPago(): Collection
     {
         return MetodoPago::orderBy('id')->get();
-    }
-
-    /** Clientes activos con sus direcciones, para el formulario. */
-    public function clientes(): Collection
-    {
-        return Cliente::with(['persona', 'empresa', 'direcciones'])->get()
-            ->sortBy(fn ($c) => $c->nombreMostrar(), SORT_NATURAL | SORT_FLAG_CASE)->values();
-    }
-
-    public function productos(): Collection
-    {
-        return Producto::with('unidadMedida')->orderBy('nombre')
-            ->get(['id', 'codigo', 'nombre', 'precio_venta', 'existencia', 'unidad_medida_id']);
     }
 
     /** Rutas a las que todavía se les puede asignar un pedido. */

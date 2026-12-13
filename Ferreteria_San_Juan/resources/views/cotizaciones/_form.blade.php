@@ -1,25 +1,21 @@
-{{-- Formulario compartido de crear/editar. Variables: $cotizacion, $clientes, $productos, $estados (solo editar). --}}
+{{-- Formulario compartido de crear/editar. Variables: $cotizacion y $estados (solo editar). Cliente y productos se eligen con buscadores. --}}
 @php
     $lineas = old('detalles', $cotizacion->relationLoaded('detalles')
         ? $cotizacion->detalles->map->only(['producto_id', 'cantidad', 'precio_unitario'])->all()
         : []);
-    // Filas de reserva vacías para trabajar sin JavaScript (las vacías se ignoran).
-    $filas = array_merge(array_values($lineas), array_fill(0, 3, []));
+    // Una fila vacía al final para seguir agregando (las vacías se ignoran).
+    $filas = [...array_values($lineas), []];
+    $elegidos = app(\App\Queries\BuscadorQuery::class)->productosDeLineas($filas);
 @endphp
 
 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <div class="sm:col-span-2">
         <label for="cliente_id" class="etiqueta">Cliente <span class="text-red-600" aria-hidden="true">*</span></label>
-        <select id="cliente_id" name="cliente_id" required class="campo"
-                @error('cliente_id') aria-invalid="true" aria-describedby="cliente_id-error" @enderror>
-            <option value="">Seleccione…</option>
-            @foreach ($clientes as $cliente)
-                <option value="{{ $cliente->id }}" @selected(old('cliente_id', $cotizacion->cliente_id) == $cliente->id)>
-                    {{ $cliente->nombreMostrar() }} · {{ $cliente->documento() }}
-                </option>
-            @endforeach
-        </select>
-        @error('cliente_id')<p id="cliente_id-error" class="campo-error">{{ $message }}</p>@enderror
+        <x-buscador name="cliente_id" id="cliente_id" :url="route('buscar.clientes')" :elegido="app(\App\Queries\BuscadorQuery::class)->clientePorId(old('cliente_id', $cotizacion->cliente_id))" :error="$errors->first('cliente_id')" requerido
+                    placeholder="Busque por nombre, DNI o RTN" />
+        @can('usar', 'clientes.store')
+            <button type="button" data-nuevo-cliente="cliente_id" class="enlace mt-1 inline-flex min-h-11 items-center gap-1 text-sm"><x-icono nombre="mas" class="size-4!" /> Nuevo cliente</button>
+        @endcan
     </div>
     @foreach (['fecha' => 'Fecha', 'fecha_vencimiento' => 'Vence'] as $nombre => $etiqueta)
         <div>
@@ -89,3 +85,5 @@
     <button type="button" data-agregar-linea class="btn btn-secundario mt-2 hidden">+ Agregar producto</button>
     <p class="mt-1 text-sm text-tinta-suave">Las filas sin producto ni cantidad se ignoran. Al elegir un producto se propone su precio de venta.</p>
 </fieldset>
+
+@include('clientes._dialogo')

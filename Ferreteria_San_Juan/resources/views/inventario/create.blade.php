@@ -18,16 +18,8 @@
         <div class="grid gap-4 sm:grid-cols-3">
             <div class="sm:col-span-2">
                 <label for="producto_id" class="etiqueta">Producto <span class="text-red-600" aria-hidden="true">*</span></label>
-                <select id="producto_id" name="producto_id" required class="campo"
-                        @error('producto_id') aria-invalid="true" aria-describedby="producto_id-error" @enderror>
-                    <option value="">— Seleccione —</option>
-                    @foreach ($productos as $p)
-                        <option value="{{ $p->id }}" @selected(old('producto_id', $productoId) == $p->id)>
-                            {{ $p->codigo }} · {{ $p->nombre }} — hay {{ (float) $p->existencia }} {{ $p->unidadMedida?->abreviatura }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('producto_id')<p id="producto_id-error" class="campo-error">{{ $message }}</p>@enderror
+                <x-buscador name="producto_id" id="producto_id" :url="route('buscar.productos')" :elegido="app(\App\Queries\BuscadorQuery::class)->productosDeLineas([['producto_id' => old('producto_id', $productoId)]])->first()" :error="$errors->first('producto_id')" requerido
+                            placeholder="Busque por código o nombre" />
             </div>
             <div>
                 <label for="cantidad" class="etiqueta">Cantidad <span class="text-red-600" aria-hidden="true">*</span></label>

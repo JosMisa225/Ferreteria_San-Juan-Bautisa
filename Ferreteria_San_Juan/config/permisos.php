@@ -14,6 +14,7 @@ return [
     'roles' => [
         'Cajero/Vendedor' => [
             'ventas.index', 'ventas.show', 'ventas.factura', 'ventas.create', 'ventas.store', // no edita, anula ni elimina
+            'buscar.clientes', 'buscar.productos', 'buscar.direcciones',
             'cotizaciones.*', 'clientes.*', 'direcciones.*', 'pedidos.*',
             'productos.index', 'productos.show',
             'rutas.index', 'rutas.show', 'rutas.catalogos',
@@ -21,6 +22,7 @@ return [
         ],
 
         'Bodeguero' => [
+            'buscar.productos', 'buscar.proveedores',
             'productos.*', 'compras.*', 'proveedores.*', 'inventario.*', 'rutas.*', 'vehiculos.*',
             'clientes.index', 'clientes.show', 'direcciones.index', 'direcciones.show',
             'pedidos.index', 'pedidos.show', 'pedidos.catalogos', 'pedidos.preparar', 'pedidos.ruta',

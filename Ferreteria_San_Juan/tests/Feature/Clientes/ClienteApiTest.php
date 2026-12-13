@@ -206,4 +206,41 @@ class ClienteApiTest extends TestCase
         $this->postJson('/api/clientes', $this->natural(['nombre' => 'María José', 'apellido' => "Núñez-O'Connor", 'telefonos' => ['50499991111']]))
             ->assertCreated()->assertJsonPath('data.telefonos', ['9999-1111']);
     }
+
+    public function test_un_empleado_puede_ser_cliente_si_se_confirma_su_dni(): void
+    {
+        Sanctum::actingAs($this->a);
+        $persona = $this->b->empleado->persona;
+        $datos = $this->natural(['dni' => $persona->dni, 'nombre' => 'Otro', 'telefonos' => ['9876-5432']]);
+
+        $this->postJson('/api/clientes', $datos)->assertUnprocessable()
+            ->assertJsonValidationErrors(['dni', 'confirmar_dni']);
+
+        $this->postJson('/api/clientes', $datos + ['confirmar_dni' => $persona->dni])->assertCreated()
+            ->assertJsonPath('data.persona.id', $persona->id);
+
+        $this->assertSame(1, Persona::where('dni', $persona->dni)->count());
+        $this->assertNotSame('Otro', $persona->fresh()->nombre); // sus datos no cambian
+        $this->assertSame(['9876-5432'], $persona->telefonos()->pluck('numero')->all());
+
+        // Ya es cliente: no se puede registrar otra vez.
+        $this->postJson('/api/clientes', $datos + ['confirmar_dni' => $persona->dni])->assertUnprocessable()
+            ->assertJsonValidationErrors('dni');
+    }
+
+    public function test_un_proveedor_puede_ser_cliente_juridico_si_se_confirma_su_rtn(): void
+    {
+        Sanctum::actingAs($this->a);
+        $this->postJson('/api/proveedores', [
+            'razon_social' => 'Ferretera del Sur', 'rtn' => '08019012345678', 'telefonos' => ['2782-1111'],
+        ])->assertCreated();
+
+        $this->postJson('/api/clientes', $this->juridico())->assertUnprocessable()
+            ->assertJsonValidationErrors(['rtn' => 'Ferretera del Sur', 'confirmar_rtn']);
+
+        $this->postJson('/api/clientes', $this->juridico(['confirmar_rtn' => '08019012345678']))->assertCreated();
+        $this->assertSame(1, Empresa::count());
+        $this->assertSame('Ferretera del Sur', Empresa::first()->razon_social);
+        $this->assertEqualsCanonicalizing(['2782-1111', '2782-0000'], Empresa::first()->telefonos()->pluck('numero')->all());
+    }
 }

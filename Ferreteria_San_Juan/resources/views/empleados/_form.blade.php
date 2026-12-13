@@ -31,19 +31,9 @@
         </select>
         @error('sexo')<p class="campo-error">{{ $message }}</p>@enderror
     </div>
-    @error('confirmar_dni')
-        <div class="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-3" role="alert">
-            <p>{{ $message }}</p>
-            <label class="mt-2 flex min-h-11 items-center gap-2 font-medium">
-                <input type="checkbox" name="confirmar_dni" value="{{ old('dni') }}">
-                Sí, es la misma persona
-            </label>
-        </div>
-    @enderror
-    @if (! $empleado->exists && old('confirmar_dni') && ! $errors->has('confirmar_dni'))
-        <input type="hidden" name="confirmar_dni" value="{{ old('confirmar_dni') }}">
-        <p class="text-sm text-tinta-suave sm:col-span-3">Se usarán los datos ya registrados de la persona con DNI {{ old('confirmar_dni') }}.</p>
-    @endif
+    @unless ($empleado->exists)
+        <x-confirmar-registrado campo="dni" class="sm:col-span-3" />
+    @endunless
 </fieldset>
 
 <fieldset class="grid gap-4 sm:grid-cols-3">

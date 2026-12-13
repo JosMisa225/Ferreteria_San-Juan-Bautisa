@@ -25,7 +25,7 @@
 </div>
 
 @unless ($proveedor->exists)
-    <p class="text-sm text-tinta-suave">Si el RTN ya pertenece a un cliente jurídico, se usa la misma empresa y se actualizan sus datos.</p>
+    <x-confirmar-registrado campo="rtn" etiqueta="Sí, es la misma empresa" />
 @endunless
 
 <x-telefonos :numeros="$empresa?->telefonos->pluck('numero')->all() ?? []" />

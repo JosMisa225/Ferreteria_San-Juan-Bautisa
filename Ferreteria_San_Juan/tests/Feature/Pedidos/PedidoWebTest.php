@@ -26,7 +26,7 @@ class PedidoWebTest extends TestCase
     {
         $ruta = $this->crearRuta();
         $this->actingAs($this->usuario)->get(route('pedidos.create'))->assertOk()
-            ->assertSee('Barrio El Centro')->assertDontSee(Pedido::MOSTRADOR);
+            ->assertSee('Primero elija el cliente')->assertSee('Nuevo cliente')->assertDontSee(Pedido::MOSTRADOR);
 
         $datos = $this->datos(['observacion' => 'Portón azul']);
         $datos['detalles'][] = ['producto_id' => '', 'cantidad' => ''];
@@ -114,5 +114,20 @@ class PedidoWebTest extends TestCase
         $this->post(route('pedidos.restore', $pedido->id))->assertRedirect(route('pedidos.show', $pedido->id));
         $this->post(route('pedidos.cancelar', $pedido->id))->assertSessionHasNoErrors();
         $this->get(route('pedidos.show', $pedido->id))->assertOk()->assertDontSee('Guardar ruta');
+    }
+
+    public function test_nueva_direccion_desde_el_dialogo_responde_json(): void
+    {
+        $this->actingAs($this->usuario)->postJson(route('direcciones.store'), ['cliente_id' => $this->cliente->id])
+            ->assertUnprocessable()->assertJsonValidationErrors(['direccion', 'ciudad']);
+
+        $id = $this->postJson(route('direcciones.store'), [
+            'cliente_id' => $this->cliente->id, 'direccion' => 'Colonia Los Pinos', 'ciudad' => 'Choluteca',
+        ])->assertCreated()->assertJsonPath('data.cliente.id', $this->cliente->id)->json('data.id');
+
+        // Al volver con error, el formulario trae solo las direcciones del cliente elegido.
+        $this->from(route('pedidos.create'))->post(route('pedidos.store'), ['cliente_id' => $this->cliente->id])
+            ->assertRedirect(route('pedidos.create'));
+        $this->get(route('pedidos.create'))->assertSee('<option value="'.$id.'"', false)->assertSee('Colonia Los Pinos');
     }
 }

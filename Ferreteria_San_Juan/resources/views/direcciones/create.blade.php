@@ -9,17 +9,8 @@
         @csrf
         <div>
             <label for="cliente_id" class="etiqueta">Cliente <span class="text-red-600" aria-hidden="true">*</span></label>
-            <select id="cliente_id" name="cliente_id" required
-                    class="campo"
-                    @error('cliente_id') aria-invalid="true" aria-describedby="cliente_id-error" @enderror>
-                <option value="">— Seleccione —</option>
-                @foreach ($clientes as $cliente)
-                    <option value="{{ $cliente->id }}" @selected(old('cliente_id', $clienteId) == $cliente->id)>
-                        {{ $cliente->nombreMostrar() }} · {{ $cliente->documento() }}
-                    </option>
-                @endforeach
-            </select>
-            @error('cliente_id')<p id="cliente_id-error" class="campo-error">{{ $message }}</p>@enderror
+            <x-buscador name="cliente_id" id="cliente_id" :url="route('buscar.clientes')" :elegido="app(\App\Queries\BuscadorQuery::class)->clientePorId(old('cliente_id', $clienteId))" :error="$errors->first('cliente_id')" requerido
+                        placeholder="Busque por nombre, DNI o RTN" />
         </div>
 
         @include('direcciones._form')

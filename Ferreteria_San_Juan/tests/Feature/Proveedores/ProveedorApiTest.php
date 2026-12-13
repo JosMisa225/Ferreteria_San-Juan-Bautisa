@@ -100,12 +100,20 @@ class ProveedorApiTest extends TestCase
             'tipo' => 'juridico', 'razon_social' => 'Constructora El Sur', 'rtn' => '06019012345601',
         ]));
 
-        $data = $this->crear(['rtn' => '06019012345601', 'razon_social' => 'Constructora El Sur S. de R.L.']);
+        $cambios = ['rtn' => '06019012345601', 'razon_social' => 'Otro nombre', 'telefonos' => []];
+        $this->postJson('/api/proveedores', $this->datos(['telefonos' => ['2552-0000']] + $cambios))->assertUnprocessable()
+            ->assertJsonValidationErrors(['rtn' => '«Constructora El Sur»', 'confirmar_rtn']);
+        // Confirmada, sin teléfonos: la empresa tampoco tiene ninguno.
+        $this->postJson('/api/proveedores', $this->datos($cambios + ['confirmar_rtn' => '06019012345601']))
+            ->assertUnprocessable()->assertJsonValidationErrors('telefonos');
+
+        $data = $this->crear(['confirmar_rtn' => '06019012345601', 'telefonos' => ['2552-0000']] + $cambios);
 
         $this->assertSame($cliente->empresa_id, $data['empresa']['id']);
         $this->assertTrue($data['es_cliente']);
         $this->assertSame(1, Empresa::count());
-        $this->assertSame('Constructora El Sur S. de R.L.', $cliente->empresa->fresh()->razon_social);
+        $this->assertSame('Constructora El Sur', $cliente->empresa->fresh()->razon_social); // sus datos no cambian
+        $this->assertSame(['2552-0000'], $data['telefonos']);
 
         // La misma empresa no puede ser proveedor dos veces.
         $this->postJson('/api/proveedores', $this->datos(['rtn' => '06019012345601']))
@@ -195,7 +203,7 @@ class ProveedorApiTest extends TestCase
         $this->comoActor(fn () => app(ClienteService::class)->crear([
             'tipo' => 'juridico', 'razon_social' => 'Bloquera Central', 'rtn' => '08019015555505',
         ]));
-        $this->crear(['rtn' => '08019015555505', 'razon_social' => 'Bloquera Central']);
+        $this->crear(['rtn' => '08019015555505', 'razon_social' => 'Bloquera Central', 'confirmar_rtn' => '08019015555505']);
 
         $this->getJson('/api/proveedores?q=distribuidora')->assertJsonPath('meta.total', 1);
         $this->getJson('/api/proveedores?q=pedro')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.contactos_count', 1);

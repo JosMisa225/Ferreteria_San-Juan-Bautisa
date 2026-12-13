@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Direccion\IndexDireccionRequest;
 use App\Http\Requests\Direccion\StoreDireccionRequest;
 use App\Http\Requests\Direccion\UpdateDireccionRequest;
+use App\Http\Resources\DireccionResource;
 use App\Models\Cliente;
 use App\Models\DireccionCliente;
 use App\Queries\DireccionQuery;
 use App\Services\DireccionService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -46,15 +48,19 @@ class DireccionController extends Controller
     {
         return view('direcciones.create', [
             'direccion' => new DireccionCliente,
-            'clientes' => Cliente::with(['persona', 'empresa'])->orderBy('id')->get(),
             'clienteId' => $request->integer('cliente_id') ?: null,
             'ciudades' => $this->consulta->ciudades(),
         ]);
     }
 
-    public function store(StoreDireccionRequest $request): RedirectResponse
+    /** Con Accept: application/json (diálogo «Nueva dirección» del pedido) responde la dirección creada. */
+    public function store(StoreDireccionRequest $request): RedirectResponse|JsonResponse
     {
         $direccion = $this->servicio->crear($request->validated());
+
+        if ($request->expectsJson()) {
+            return (new DireccionResource($direccion))->response()->setStatusCode(201);
+        }
 
         return redirect()->route('clientes.show', $direccion->cliente_id)->with('status', 'Dirección agregada.');
     }
