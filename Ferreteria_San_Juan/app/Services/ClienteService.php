@@ -108,7 +108,7 @@ class ClienteService
 
     /**
      * Borrado suave del cliente. Su persona o empresa se conserva:
-     * puede ser también empleado, contacto o proveedor.
+     * puede ser también empleado o proveedor.
      */
     public function eliminar(int $id): void
     {

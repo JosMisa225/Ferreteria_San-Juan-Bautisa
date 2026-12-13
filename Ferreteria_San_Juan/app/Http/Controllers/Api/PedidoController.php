@@ -31,13 +31,12 @@ class PedidoController extends Controller
         return PedidoResource::collection($this->consulta->paginar($request->filtros()));
     }
 
-    /** GET /api/pedidos/catalogos — estados, tipos de entrega, canales, métodos de pago y rutas programadas. */
+    /** GET /api/pedidos/catalogos — estados, tipos de entrega, métodos de pago y rutas programadas. */
     public function catalogos(): JsonResponse
     {
         return response()->json(['data' => [
             'estados' => $this->consulta->estados()->map->only(['id', 'nombre']),
             'tipos_entrega' => $this->consulta->tiposEntrega()->map->only(['id', 'nombre']),
-            'canales' => $this->consulta->canales()->map->only(['id', 'nombre']),
             'metodos_pago' => $this->consulta->metodosPago()->map->only(['id', 'nombre']),
             'rutas_programadas' => $this->consulta->rutasProgramadas()->map(fn ($r) => [
                 'id' => $r->id, 'codigo' => $r->codigo, 'fecha' => $r->fecha->toDateString(), 'vehiculo' => $r->vehiculo?->descripcion(),
@@ -81,6 +80,12 @@ class PedidoController extends Controller
     public function entregar(int $pedido): PedidoResource
     {
         return new PedidoResource($this->servicio->entregar($pedido));
+    }
+
+    /** POST /api/pedidos/{id}/regresar — Preparando → Recibido (se preparó por error). */
+    public function regresar(int $pedido): PedidoResource
+    {
+        return new PedidoResource($this->servicio->regresar($pedido));
     }
 
     /** POST /api/pedidos/{id}/devolver */

@@ -36,7 +36,7 @@ class CatalogosSeederTest extends TestCase
         $this->assertSame(3, MetodoPago::count());
         $this->assertSame('m³', UnidadMedida::where('nombre', 'Metro cúbico')->value('abreviatura'));
         $this->assertSame('salida', TipoMovimiento::where('nombre', 'Salida por venta')->value('naturaleza'));
-        $this->assertSame(4, TipoMovimiento::where('naturaleza', 'entrada')->count());
+        $this->assertSame(5, TipoMovimiento::where('naturaleza', 'entrada')->count());
 
         // Todos los registros quedan atribuidos al administrador.
         $this->assertSame(0, Categoria::where('created_by', '!=', $admin->id)->count());
@@ -50,7 +50,7 @@ class CatalogosSeederTest extends TestCase
 
         $this->assertSame(5, Categoria::count());
         $this->assertSame(7, UnidadMedida::count());
-        $this->assertSame(7, TipoMovimiento::count());
+        $this->assertSame(8, TipoMovimiento::count());
     }
 
     public function test_con_catalogos_se_puede_crear_un_producto_por_la_api(): void

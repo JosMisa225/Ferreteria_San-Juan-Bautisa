@@ -4,7 +4,6 @@ namespace Tests\Feature\Compras;
 
 use App\Models\Cliente;
 use App\Models\Compra;
-use App\Models\ContactoEmpresa;
 use App\Models\MovimientoInventario;
 use App\Models\Producto;
 use App\Models\Proveedor;
@@ -13,6 +12,7 @@ use Database\Seeders\ComprasSeeder;
 use Database\Seeders\ProveedoresSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ComprasSeederTest extends TestCase
@@ -34,7 +34,11 @@ class ComprasSeederTest extends TestCase
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
         $this->assertSame(5, Proveedor::count());
-        $this->assertSame(7, ContactoEmpresa::count());
+        // Cada proveedor surte al menos una categoría (9 en total) y casi todos tienen persona de contacto.
+        $this->assertSame(9, DB::table('categoria_proveedor')->count());
+        $this->assertSame(4, Proveedor::whereNotNull('contacto')->count());
+        $this->assertSame(['Construcción'], Proveedor::whereHas('empresa', fn ($e) => $e->where('rtn', '08019015000202'))
+            ->firstOrFail()->categorias->pluck('nombre')->all());
         // Inversiones Pacífico es cliente y proveedor con la misma empresa.
         $this->assertSame(1, Proveedor::whereIn('empresa_id', Cliente::whereNotNull('empresa_id')->pluck('empresa_id'))->count());
 
@@ -59,7 +63,7 @@ class ComprasSeederTest extends TestCase
         $this->seed([ProveedoresSeeder::class, ComprasSeeder::class]);
 
         $this->assertSame(5, Proveedor::count());
-        $this->assertSame(7, ContactoEmpresa::count());
+        $this->assertSame(9, DB::table('categoria_proveedor')->count());
         $this->assertSame(5, Compra::count());
     }
 }

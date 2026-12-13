@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Proveedores;
 
-use App\Models\CargoContacto;
+use App\Models\Categoria;
 use App\Models\Proveedor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,7 +15,7 @@ class ProveedorWebTest extends TestCase
 
     private User $usuario;
 
-    private CargoContacto $agente;
+    private Categoria $construccion;
 
     protected function setUp(): void
     {
@@ -24,7 +24,8 @@ class ProveedorWebTest extends TestCase
         $this->usuario = $this->crearUsuario();
         try {
             Auth::setUser($this->usuario);
-            $this->agente = CargoContacto::create(['nombre' => 'Agente de ventas']);
+            $this->construccion = Categoria::create(['nombre' => 'Construcción']);
+            Categoria::create(['nombre' => 'Pintura']);
         } finally {
             Auth::forgetGuards();
         }
@@ -39,6 +40,8 @@ class ProveedorWebTest extends TestCase
             'correo' => '',
             'direccion' => '',
             'telefonos' => ['2440-1234', '', '', '', ''],
+            'contacto' => 'Pedro Álvarez',
+            'categorias' => [$this->construccion->id],
         ], $cambios);
     }
 
@@ -50,42 +53,27 @@ class ProveedorWebTest extends TestCase
 
     public function test_crea_edita_y_muestra(): void
     {
-        $this->actingAs($this->usuario)->get('/proveedores/create')->assertOk()->assertSee('name="telefonos[]"', false);
+        $this->actingAs($this->usuario)->get('/proveedores/create')->assertOk()->assertSee('name="telefonos[]"', false)
+            ->assertSee('name="categorias[]"', false)->assertSee('Pintura')->assertDontSee('Los contactos se agregan');
 
         $this->post('/proveedores', $this->formulario())
             ->assertRedirect(route('proveedores.show', Proveedor::firstOrFail()->id))->assertSessionHas('status');
         $proveedor = Proveedor::firstOrFail();
 
-        $this->get(route('proveedores.edit', $proveedor->id))->assertOk()->assertSee('value="2440-1234"', false);
+        $this->get(route('proveedores.edit', $proveedor->id))->assertOk()->assertSee('value="2440-1234"', false)
+            ->assertSee('value="'.$this->construccion->id.'" class="size-4 accent-marca"'."\n".'                       checked', false);
         $this->put(route('proveedores.update', $proveedor->id), $this->formulario(['telefonos' => ['2440-1234', '2440-5678', '', '', '']]))
             ->assertRedirect(route('proveedores.show', $proveedor->id));
 
         $this->get(route('proveedores.show', $proveedor->id))->assertOk()
-            ->assertSee('2440-1234, 2440-5678')->assertSee('todavía no tiene contactos');
+            ->assertSee('2440-1234, 2440-5678')->assertSee('Pedro Álvarez')->assertSee('Surte')->assertSee('Construcción');
     }
 
     public function test_errores_por_campo(): void
     {
         $this->actingAs($this->usuario)->from('/proveedores/create')
-            ->post('/proveedores', $this->formulario(['rtn' => '123', 'telefonos' => ['x', '', '', '', '']]))
-            ->assertRedirect('/proveedores/create')->assertSessionHasErrors(['rtn', 'telefonos.0']);
-    }
-
-    public function test_contactos_desde_el_detalle(): void
-    {
-        $this->actingAs($this->usuario)->post('/proveedores', $this->formulario());
-        $proveedor = Proveedor::firstOrFail();
-
-        $this->post(route('proveedores.contactos.store', $proveedor->id), [
-            'nombre' => 'Pedro', 'apellido' => 'Álvarez', 'cargo_contacto_id' => $this->agente->id, 'telefono' => '9876-5432',
-        ])->assertRedirect(route('proveedores.show', $proveedor->id));
-
-        $contacto = $proveedor->contactos()->firstOrFail();
-        $this->get(route('proveedores.show', $proveedor->id))->assertSee('Pedro Álvarez')->assertSee('9876-5432');
-
-        $this->delete(route('proveedores.contactos.destroy', [$proveedor->id, $contacto->id]))
-            ->assertRedirect(route('proveedores.show', $proveedor->id));
-        $this->get(route('proveedores.show', $proveedor->id))->assertDontSee('Pedro Álvarez');
+            ->post('/proveedores', $this->formulario(['rtn' => '123', 'telefonos' => ['x', '', '', '', ''], 'categorias' => null]))
+            ->assertRedirect('/proveedores/create')->assertSessionHasErrors(['rtn', 'telefonos.0', 'categorias']);
     }
 
     public function test_listado_parcial_y_papelera(): void
@@ -95,6 +83,7 @@ class ProveedorWebTest extends TestCase
 
         $this->get('/proveedores?q=aceros', ['X-Requested-With' => 'XMLHttpRequest'])
             ->assertOk()->assertSee('Aceros del Norte')->assertDontSee('<html', false);
+        $this->get('/proveedores')->assertSee('Todas las categorías');
 
         $this->delete(route('proveedores.destroy', $proveedor->id))->assertRedirect(route('proveedores.index'));
         $this->get('/proveedores?ver=eliminados')->assertSee('Restaurar');

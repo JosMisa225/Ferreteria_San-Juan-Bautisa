@@ -100,6 +100,9 @@ async function buscar(caja) {
     e.control = new AbortController();
     const url = new URL(caja.dataset.url, window.location.href);
     url.searchParams.set('q', texto.value.trim());
+    // data-con: otro campo del formulario que acota la búsqueda (p. ej. proveedor_id).
+    const otro = caja.dataset.con && caja.closest('form')?.querySelector(`[name="${caja.dataset.con}"]`);
+    if (otro?.value) url.searchParams.set(caja.dataset.con, otro.value);
     e.resultados = [];
     mostrar(caja, 'Buscando…');
     try {

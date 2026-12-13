@@ -14,29 +14,30 @@ class ProveedorQuery
     public const POR_PAGINA = 15;
 
     /**
-     * @param  array{q?:string,ver?:string,per_page?:int}  $filtros
+     * @param  array{q?:string,categoria_id?:int,ver?:string,per_page?:int}  $filtros
      */
     public function paginar(array $filtros): LengthAwarePaginator
     {
         $consulta = Proveedor::query()
-            ->with(['empresa.telefonos', 'empresa.cliente'])
-            ->withCount('contactos');
+            ->with(['empresa.telefonos', 'empresa.cliente', 'categorias']);
 
         if (($filtros['ver'] ?? 'activos') === 'eliminados') {
             $consulta->onlyTrashed();
         }
 
-        // Cada palabra en razón social, RTN, correo, teléfonos o nombre de un contacto.
+        // Solo los que surten esa categoría.
+        if (! empty($filtros['categoria_id'])) {
+            $consulta->whereHas('categorias', fn ($c) => $c->where('categorias.id', $filtros['categoria_id']));
+        }
+
+        // Cada palabra en razón social, RTN, correo, teléfonos o persona de contacto.
         foreach (preg_split('/\s+/', trim($filtros['q'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $palabra) {
             $texto = '%'.$palabra.'%';
-            $consulta->whereHas('empresa', function ($e) use ($texto) {
-                $e->where(fn ($q) => $q->where('razon_social', 'like', $texto)
+            $consulta->where(fn ($p) => $p->where('contacto', 'like', $texto)
+                ->orWhereHas('empresa', fn ($e) => $e->where(fn ($q) => $q->where('razon_social', 'like', $texto)
                     ->orWhere('rtn', 'like', $texto)
                     ->orWhere('correo', 'like', $texto)
-                    ->orWhereHas('telefonos', fn ($t) => $t->where('numero', 'like', $texto))
-                    ->orWhereHas('contactos.persona', fn ($p) => $p->where('nombre', 'like', $texto)
-                        ->orWhere('apellido', 'like', $texto)));
-            });
+                    ->orWhereHas('telefonos', fn ($t) => $t->where('numero', 'like', $texto)))));
         }
 
         return $consulta

@@ -53,6 +53,7 @@ class CaiApiTest extends TestCase
             for ($i = 0; $i < $n; $i++) {
                 app(VentaService::class)->crear([
                     'metodo_pago_id' => $this->efectivo->id,
+                    'monto_recibido' => 100000,
                     'detalles' => [['producto_id' => $this->martillo->id, 'cantidad' => 1]],
                 ]);
             }

@@ -25,7 +25,7 @@ return [
             'buscar.productos', 'buscar.catalogo', 'buscar.proveedores',
             'productos.*', 'compras.*', 'proveedores.*', 'inventario.*', 'rutas.*', 'vehiculos.*',
             'clientes.index', 'clientes.show', 'direcciones.index', 'direcciones.show',
-            'pedidos.index', 'pedidos.show', 'pedidos.catalogos', 'pedidos.preparar', 'pedidos.ruta',
+            'pedidos.index', 'pedidos.show', 'pedidos.catalogos', 'pedidos.preparar', 'pedidos.regresar', 'pedidos.ruta',
         ],
     ],
 ];

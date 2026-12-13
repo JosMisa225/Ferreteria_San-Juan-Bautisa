@@ -19,7 +19,7 @@
             @endif
             @if ($porEntregar)
                 @can('usar', 'pedidos.create')
-                    <a href="{{ route('pedidos.create', ['venta' => $venta->id]) }}" class="btn btn-primario">Programar entrega</a>
+                    <a href="{{ route('pedidos.create', ['venta' => $venta->id]) }}" class="btn btn-primario">Programar entrega a domicilio</a>
                 @endcan
             @endif
             @if ($venta->estaPagada())
@@ -55,7 +55,7 @@
             'Cliente' => $venta->cliente ? $venta->nombreCliente().' · '.$venta->cliente->documento() : 'Consumidor final',
             'Vendedor' => trim(($venta->empleado?->persona?->nombre ?? '').' '.($venta->empleado?->persona?->apellido ?? '')) ?: '—',
             'Fecha' => $venta->fecha?->format('d/m/Y H:i'),
-            'Método de pago' => $venta->metodoPago?->nombre,
+            'Cobro' => $venta->descripcionCobro(),
             'Cotización' => $venta->cotizacion?->codigo ?? '—',
             'CAI' => $venta->factura?->cai?->codigo ?? '—',
             'Registrada' => $venta->created_at?->format('d/m/Y H:i').' por usuario #'.$venta->created_by,

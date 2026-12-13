@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
  * operación es una sola transacción.
  *
  * Reglas:
- *  - el DNI de una persona ya registrada (cliente, contacto) se reutiliza solo
+ *  - el DNI de una persona ya registrada (p. ej. un cliente) se reutiliza solo
  *    si se confirma, y sin cambiar sus datos;
  *  - la fecha de contratación no se edita;
  *  - la cuenta (users) es opcional y no se borra nunca: el acceso sigue al

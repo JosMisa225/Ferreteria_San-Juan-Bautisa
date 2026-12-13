@@ -42,6 +42,7 @@ class FacturaQuery
             ],
             'vendedor' => trim($venta->empleado?->persona?->nombre.' '.$venta->empleado?->persona?->apellido) ?: null,
             'metodo_pago' => $venta->metodoPago?->nombre,
+            'cobro' => $venta->descripcionCobro(),
             'lineas' => $venta->detalles->map(fn ($linea) => [
                 'codigo' => $linea->producto?->codigo,
                 'producto' => $linea->producto?->nombre,

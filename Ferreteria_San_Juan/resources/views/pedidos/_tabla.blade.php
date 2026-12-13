@@ -31,7 +31,7 @@
                     <tr>
                         <td class="font-mono">{{ $pedido->codigo }}</td>
                         <td class="whitespace-nowrap">{{ $pedido->fecha?->format('d/m/Y') }}</td>
-                        <td>{{ $pedido->cliente?->nombreMostrar() }}<br><span class="text-sm text-tinta-suave">{{ $pedido->canal?->nombre }}</span></td>
+                        <td>{{ $pedido->cliente?->nombreMostrar() }}<br><span class="text-sm text-tinta-suave">{{ $pedido->esDeMostrador() ? 'Entrega de la venta #'.$pedido->venta_id : 'Encargo' }}</span></td>
                         <td class="min-w-44">{{ $pedido->direccion ? $pedido->direccion->direccion.', '.$pedido->direccion->ciudad : $pedido->tipoEntrega?->nombre }}</td>
                         <td class="whitespace-nowrap font-mono">{{ $pedido->ruta?->codigo ?? '—' }}</td>
                         <td class="text-right font-mono">{{ $pedido->tieneEstado('Entregado', 'Cancelado') ? '—' : number_format($pedido->totalACobrar(), 2) }}</td>

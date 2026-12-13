@@ -58,7 +58,7 @@ class VentasSeeder extends Seeder
             Auth::setUser($admin);
             $this->caiDePrueba();
 
-            foreach (self::VENTAS as [$fecha, $documento, $metodo, $lineas, $anular]) {
+            foreach (self::VENTAS as $n => [$fecha, $documento, $metodo, $lineas, $anular]) {
                 Carbon::setTestNow($fecha); // la venta, su factura y su kardex con esa fecha
 
                 $datos = ['metodo_pago_id' => MetodoPago::where('nombre', $metodo)->firstOrFail()->id];
@@ -72,6 +72,11 @@ class VentasSeeder extends Seeder
                     ], $lineas);
                 }
 
+                // Cobro: en efectivo paga con billetes de 100 (redondea hacia arriba); si no, una referencia.
+                $datos += $metodo === MetodoPago::EFECTIVO
+                    ? ['monto_recibido' => ceil($this->total($datos) / 100) * 100]
+                    : ['referencia_pago' => sprintf('PRB-%06d', 1001 + $n)];
+
                 $venta = $servicio->crear($datos);
 
                 if ($anular) {
@@ -83,6 +88,17 @@ class VentasSeeder extends Seeder
             Carbon::setTestNow();
             Auth::forgetGuards();
         }
+    }
+
+    /** Total con ISV que cobrará el servicio (precio vigente o cotizado). */
+    private function total(array $datos): float
+    {
+        $lineas = isset($datos['cotizacion_id'])
+            ? Cotizacion::with('detalles')->findOrFail($datos['cotizacion_id'])->detalles->map(fn ($d) => (float) $d->subtotal())
+            : collect($datos['detalles'])->map(fn ($l) => round((float) Producto::findOrFail($l['producto_id'])->precio_venta * $l['cantidad'], 2));
+        $subtotal = round($lineas->sum(), 2);
+
+        return round($subtotal + round($subtotal * (float) config('ferreteria.isv'), 2), 2);
     }
 
     /** CAI ficticio solo para pruebas locales. */

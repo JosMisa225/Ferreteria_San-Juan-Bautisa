@@ -36,7 +36,8 @@ class CompraService
     {
         return DB::transaction(function () use ($datos) {
             // El proveedor no debe ir a la papelera mientras se registra su compra.
-            Proveedor::whereKey($datos['proveedor_id'])->lockForUpdate()->firstOrFail();
+            $proveedor = Proveedor::with('categorias')->whereKey($datos['proveedor_id'])->lockForUpdate()->firstOrFail();
+            $categorias = $proveedor->categorias->pluck('nombre', 'id');
             $productos = $this->bloquearProductos(array_column($datos['detalles'], 'producto_id'), activos: true);
             $fecha = Carbon::parse($datos['fecha']);
 
@@ -52,6 +53,12 @@ class CompraService
                 $producto = $productos[$linea['producto_id']] ?? throw ValidationException::withMessages([
                     "detalles.{$i}.producto_id" => 'El producto ya no está disponible.',
                 ]);
+                // Cada proveedor solo surte las categorías que tiene asignadas.
+                if (! $categorias->has($producto->categoria_id)) {
+                    throw ValidationException::withMessages([
+                        "detalles.{$i}.producto_id" => "{$producto->nombre}: este proveedor no surte esa categoría. Agréguesela en su ficha si es correcto.",
+                    ]);
+                }
                 $compra->detalles()->create($linea);
                 $this->inventario->registrar(
                     $producto, 'Entrada por compra', (float) $linea['cantidad'], ['compra_id' => $compra->id], fecha: $fecha,

@@ -2,7 +2,6 @@
 
 namespace App\Queries;
 
-use App\Models\CanalPedido;
 use App\Models\Cliente;
 use App\Models\EstadoPedido;
 use App\Models\MetodoPago;
@@ -26,7 +25,7 @@ class PedidoQuery
     public function paginar(array $filtros): LengthAwarePaginator
     {
         $consulta = Pedido::query()->with([
-            'cliente.persona', 'cliente.empresa', 'canal', 'tipoEntrega', 'estado', 'direccion',
+            'cliente.persona', 'cliente.empresa', 'tipoEntrega', 'estado', 'direccion',
             'ruta.vehiculo', 'metodoPago', 'venta', 'detalles.producto',
         ]);
 
@@ -49,10 +48,14 @@ class PedidoQuery
                         ->orWhere('rtn', 'like', $texto))))));
         }
 
-        foreach (['estado_pedido_id', 'tipo_entrega_id', 'canal_pedido_id', 'ruta_id', 'venta_id'] as $campo) {
+        foreach (['estado_pedido_id', 'tipo_entrega_id', 'ruta_id', 'venta_id'] as $campo) {
             if (! empty($filtros[$campo])) {
                 $consulta->where($campo, $filtros[$campo]);
             }
+        }
+        // Origen: entrega de una venta de la tienda o encargo que se paga al recibir.
+        if (! empty($filtros['origen'])) {
+            $consulta->where('desde_venta', $filtros['origen'] === 'venta');
         }
         if (! empty($filtros['fecha_desde'])) {
             $consulta->whereDate('fecha', '>=', $filtros['fecha_desde']);
@@ -75,11 +78,6 @@ class PedidoQuery
     public function tiposEntrega(): Collection
     {
         return TipoEntrega::orderBy('id')->get();
-    }
-
-    public function canales(): Collection
-    {
-        return CanalPedido::orderBy('id')->get();
     }
 
     public function metodosPago(): Collection

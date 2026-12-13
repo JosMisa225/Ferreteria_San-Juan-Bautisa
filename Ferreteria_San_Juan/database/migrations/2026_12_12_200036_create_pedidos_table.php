@@ -13,8 +13,6 @@ return new class extends Migration
             $table->string('codigo', 20)->unique();
             $table->foreignId('cliente_id')
                 ->constrained('clientes')->restrictOnDelete();
-            $table->foreignId('canal_pedido_id')
-                ->constrained('canales_pedido')->restrictOnDelete();
             $table->foreignId('tipo_entrega_id')
                 ->constrained('tipos_entrega')->restrictOnDelete();
             // quién registró el pedido
@@ -25,9 +23,14 @@ return new class extends Migration
             // N:1 — una venta puede pagarse en varias entregas
             $table->foreignId('venta_id')->nullable()
                 ->constrained('ventas')->restrictOnDelete();
+            // true = entrega una venta ya pagada en la tienda (lo pone el sistema;
+            // su inventario salió al vender). false = encargo que se paga al recibir.
+            $table->boolean('desde_venta')->default(false);
             // solo si se paga contra entrega
             $table->foreignId('metodo_pago_id')->nullable()
                 ->constrained('metodos_pago')->restrictOnDelete();
+            // en efectivo: con cuánto pagará, para que el repartidor lleve cambio
+            $table->decimal('paga_con', 12, 2)->nullable();
             // null si es retiro en tienda
             $table->foreignId('direccion_cliente_id')->nullable()
                 ->constrained('direcciones_cliente')->restrictOnDelete();

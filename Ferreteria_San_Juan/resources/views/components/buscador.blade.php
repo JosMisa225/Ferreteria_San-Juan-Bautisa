@@ -3,10 +3,12 @@
     en un campo oculto; el texto solo sirve para buscar.
     $elegido: resultado ya elegido ({id, texto, detalle, datos}) o null.
     Los atributos extra (p. ej. data-producto) van en el campo oculto.
+    $con: nombre de otro campo del formulario cuyo valor se envía al buscar
+    (p. ej. proveedor_id para ver solo lo que surte ese proveedor).
 --}}
-@props(['name', 'id', 'url', 'elegido' => null, 'placeholder' => 'Escriba para buscar…', 'requerido' => false, 'error' => null, 'compacto' => false])
+@props(['name', 'id', 'url', 'elegido' => null, 'placeholder' => 'Escriba para buscar…', 'requerido' => false, 'error' => null, 'compacto' => false, 'con' => null])
 
-<div data-buscador data-url="{{ $url }}" class="relative">
+<div data-buscador data-url="{{ $url }}" @if ($con) data-con="{{ $con }}" @endif class="relative">
     <input type="hidden" name="{{ $name }}" value="{{ $elegido['id'] ?? '' }}" {{ $attributes }}
            @foreach (($elegido['datos'] ?? []) as $clave => $valor) data-{{ $clave }}="{{ $valor }}" @endforeach>
     <div class="relative">

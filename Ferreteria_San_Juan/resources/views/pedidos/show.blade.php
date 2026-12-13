@@ -12,7 +12,7 @@
         $siguiente = match (true) {
             $pedido->tieneEstado('Recibido') => 'Siguiente paso: preparar los productos'.($domicilio && ! $pedido->ruta ? ' y asignarle una ruta.' : '.'),
             $pedido->tieneEstado('Preparando') && $domicilio && ! $pedido->ruta => 'Siguiente paso: asignarle una ruta.',
-            $pedido->tieneEstado('Preparando') && $domicilio => 'Saldrá cuando se inicie la ruta '.$pedido->ruta->codigo.'.',
+            $pedido->tieneEstado('Preparando') && $domicilio => 'Siguiente paso: iniciar la ruta '.$pedido->ruta->codigo.' desde Rutas; el pedido pasará a «En ruta».',
             $pedido->tieneEstado('Preparando') => 'Listo para que el cliente lo retire.',
             $pedido->tieneEstado('En ruta') => 'En camino: marque si se entregó o si regresó a la tienda.',
             default => null,
@@ -38,6 +38,15 @@
                 @endcan
                 @can('usar', 'pedidos.edit')
                     <a href="{{ route('pedidos.edit', $pedido->id) }}" class="btn btn-secundario">Editar</a>
+                @endcan
+            @endif
+            @if ($pedido->tieneEstado('Preparando'))
+                @can('usar', 'pedidos.regresar')
+                    <form method="POST" action="{{ route('pedidos.regresar', $pedido->id) }}"
+                          onsubmit="return confirm('¿Volver el pedido a «Recibido»? {{ $mostrador ? '' : 'Los productos regresarán al inventario.' }}')">
+                        @csrf
+                        <button type="submit" class="btn btn-secundario">Volver a recibido</button>
+                    </form>
                 @endcan
             @endif
             @if ($pedido->tieneEstado($domicilio ? 'En ruta' : 'Preparando'))
@@ -102,8 +111,9 @@
         </div>
         @foreach ([
             'Teléfono' => collect($pedido->cliente?->numerosTelefono())->join(', ') ?: '—',
-            'Canal' => $pedido->canal?->nombre,
-            'Pago' => $mostrador ? 'Productos ya pagados' : $pedido->metodoPago?->nombre.' al recibir',
+            'Origen' => $mostrador ? 'Entrega de una venta' : 'Encargo (paga al recibir)',
+            'Pago' => $mostrador ? 'Productos ya pagados' : $pedido->metodoPago?->nombre.' al recibir'
+                .($pedido->paga_con !== null ? ' · paga con '.$dinero($pedido->paga_con).', llevar cambio de '.$dinero((float) $pedido->paga_con - $pedido->totalACobrar()) : ''),
             'Fecha' => $pedido->fecha?->format('d/m/Y H:i'),
             'Entrega estimada' => $pedido->fecha_entrega_estimada?->format('d/m/Y H:i') ?? '—',
             'Entregado' => $pedido->fecha_entrega?->format('d/m/Y H:i') ?? '—',

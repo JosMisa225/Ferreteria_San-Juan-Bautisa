@@ -41,6 +41,8 @@ class Venta extends ModelBase
         'subtotal',
         'impuesto',
         'total',
+        'monto_recibido',
+        'referencia_pago',
     ];
 
     protected function casts(): array
@@ -50,6 +52,7 @@ class Venta extends ModelBase
             'subtotal' => 'decimal:2',
             'impuesto' => 'decimal:2',
             'total' => 'decimal:2',
+            'monto_recibido' => 'decimal:2',
         ];
     }
 
@@ -91,6 +94,23 @@ class Venta extends ModelBase
     public function movimientos(): HasMany
     {
         return $this->hasMany(MovimientoInventario::class, 'venta_id');
+    }
+
+    /** Vuelto que se entregó al pagar en efectivo; null con otros métodos. */
+    public function cambio(): ?float
+    {
+        return $this->monto_recibido === null ? null : round((float) $this->monto_recibido - (float) $this->total, 2);
+    }
+
+    /** «Efectivo · pagó L 500.00, cambio L 12.50» o «Tarjeta · ref. 004512». */
+    public function descripcionCobro(): string
+    {
+        $metodo = $this->metodoPago?->nombre ?? '—';
+        if ($this->monto_recibido !== null) {
+            return $metodo.' · pagó L '.number_format((float) $this->monto_recibido, 2).', cambio L '.number_format($this->cambio(), 2);
+        }
+
+        return $this->referencia_pago ? $metodo.' · ref. '.$this->referencia_pago : $metodo;
     }
 
     public function estaPagada(): bool

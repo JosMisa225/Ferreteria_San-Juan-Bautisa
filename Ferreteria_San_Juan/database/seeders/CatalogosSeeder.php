@@ -2,8 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\CanalPedido;
-use App\Models\CargoContacto;
 use App\Models\Categoria;
 use App\Models\EstadoCotizacion;
 use App\Models\EstadoPedido;
@@ -34,13 +32,11 @@ class CatalogosSeeder extends Seeder
     private const SOLO_NOMBRE = [
         Categoria::class => ['Herramientas eléctricas', 'Fontanería', 'Construcción', 'Pintura', 'Electricidad'],
         EstadoProducto::class => ['Activo', 'Descontinuado'],
-        CargoContacto::class => ['Agente de ventas', 'Gerente', 'Encargado de cobros'],
         MetodoPago::class => ['Efectivo', 'Tarjeta', 'Transferencia'],
         EstadoCotizacion::class => ['Pendiente', 'Aprobada', 'Rechazada', 'Vencida', 'Convertida'],
         EstadoVenta::class => ['Pagada', 'Anulada'],
         EstadoPedido::class => ['Recibido', 'Preparando', 'En ruta', 'Entregado', 'Cancelado'],
         TipoEntrega::class => ['Domicilio', 'Retiro en tienda'],
-        CanalPedido::class => ['WhatsApp', 'Llamada', 'Presencial (venta POS)'],
         EstadoRuta::class => ['Programada', 'En curso', 'Finalizada', 'Cancelada'],
         RolRuta::class => ['Conductor', 'Ayudante de carga'],
         TipoVehiculo::class => ['Motocicleta', 'Pickup', 'Camión'],
@@ -59,6 +55,7 @@ class CatalogosSeeder extends Seeder
         'Salida por pedido' => 'salida',
         'Devolución por anulación' => 'entrada',
         'Devolución por cancelación' => 'entrada',
+        'Devolución por pedido no preparado' => 'entrada',
         'Ajuste positivo' => 'entrada',
         'Ajuste negativo' => 'salida',
     ];

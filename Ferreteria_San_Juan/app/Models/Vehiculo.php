@@ -15,8 +15,8 @@ class Vehiculo extends ModelBase
     /** Colores que se pueden elegir (lista cerrada: así se puede filtrar y no hay «blaco»). */
     public const COLORES = ['Blanco', 'Negro', 'Gris', 'Plateado', 'Rojo', 'Azul', 'Verde', 'Amarillo', 'Anaranjado', 'Café', 'Beige', 'Vino'];
 
-    /** Primer año que se acepta; el último es el próximo año (modelos del año siguiente). */
-    public const ANIO_MINIMO = 1990;
+    /** Primer año que se acepta; el último es el próximo año (los modelos del año siguiente se venden antes). */
+    public const ANIO_MINIMO = 1950;
 
     protected $table = 'vehiculos';
 

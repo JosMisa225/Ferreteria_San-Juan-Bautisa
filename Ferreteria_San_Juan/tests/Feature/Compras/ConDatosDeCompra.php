@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Compras;
 
+use App\Models\Categoria;
 use App\Models\Proveedor;
 use App\Models\TipoMovimiento;
 use App\Models\User;
@@ -10,7 +11,7 @@ use Tests\Feature\Ventas\ConDatosDeVenta;
 
 /**
  * Datos de venta (martillo con 10 y llave con 5 en existencia), los tipos de
- * movimiento de compra y dos proveedores.
+ * movimiento de compra y dos proveedores que surten todas las categorías.
  */
 trait ConDatosDeCompra
 {
@@ -28,8 +29,10 @@ trait ConDatosDeCompra
             TipoMovimiento::create(['nombre' => 'Entrada por compra', 'naturaleza' => 'entrada']);
             TipoMovimiento::create(['nombre' => 'Ajuste negativo', 'naturaleza' => 'salida']);
             $servicio = app(ProveedorService::class);
-            $this->provTruper = $servicio->crear(['razon_social' => 'Distribuidora Truper', 'rtn' => '08019015555501']);
-            $this->provAceros = $servicio->crear(['razon_social' => 'Aceros del Norte', 'rtn' => '08019015555502']);
+            // Ambos surten todas las categorías de los productos de prueba.
+            $todas = Categoria::pluck('id')->all();
+            $this->provTruper = $servicio->crear(['razon_social' => 'Distribuidora Truper', 'rtn' => '08019015555501', 'categorias' => $todas]);
+            $this->provAceros = $servicio->crear(['razon_social' => 'Aceros del Norte', 'rtn' => '08019015555502', 'categorias' => $todas]);
         });
     }
 

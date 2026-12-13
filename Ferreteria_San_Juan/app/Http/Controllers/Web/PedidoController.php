@@ -39,7 +39,6 @@ class PedidoController extends Controller
             'filtros' => $filtros,
             'estados' => $this->consulta->estados(),
             'tiposEntrega' => $this->consulta->tiposEntrega(),
-            'canales' => $this->consulta->canales(),
         ]);
     }
 
@@ -119,6 +118,13 @@ class PedidoController extends Controller
         return $this->alDetalle($pedido, 'Pedido en preparación.');
     }
 
+    public function regresar(int $pedido): RedirectResponse
+    {
+        $this->servicio->regresar($pedido);
+
+        return $this->alDetalle($pedido, 'El pedido volvió a «Recibido» y sus productos regresaron al inventario.');
+    }
+
     public function entregar(int $pedido): RedirectResponse
     {
         $entregado = $this->servicio->entregar($pedido);
@@ -171,7 +177,6 @@ class PedidoController extends Controller
     {
         return [
             'tiposEntrega' => $this->consulta->tiposEntrega(),
-            'canales' => $this->consulta->canales()->where('nombre', '!=', Pedido::MOSTRADOR),
             'metodos' => $this->consulta->metodosPago(),
             'isv' => (float) config('ferreteria.isv'),
         ];

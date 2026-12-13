@@ -84,13 +84,9 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     Route::resource('cai', CaiController::class)
         ->where(['cai' => '[0-9]+']);
 
-    // Proveedores (SSR) y sus contactos. Papelera: ver=eliminados.
+    // Proveedores (SSR). Papelera: ver=eliminados.
     Route::post('/proveedores/{proveedor}/restaurar', [ProveedorController::class, 'restore'])
         ->whereNumber('proveedor')->name('proveedores.restore');
-    Route::post('/proveedores/{proveedor}/contactos', [ProveedorController::class, 'agregarContacto'])
-        ->whereNumber('proveedor')->name('proveedores.contactos.store');
-    Route::delete('/proveedores/{proveedor}/contactos/{contacto}', [ProveedorController::class, 'quitarContacto'])
-        ->whereNumber(['proveedor', 'contacto'])->name('proveedores.contactos.destroy');
     Route::resource('proveedores', ProveedorController::class)
         ->parameters(['proveedores' => 'proveedor'])
         ->where(['proveedor' => '[0-9]+']);
@@ -115,7 +111,7 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
         ->where(['vehiculo' => '[0-9]+']);
 
     // Pedidos (SSR). Papelera: ver=eliminados. El estado solo cambia con estas acciones o al iniciar su ruta.
-    foreach (['preparar', 'entregar', 'devolver', 'cancelar'] as $accion) {
+    foreach (['preparar', 'regresar', 'entregar', 'devolver', 'cancelar'] as $accion) {
         Route::post("/pedidos/{pedido}/$accion", [PedidoController::class, $accion])->whereNumber('pedido')->name("pedidos.$accion");
     }
     Route::post('/pedidos/{pedido}/restaurar', [PedidoController::class, 'restore'])

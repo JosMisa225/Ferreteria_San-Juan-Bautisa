@@ -7,6 +7,7 @@ use App\Http\Requests\Concerns\ValidaTelefonos;
 use App\Models\Cliente;
 use App\Models\Empresa;
 use App\Models\Persona;
+use App\Rules\CorreoDisponible;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -78,7 +79,7 @@ class StoreClienteRequest extends FormRequest
                 'nombre' => ['required', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
                 'apellido' => ['required', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
                 'sexo' => ['nullable', 'in:M,F'],
-                'correo' => ['nullable', 'email', 'max:150', Rule::unique('personas', 'correo')->ignore($this->personaId())],
+                'correo' => ['nullable', 'email', 'max:150', new CorreoDisponible(personaId: $this->personaId())],
             ];
         }
 
@@ -87,7 +88,7 @@ class StoreClienteRequest extends FormRequest
                 // RTN hondureño: 14 dígitos sin guiones.
                 'razon_social' => ['required', 'string', 'max:150'],
                 'rtn' => ['required', 'regex:/^\d{14}$/', Rule::unique('empresas', 'rtn')->ignore($this->empresaId())],
-                'correo' => ['nullable', 'email', 'max:150'],
+                'correo' => ['nullable', 'email', 'max:150', new CorreoDisponible(empresaId: $this->empresaId())],
                 'direccion' => ['nullable', 'string', 'max:255'],
             ];
         }

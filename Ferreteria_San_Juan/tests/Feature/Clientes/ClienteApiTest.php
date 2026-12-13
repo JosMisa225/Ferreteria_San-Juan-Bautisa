@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Clientes;
 
+use App\Models\Categoria;
 use App\Models\Cliente;
 use App\Models\Empresa;
 use App\Models\Persona;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -230,9 +232,12 @@ class ClienteApiTest extends TestCase
 
     public function test_un_proveedor_puede_ser_cliente_juridico_si_se_confirma_su_rtn(): void
     {
+        Auth::setUser($this->a); // la categoría queda auditada a su nombre
+        $pintura = Categoria::create(['nombre' => 'Pintura']);
+        Auth::forgetGuards();
         Sanctum::actingAs($this->a);
         $this->postJson('/api/proveedores', [
-            'razon_social' => 'Ferretera del Sur', 'rtn' => '08019012345678', 'telefonos' => ['2782-1111'],
+            'razon_social' => 'Ferretera del Sur', 'rtn' => '08019012345678', 'telefonos' => ['2782-1111'], 'categorias' => [$pintura->id],
         ])->assertCreated();
 
         $this->postJson('/api/clientes', $this->juridico())->assertUnprocessable()

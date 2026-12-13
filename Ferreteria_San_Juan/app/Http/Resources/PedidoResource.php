@@ -22,7 +22,7 @@ class PedidoResource extends JsonResource
             'id' => $this->id,
             'codigo' => $this->codigo,
             'estado' => ['id' => $this->estado_pedido_id, 'nombre' => $this->estado?->nombre],
-            'canal' => ['id' => $this->canal_pedido_id, 'nombre' => $this->canal?->nombre],
+            'desde_venta' => $this->desde_venta, // true: entrega de una venta ya pagada
             'tipo_entrega' => ['id' => $this->tipo_entrega_id, 'nombre' => $this->tipoEntrega?->nombre],
             'cliente' => [
                 'id' => $this->cliente_id,
@@ -44,6 +44,8 @@ class PedidoResource extends JsonResource
             'impuesto' => $monto($this->impuesto()),
             'costo_envio' => $this->costo_envio,
             'total_a_cobrar' => $monto($this->totalACobrar()),
+            'paga_con' => $this->paga_con, // solo efectivo
+            'cambio_a_llevar' => $this->paga_con === null ? null : $monto((float) $this->paga_con - $this->totalACobrar()),
             'observacion' => $this->observacion,
             'detalles' => $this->detalles->map(fn ($d) => [
                 'id' => $d->id,

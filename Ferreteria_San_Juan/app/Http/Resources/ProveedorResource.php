@@ -29,8 +29,8 @@ class ProveedorResource extends JsonResource
             ],
             'telefonos' => $empresa->telefonos->pluck('numero'),
             'es_cliente' => $empresa->cliente !== null,
-            'contactos_count' => $this->whenCounted('contactos'),
-            'contactos' => $this->whenLoaded('contactos', fn () => ContactoResource::collection($this->contactos)),
+            'contacto' => $this->contacto, // nombre de quien atiende
+            'categorias' => $this->whenLoaded('categorias', fn () => $this->categorias->map(fn ($c) => ['id' => $c->id, 'nombre' => $c->nombre])->values()),
             'created_by' => $this->created_by,
             'updated_by' => $this->updated_by,
             'deleted_by' => $this->deleted_by,

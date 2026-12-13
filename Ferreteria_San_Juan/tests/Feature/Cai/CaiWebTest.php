@@ -66,6 +66,7 @@ class CaiWebTest extends TestCase
         $this->prepararVentas($this->usuario);
         $this->comoActor($this->usuario, fn () => app(VentaService::class)->crear([
             'metodo_pago_id' => $this->efectivo->id,
+            'monto_recibido' => 100000,
             'detalles' => [['producto_id' => $this->martillo->id, 'cantidad' => 1]],
         ]));
 

@@ -2,12 +2,10 @@
 
 namespace Tests\Feature\Pedidos;
 
-use App\Models\CanalPedido;
 use App\Models\Cliente;
 use App\Models\DireccionCliente;
 use App\Models\EstadoPedido;
 use App\Models\EstadoRuta;
-use App\Models\Pedido;
 use App\Models\Persona;
 use App\Models\RolRuta;
 use App\Models\Ruta;
@@ -43,14 +41,12 @@ trait ConPedidos
             foreach (['Recibido', 'Preparando', 'En ruta', 'Entregado', 'Cancelado'] as $nombre) {
                 EstadoPedido::create(['nombre' => $nombre]);
             }
-            foreach (['WhatsApp', 'Llamada', Pedido::MOSTRADOR] as $nombre) {
-                CanalPedido::create(['nombre' => $nombre]);
-            }
             foreach (['Domicilio', 'Retiro en tienda'] as $nombre) {
                 TipoEntrega::create(['nombre' => $nombre]);
             }
             TipoMovimiento::create(['nombre' => 'Salida por pedido', 'naturaleza' => 'salida']);
             TipoMovimiento::create(['nombre' => 'Devolución por cancelación', 'naturaleza' => 'entrada']);
+            TipoMovimiento::create(['nombre' => 'Devolución por pedido no preparado', 'naturaleza' => 'entrada']);
             foreach (['Programada', 'En curso', 'Finalizada', 'Cancelada'] as $nombre) {
                 EstadoRuta::create(['nombre' => $nombre]);
             }
@@ -69,7 +65,7 @@ trait ConPedidos
     }
 
     /**
-     * Pedido por WhatsApp a domicilio: 2 martillos y 1.5 llaves = L 731.00 + ISV 109.65.
+     * Encargo a domicilio: 2 martillos y 1.5 llaves = L 731.00 + ISV 109.65.
      *
      * @return array<string, mixed>
      */
@@ -77,7 +73,6 @@ trait ConPedidos
     {
         return array_merge([
             'cliente_id' => $this->cliente->id,
-            'canal_pedido_id' => $this->idDe(CanalPedido::class, 'WhatsApp'),
             'metodo_pago_id' => $this->efectivo->id,
             'tipo_entrega_id' => $this->idDe(TipoEntrega::class, 'Domicilio'),
             'direccion_cliente_id' => $this->casa->id,

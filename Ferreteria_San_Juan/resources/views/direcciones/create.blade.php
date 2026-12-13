@@ -17,7 +17,7 @@
 
         <div class="flex gap-3">
             <button type="submit" class="btn btn-primario">Guardar</button>
-            <a href="{{ $clienteId ? route('clientes.show', $clienteId) : route('direcciones.index') }}" class="btn btn-secundario">Cancelar</a>
+            <a href="{{ $clienteId ? route('clientes.show', $clienteId) : route('clientes.index') }}" class="btn btn-secundario">Cancelar</a>
         </div>
     </form>
 @endsection

@@ -6,11 +6,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * Base compartida de clientes naturales, empleados y contactos de empresa.
+ * Base compartida de clientes naturales y empleados.
  * Persona 1 → Empleado 0..1
  * Persona 1 → Cliente 0..1
  * Persona 1 → Telefono 0..N
- * Persona 1 → ContactoEmpresa 0..N (contacto de varias empresas)
  */
 class Persona extends ModelBase
 {
@@ -36,11 +35,6 @@ class Persona extends ModelBase
     public function telefonos(): HasMany
     {
         return $this->hasMany(Telefono::class, 'persona_id')->orderBy('id');
-    }
-
-    public function contactos(): HasMany
-    {
-        return $this->hasMany(ContactoEmpresa::class, 'persona_id');
     }
 
     public function nombreCompleto(): string

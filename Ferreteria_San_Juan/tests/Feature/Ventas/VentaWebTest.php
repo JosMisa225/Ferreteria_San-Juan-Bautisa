@@ -64,7 +64,7 @@ class VentaWebTest extends TestCase
 
         $this->get(route('cotizaciones.show', $cotizacion->id))->assertSee('Convertir en venta');
 
-        $this->post('/ventas', ['cotizacion_id' => $cotizacion->id, 'metodo_pago_id' => $this->efectivo->id])
+        $this->post('/ventas', ['cotizacion_id' => $cotizacion->id, 'metodo_pago_id' => $this->efectivo->id, 'monto_recibido' => '100000'])
             ->assertRedirect(route('ventas.show', Venta::firstOrFail()->id));
 
         $this->get(route('cotizaciones.show', $cotizacion->id))
@@ -76,8 +76,8 @@ class VentaWebTest extends TestCase
         $this->actingAs($this->usuario)->post('/ventas', $this->datosVenta());
         $venta = Venta::firstOrFail();
 
-        $this->get(route('ventas.edit', $venta->id))->assertOk()->assertSee('método de pago');
-        $this->put(route('ventas.update', $venta->id), ['metodo_pago_id' => $this->tarjeta->id])
+        $this->get(route('ventas.edit', $venta->id))->assertOk()->assertSee('se corrige el cobro')->assertSee('Paga con');
+        $this->put(route('ventas.update', $venta->id), ['metodo_pago_id' => $this->tarjeta->id, 'referencia_pago' => 'VOU-123'])
             ->assertRedirect(route('ventas.show', $venta->id));
 
         $this->get('/ventas?q='.$venta->id, ['X-Requested-With' => 'XMLHttpRequest'])

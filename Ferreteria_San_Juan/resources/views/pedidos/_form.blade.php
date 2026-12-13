@@ -23,22 +23,21 @@
     </div>
     @unless ($venta)
         <div>
-            <label for="canal_pedido_id" class="etiqueta">Canal <span class="text-red-600" aria-hidden="true">*</span></label>
-            <select id="canal_pedido_id" name="canal_pedido_id" required class="campo" {{ $aria('canal_pedido_id') }}>
-                @foreach ($canales as $canal)
-                    <option value="{{ $canal->id }}" @selected(old('canal_pedido_id', $pedido->canal_pedido_id) == $canal->id)>{{ $canal->nombre }}</option>
-                @endforeach
-            </select>
-            @error('canal_pedido_id')<p id="canal_pedido_id-error" class="campo-error">{{ $message }}</p>@enderror
-        </div>
-        <div>
             <label for="metodo_pago_id" class="etiqueta">Pagará con <span class="text-red-600" aria-hidden="true">*</span></label>
             <select id="metodo_pago_id" name="metodo_pago_id" required class="campo" {{ $aria('metodo_pago_id') }}>
                 @foreach ($metodos as $metodo)
-                    <option value="{{ $metodo->id }}" @selected(old('metodo_pago_id', $pedido->metodo_pago_id) == $metodo->id)>{{ $metodo->nombre }}</option>
+                    <option value="{{ $metodo->id }}" data-efectivo="{{ $metodo->esEfectivo() ? '1' : '0' }}" @selected(old('metodo_pago_id', $pedido->metodo_pago_id) == $metodo->id)>{{ $metodo->nombre }}</option>
                 @endforeach
             </select>
             @error('metodo_pago_id')<p id="metodo_pago_id-error" class="campo-error">{{ $message }}</p>@enderror
+        </div>
+        <div data-solo-efectivo>
+            <label for="paga_con" class="etiqueta">Paga con (L)</label>
+            <input id="paga_con" name="paga_con" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="Monto exacto"
+                   value="{{ old('paga_con', $pedido->paga_con) }}" class="campo text-right font-mono"
+                   aria-describedby="paga_con-ayuda @error('paga_con') paga_con-error @enderror" @error('paga_con') aria-invalid="true" @enderror>
+            <p id="paga_con-ayuda" class="mt-1 text-sm text-tinta-suave">Para llevar el cambio. Opcional.</p>
+            @error('paga_con')<p id="paga_con-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
     @endunless
 </div>
@@ -47,12 +46,19 @@
     <legend class="mb-2 text-lg font-medium">Entrega</legend>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
-            <label for="tipo_entrega_id" class="etiqueta">Tipo <span class="text-red-600" aria-hidden="true">*</span></label>
-            <select id="tipo_entrega_id" name="tipo_entrega_id" required class="campo" {{ $aria('tipo_entrega_id') }}>
-                @foreach ($tiposEntrega as $tipo)
-                    <option value="{{ $tipo->id }}" @selected($tipoElegido == $tipo->id)>{{ $tipo->nombre }}</option>
-                @endforeach
-            </select>
+            @if ($venta)
+                {{-- La entrega de una venta siempre es a domicilio: si el cliente se lo lleva, no hace falta pedido. --}}
+                <p class="etiqueta">Tipo</p>
+                <p class="flex min-h-11 items-center font-medium">A domicilio</p>
+                <input type="hidden" name="tipo_entrega_id" value="{{ $tiposEntrega->firstWhere('nombre', \App\Models\Pedido::DOMICILIO)?->id }}">
+            @else
+                <label for="tipo_entrega_id" class="etiqueta">Tipo <span class="text-red-600" aria-hidden="true">*</span></label>
+                <select id="tipo_entrega_id" name="tipo_entrega_id" required class="campo" {{ $aria('tipo_entrega_id') }}>
+                    @foreach ($tiposEntrega as $tipo)
+                        <option value="{{ $tipo->id }}" @selected($tipoElegido == $tipo->id)>{{ $tipo->nombre }}</option>
+                    @endforeach
+                </select>
+            @endif
             @error('tipo_entrega_id')<p id="tipo_entrega_id-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
         <div>

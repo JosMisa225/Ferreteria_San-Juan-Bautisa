@@ -2,9 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\ContactoEmpresa;
 use App\Models\Empresa;
-use App\Models\Persona;
 use App\Models\Proveedor;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
@@ -12,12 +10,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Escrituras de proveedores, sus teléfonos y contactos (SSR y API).
+ * Escrituras de proveedores, sus teléfonos y las categorías que surten (SSR y API).
  * Cada operación es una transacción; ModelBase completa la auditoría.
  */
 class ProveedorService
 {
-    public const RELACIONES = ['empresa.telefonos', 'empresa.cliente', 'contactos.persona.telefonos', 'contactos.cargo'];
+    public const RELACIONES = ['empresa.telefonos', 'empresa.cliente', 'categorias'];
 
     public function __construct(private TelefonoService $telefonos) {}
 
@@ -58,7 +56,9 @@ class ProveedorService
                 $this->telefonos->sincronizar($empresa, $datos['telefonos'] ?? []);
             }
 
-            $proveedor = Proveedor::create(['empresa_id' => $empresa->id]);
+            $proveedor = Proveedor::create(['empresa_id' => $empresa->id, 'contacto' => $datos['contacto'] ?? null]);
+            // Pivote simple: sync() agrega y quita filas de categoria_proveedor.
+            $proveedor->categorias()->sync($datos['categorias']);
 
             return $proveedor->load(self::RELACIONES);
         });
@@ -78,8 +78,12 @@ class ProveedorService
             $empresa->update($this->datosEmpresa($datos));
             $this->telefonos->sincronizar($empresa, $datos['telefonos'] ?? []);
 
-            // Los cambios están en la empresa: se marca también el proveedor como editado.
-            // (touch() no dispara "updating" si nada cambió en el mismo segundo.)
+            $proveedor->categorias()->sync($datos['categorias']);
+
+            // Los cambios pueden estar solo en la empresa o en las categorías: se marca
+            // también el proveedor como editado. (touch() no dispara "updating" si nada
+            // cambió en el mismo segundo.)
+            $proveedor->contacto = $datos['contacto'] ?? null;
             $proveedor->updated_by = Auth::id();
             $proveedor->updated_at = $proveedor->freshTimestamp();
             $proveedor->save();
@@ -114,99 +118,6 @@ class ProveedorService
         });
     }
 
-    /**
-     * Agrega una persona como contacto. Con DNI de una persona ya registrada
-     * la reutiliza; si ya fue contacto y se quitó, lo vuelve a activar.
-     *
-     * @param  array<string, mixed>  $datos  datos validados
-     */
-    public function agregarContacto(int $proveedorId, array $datos): ContactoEmpresa
-    {
-        return DB::transaction(function () use ($proveedorId, $datos) {
-            $proveedor = Proveedor::lockForUpdate()->findOrFail($proveedorId);
-            $persona = $this->personaDelContacto($datos);
-
-            $contacto = ContactoEmpresa::withTrashed()
-                ->where('empresa_id', $proveedor->empresa_id)
-                ->where('persona_id', $persona->id)
-                ->lockForUpdate()
-                ->first();
-
-            if ($contacto && ! $contacto->trashed()) {
-                throw ValidationException::withMessages(['dni' => 'Esta persona ya es contacto de la empresa.']);
-            }
-            if ($contacto) {
-                $contacto->restore();
-                $contacto->update(['cargo_contacto_id' => $datos['cargo_contacto_id']]);
-            } else {
-                $contacto = ContactoEmpresa::create([
-                    'empresa_id' => $proveedor->empresa_id,
-                    'persona_id' => $persona->id,
-                    'cargo_contacto_id' => $datos['cargo_contacto_id'],
-                ]);
-            }
-
-            if (! empty($datos['telefono']) && ! $persona->telefonos()->where('numero', $datos['telefono'])->exists()) {
-                $persona->telefonos()->create(['numero' => $datos['telefono']]);
-            }
-
-            if (! $persona->correo && ! $persona->telefonos()->exists()) {
-                throw ValidationException::withMessages(['telefono' => 'Escriba un teléfono o un correo para poder contactarle.']);
-            }
-
-            return $contacto->load(['persona.telefonos', 'cargo']);
-        });
-    }
-
-    /** Quita el contacto (borrado suave); la persona se conserva. */
-    public function quitarContacto(int $proveedorId, int $contactoId): void
-    {
-        DB::transaction(function () use ($proveedorId, $contactoId) {
-            $proveedor = Proveedor::findOrFail($proveedorId);
-            $contacto = ContactoEmpresa::where('empresa_id', $proveedor->empresa_id)
-                ->lockForUpdate()->findOrFail($contactoId);
-            $contacto->delete();
-        });
-    }
-
-    /**
-     * @param  array<string, mixed>  $datos
-     */
-    private function personaDelContacto(array $datos): Persona
-    {
-        if (! empty($datos['dni'])) {
-            $persona = Persona::withTrashed()->where('dni', $datos['dni'])->lockForUpdate()->first();
-            if ($persona?->trashed()) {
-                throw ValidationException::withMessages(['dni' => 'La persona con este DNI está eliminada.']);
-            }
-        }
-        $persona ??= null;
-        $faltaCorreo = ! empty($datos['correo']) && ! $persona?->correo;
-        if ($faltaCorreo && Persona::withTrashed()->where('correo', $datos['correo'])->exists()) {
-            throw ValidationException::withMessages(['correo' => 'Ya existe una persona con este correo.']);
-        }
-        if ($persona) {
-            // Se reutiliza tal como está registrada; solo se completa el correo si no tenía.
-            if ($faltaCorreo) {
-                $persona->update(['correo' => $datos['correo']]);
-            }
-
-            return $persona;
-        }
-
-        if (empty($datos['nombre']) || empty($datos['apellido'])) {
-            throw ValidationException::withMessages(['nombre' => 'No hay una persona con ese DNI: escriba nombre y apellido.']);
-        }
-
-        return Persona::create(Arr::only($datos, ['dni', 'nombre', 'apellido', 'correo']));
-    }
-
-    /**
-     * Deja exactamente los números indicados: conserva los que siguen,
-     * envía a la papelera (uno por uno, auditado) los quitados y crea los nuevos.
-     *
-     * @param  list<string>  $numeros
-     */
     /**
      * @param  array<string, mixed>  $datos
      * @return array<string, mixed>

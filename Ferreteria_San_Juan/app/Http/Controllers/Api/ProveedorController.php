@@ -4,10 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Proveedor\IndexProveedorRequest;
-use App\Http\Requests\Proveedor\StoreContactoRequest;
 use App\Http\Requests\Proveedor\StoreProveedorRequest;
 use App\Http\Requests\Proveedor\UpdateProveedorRequest;
-use App\Http\Resources\ContactoResource;
 use App\Http\Resources\ProveedorResource;
 use App\Models\Proveedor;
 use App\Queries\ProveedorQuery;
@@ -17,7 +15,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 /**
- * API de proveedores y sus contactos (JSON, protegida con auth:sanctum).
+ * API de proveedores y las categorías que surten (JSON, protegida con auth:sanctum).
  */
 class ProveedorController extends Controller
 {
@@ -32,7 +30,7 @@ class ProveedorController extends Controller
         return ProveedorResource::collection($this->consulta->paginar($request->filtros()));
     }
 
-    /** GET /api/proveedores/{id} — con teléfonos y contactos. */
+    /** GET /api/proveedores/{id} — con teléfonos y categorías. */
     public function show(int $proveedor): ProveedorResource
     {
         return new ProveedorResource(Proveedor::with(ProveedorService::RELACIONES)->findOrFail($proveedor));
@@ -64,21 +62,5 @@ class ProveedorController extends Controller
     public function restore(int $proveedor): ProveedorResource
     {
         return new ProveedorResource($this->servicio->restaurar($proveedor));
-    }
-
-    /** POST /api/proveedores/{id}/contactos — 201 */
-    public function agregarContacto(StoreContactoRequest $request, int $proveedor): JsonResponse
-    {
-        return (new ContactoResource($this->servicio->agregarContacto($proveedor, $request->validated())))
-            ->response()
-            ->setStatusCode(201);
-    }
-
-    /** DELETE /api/proveedores/{id}/contactos/{contacto} — 204 */
-    public function quitarContacto(int $proveedor, int $contacto): Response
-    {
-        $this->servicio->quitarContacto($proveedor, $contacto);
-
-        return response()->noContent();
     }
 }

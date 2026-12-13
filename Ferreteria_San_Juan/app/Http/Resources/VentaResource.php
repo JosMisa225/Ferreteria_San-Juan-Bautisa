@@ -40,6 +40,9 @@ class VentaResource extends JsonResource
             'subtotal' => $this->subtotal,
             'impuesto' => $this->impuesto,
             'total' => $this->total,
+            'monto_recibido' => $this->monto_recibido, // solo efectivo
+            'cambio' => $this->cambio() === null ? null : number_format($this->cambio(), 2, '.', ''),
+            'referencia_pago' => $this->referencia_pago, // tarjeta o transferencia
             'detalles' => $this->whenLoaded('detalles', fn () => $this->detalles->map(fn ($d) => [
                 'id' => $d->id,
                 'producto' => $d->producto ? ['id' => $d->producto->id, 'codigo' => $d->producto->codigo, 'nombre' => $d->producto->nombre] : null,

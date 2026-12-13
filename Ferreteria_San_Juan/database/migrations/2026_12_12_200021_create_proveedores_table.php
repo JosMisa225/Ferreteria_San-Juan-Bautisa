@@ -13,6 +13,8 @@ return new class extends Migration
             // 1:1 — una empresa es como máximo un proveedor
             $table->foreignId('empresa_id')->unique()
                 ->constrained('empresas')->restrictOnDelete();
+            // nombre del agente de ventas o de quien atiende (opcional)
+            $table->string('contacto', 100)->nullable();
             $table->integer('created_by');
             $table->integer('deleted_by')->nullable();
             $table->integer('updated_by')->nullable();

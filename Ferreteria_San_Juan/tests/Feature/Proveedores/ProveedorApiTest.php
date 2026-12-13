@@ -2,8 +2,7 @@
 
 namespace Tests\Feature\Proveedores;
 
-use App\Models\CargoContacto;
-use App\Models\ContactoEmpresa;
+use App\Models\Categoria;
 use App\Models\Empresa;
 use App\Models\Persona;
 use App\Models\Proveedor;
@@ -21,17 +20,17 @@ class ProveedorApiTest extends TestCase
 
     private User $usuario;
 
-    private CargoContacto $agente;
+    private Categoria $construccion;
 
-    private CargoContacto $gerente;
+    private Categoria $pintura;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->usuario = $this->crearUsuario();
         $this->comoActor(function () {
-            $this->agente = CargoContacto::create(['nombre' => 'Agente de ventas']);
-            $this->gerente = CargoContacto::create(['nombre' => 'Gerente']);
+            $this->construccion = Categoria::create(['nombre' => 'Construcción']);
+            $this->pintura = Categoria::create(['nombre' => 'Pintura']);
         });
         Sanctum::actingAs($this->usuario);
     }
@@ -57,6 +56,8 @@ class ProveedorApiTest extends TestCase
             'correo' => 'ventas@truper.example',
             'direccion' => 'San Pedro Sula',
             'telefonos' => ['2552-0000', ' 9999-1111 ', ''],
+            'contacto' => 'Pedro Álvarez',
+            'categorias' => [$this->construccion->id],
         ], $cambios);
     }
 
@@ -88,10 +89,12 @@ class ProveedorApiTest extends TestCase
     {
         $this->postJson('/api/proveedores', $this->datos([
             'razon_social' => '', 'rtn' => '0801-1990', 'correo' => 'no-es-correo',
-            'telefonos' => ['abc', '2552-0000', '2552-0000'],
+            'telefonos' => ['abc', '2552-0000', '2552-0000'], 'contacto' => str_repeat('a', 101), 'categorias' => [],
         ]))->assertUnprocessable()->assertJsonValidationErrors([
-            'razon_social', 'rtn', 'correo', 'telefonos.0', 'telefonos.1',
+            'razon_social', 'rtn', 'correo', 'telefonos.0', 'telefonos.1', 'contacto', 'categorias',
         ]);
+        $this->postJson('/api/proveedores', $this->datos(['categorias' => [999, $this->pintura->id, $this->pintura->id]]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['categorias.0', 'categorias.1']);
     }
 
     public function test_reutiliza_la_empresa_de_un_cliente_juridico(): void
@@ -141,42 +144,20 @@ class ProveedorApiTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('rtn');
     }
 
-    public function test_contactos_nuevos_reutilizados_y_quitados(): void
+    public function test_categorias_que_surte_y_persona_de_contacto(): void
     {
-        $id = $this->crear()['id'];
+        $data = $this->crear(['categorias' => [$this->pintura->id, $this->construccion->id]]);
+        $this->assertSame('Pedro Álvarez', $data['contacto']);
+        $this->assertSame(['Construcción', 'Pintura'], array_column($data['categorias'], 'nombre')); // en orden alfabético
 
-        $contacto = $this->postJson("/api/proveedores/{$id}/contactos", [
-            'nombre' => 'Pedro', 'apellido' => 'Álvarez', 'cargo_contacto_id' => $this->agente->id,
-            'telefono' => '9876-5432', 'correo' => 'pedro@truper.example',
-        ])->assertCreated()->json('data');
-        $this->assertSame('Pedro Álvarez', $contacto['persona']['nombre']);
-        $this->assertSame(['9876-5432'], $contacto['persona']['telefonos']);
-        $this->assertNull($contacto['persona']['dni']);
-
-        // Con el DNI de una persona registrada se reutiliza (sin nombre).
-        $persona = $this->comoActor(fn () => Persona::create(['dni' => '0601199500101', 'nombre' => 'María', 'apellido' => 'Rodríguez']));
-        $this->postJson("/api/proveedores/{$id}/contactos", ['dni' => '0601199500101', 'cargo_contacto_id' => $this->gerente->id])
-            ->assertUnprocessable()->assertJsonValidationErrors('telefono'); // no tiene cómo contactarle
-        $this->postJson("/api/proveedores/{$id}/contactos", ['dni' => '0601199500101', 'correo' => 'maria@truper.example', 'cargo_contacto_id' => $this->gerente->id])
-            ->assertCreated()->assertJsonPath('data.persona.correo', 'maria@truper.example')->assertJsonPath('data.persona.id', $persona->id);
-        $this->postJson("/api/proveedores/{$id}/contactos", ['dni' => '0601199500101', 'cargo_contacto_id' => $this->gerente->id])
-            ->assertUnprocessable()->assertJsonValidationErrors('dni');
-        $this->postJson("/api/proveedores/{$id}/contactos", ['dni' => '0801000000000', 'cargo_contacto_id' => $this->gerente->id])
-            ->assertUnprocessable()->assertJsonValidationErrors('nombre');
-
-        $this->getJson("/api/proveedores/{$id}")->assertJsonCount(2, 'data.contactos');
-
-        // Quitar y volver a agregar reactiva el mismo registro (unique empresa + persona).
-        $contactoId = $this->getJson("/api/proveedores/{$id}")->json('data.contactos.1.id');
-        $this->deleteJson("/api/proveedores/{$id}/contactos/{$contactoId}")->assertNoContent();
-        $this->assertSame(1, Persona::where('dni', '0601199500101')->count()); // la persona se conserva
-        $this->postJson("/api/proveedores/{$id}/contactos", ['dni' => '0601199500101', 'cargo_contacto_id' => $this->agente->id])
-            ->assertCreated()->assertJsonPath('data.id', $contactoId)->assertJsonPath('data.cargo.nombre', 'Agente de ventas');
-        $this->assertSame(2, ContactoEmpresa::withTrashed()->count());
-
-        // Un contacto de otro proveedor no se puede quitar desde aquí.
-        $otro = $this->crear(['rtn' => '08019015555503', 'razon_social' => 'Otro'])['id'];
-        $this->deleteJson("/api/proveedores/{$otro}/contactos/{$contactoId}")->assertNotFound();
+        // Editar reemplaza la lista (sync) y marca al proveedor como editado.
+        $editor = $this->crearUsuario();
+        Sanctum::actingAs($editor);
+        $data = $this->putJson("/api/proveedores/{$data['id']}", $this->datos(['categorias' => [$this->pintura->id], 'contacto' => null]))
+            ->assertOk()->json('data');
+        $this->assertSame(['Pintura'], array_column($data['categorias'], 'nombre'));
+        $this->assertNull($data['contacto']);
+        $this->assertSame($editor->id, $data['updated_by']);
     }
 
     public function test_elimina_conserva_empresa_y_restaura(): void
@@ -197,34 +178,38 @@ class ProveedorApiTest extends TestCase
 
     public function test_busca_filtra_y_pagina(): void
     {
-        $id = $this->crear()['id'];
-        $this->postJson("/api/proveedores/{$id}/contactos", ['nombre' => 'Pedro', 'apellido' => 'Álvarez', 'telefono' => '9876-5432', 'cargo_contacto_id' => $this->agente->id])->assertCreated();
-        $this->crear(['rtn' => '08019015555504', 'razon_social' => 'Aceros del Norte', 'telefonos' => ['2440-1234']]);
+        $this->crear();
+        $this->crear(['rtn' => '08019015555504', 'razon_social' => 'Aceros del Norte', 'telefonos' => ['2440-1234'], 'contacto' => null,
+            'correo' => null, 'categorias' => [$this->pintura->id]]);
         $this->comoActor(fn () => app(ClienteService::class)->crear([
             'tipo' => 'juridico', 'razon_social' => 'Bloquera Central', 'rtn' => '08019015555505',
         ]));
-        $this->crear(['rtn' => '08019015555505', 'razon_social' => 'Bloquera Central', 'confirmar_rtn' => '08019015555505']);
+        $this->crear(['rtn' => '08019015555505', 'razon_social' => 'Bloquera Central', 'confirmar_rtn' => '08019015555505', 'contacto' => null]);
 
         $this->getJson('/api/proveedores?q=distribuidora')->assertJsonPath('meta.total', 1);
-        $this->getJson('/api/proveedores?q=pedro')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.contactos_count', 1);
+        $this->getJson('/api/proveedores?q=pedro')->assertJsonPath('meta.total', 1); // persona de contacto
+        $this->getJson('/api/proveedores?categoria_id='.$this->pintura->id)->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.categorias.0.nombre', 'Pintura');
+        $this->getJson('/api/proveedores?categoria_id='.$this->construccion->id)->assertJsonPath('meta.total', 2);
         $this->getJson('/api/proveedores?q=2440')->assertJsonPath('meta.total', 1);
         $this->getJson('/api/proveedores?q=08019015555504')->assertJsonPath('data.0.empresa.razon_social', 'Aceros del Norte');
         $this->getJson('/api/proveedores?per_page=10')->assertJsonPath('meta.per_page', 10)
             ->assertJsonPath('data.0.empresa.razon_social', 'Aceros del Norte'); // orden alfabético
     }
 
-    public function test_contacto_exige_telefono_o_correo_y_proveedor_un_telefono(): void
+    public function test_exige_un_telefono_y_un_correo_que_no_sea_de_otro(): void
     {
         $this->postJson('/api/proveedores', $this->datos(['telefonos' => []]))->assertUnprocessable()->assertJsonValidationErrors('telefonos');
 
+        // El correo de una persona registrada (p. ej. un empleado) no puede ser el de un proveedor.
+        $this->comoActor(fn () => Persona::create(['dni' => '0601199500101', 'nombre' => 'Ana', 'apellido' => 'Paz', 'correo' => 'ana@ferreteria.example']));
+        $this->postJson('/api/proveedores', $this->datos(['correo' => 'ANA@ferreteria.example']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['correo' => 'otra persona']);
+
+        // Ni el de otra empresa; al editar, su propio correo sí se conserva.
         $id = $this->crear()['id'];
-        $contacto = ['nombre' => 'Pedro', 'apellido' => 'Álvarez', 'cargo_contacto_id' => $this->agente->id];
-        $url = "/api/proveedores/{$id}/contactos";
-        $this->postJson($url, $contacto)->assertUnprocessable()->assertJsonValidationErrors('telefono');
-        $this->postJson($url, ['nombre' => 'Pedro 3', 'telefono' => '98765432101'] + $contacto)
-            ->assertUnprocessable()->assertJsonValidationErrors(['nombre', 'telefono']);
-        $this->postJson($url, $contacto + ['telefono' => '+504 98765432'])->assertCreated()
-            ->assertJsonPath('data.persona.telefonos', ['9876-5432']);
-        $this->postJson($url, ['nombre' => 'Rosa', 'correo' => 'rosa@truper.example'] + $contacto)->assertCreated();
+        $this->postJson('/api/proveedores', $this->datos(['rtn' => '08019015555509', 'razon_social' => 'Otra']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['correo' => 'Distribuidora Truper Honduras']);
+        $this->putJson("/api/proveedores/{$id}", $this->datos())->assertOk();
     }
 }

@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  *   Empresa 1 → Cliente 0..1   (1:1)
  *   Empresa 1 → Proveedor 0..1 (1:1)
  *   Empresa 1 → Telefono 0..N
- *   Empresa 1 → ContactoEmpresa 0..N (personas con un cargo)
  */
 class Empresa extends ModelBase
 {
@@ -31,10 +30,5 @@ class Empresa extends ModelBase
     public function telefonos(): HasMany
     {
         return $this->hasMany(Telefono::class, 'empresa_id')->orderBy('id');
-    }
-
-    public function contactos(): HasMany
-    {
-        return $this->hasMany(ContactoEmpresa::class, 'empresa_id')->orderBy('id');
     }
 }

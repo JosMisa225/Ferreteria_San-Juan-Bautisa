@@ -4,6 +4,7 @@ namespace Tests\Feature\Empleados;
 
 use App\Models\Cargo;
 use App\Models\Empleado;
+use App\Models\Empresa;
 use App\Models\Persona;
 use App\Models\Rol;
 use App\Models\User;
@@ -218,5 +219,22 @@ class EmpleadoApiTest extends TestCase
         $id = $this->crear()['id'];
         $this->putJson("/api/empleados/{$id}", $this->datos(['password' => '', 'password_confirmation' => '', 'fecha_contratacion' => '2020-05-05']))
             ->assertOk()->assertJsonPath('data.fecha_contratacion', '2026-01-15');
+    }
+
+    public function test_el_correo_no_puede_ser_de_un_proveedor_ni_de_otra_persona(): void
+    {
+        $this->comoActorAdmin(fn () => Empresa::create([
+            'razon_social' => 'Cementos de Honduras', 'rtn' => '08019015000202', 'correo' => 'ventas@cemento.example',
+        ]));
+
+        $this->postJson('/api/empleados', $this->datos(['correo' => 'Ventas@Cemento.example']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['correo' => 'Cementos de Honduras']);
+        $this->postJson('/api/empleados', $this->datos(['email' => 'ventas@cemento.example']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['email' => 'Cementos de Honduras']);
+
+        // El mismo correo como personal y de acceso del mismo empleado sí se permite.
+        $data = $this->crear(['correo' => 'pedro@ferreteria.test', 'email' => 'pedro@ferreteria.test']);
+        $this->putJson("/api/empleados/{$data['id']}", $this->datos(['correo' => 'pedro@ferreteria.test', 'email' => 'pedro@ferreteria.test']))
+            ->assertOk();
     }
 }

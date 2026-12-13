@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Compras;
 
+use App\Models\Categoria;
 use App\Models\Compra;
 use App\Models\MovimientoInventario;
 use App\Models\User;
@@ -154,5 +155,23 @@ class CompraApiTest extends TestCase
             ->assertJsonPath('data.0.numero_factura_proveedor', 'A-001'); // más reciente primero
         $this->getJson('/api/compras?fecha_desde=2026-02-01&fecha_hasta=2026-01-01')
             ->assertUnprocessable()->assertJsonValidationErrors('fecha_hasta');
+    }
+
+    public function test_solo_productos_de_las_categorias_que_surte_el_proveedor(): void
+    {
+        // Aceros del Norte pasa a surtir solo una categoría nueva: ni el martillo ni la llave son de ella.
+        $this->comoActor($this->usuario, fn () => $this->provAceros->categorias()->sync([
+            Categoria::create(['nombre' => 'Pintura'])->id,
+        ]));
+        Sanctum::actingAs($this->usuario);
+
+        $this->postJson('/api/compras', $this->datosCompra(['proveedor_id' => $this->provAceros->id]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['detalles.0.producto_id' => 'no surte']);
+        $this->assertSame('10.00', $this->existencia($this->martillo)); // nada cambió
+
+        // El buscador de la compra solo ofrece lo que surte el proveedor elegido.
+        $this->getJson('/api/buscar/productos?q=martillo&proveedor_id='.$this->provAceros->id)->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/buscar/productos?q=martillo&proveedor_id='.$this->provTruper->id)->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/buscar/proveedores?q=aceros')->assertJsonPath('data.0.detalle', '08019015555502 · Surte: Pintura');
     }
 }

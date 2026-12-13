@@ -4,6 +4,7 @@ namespace App\Http\Requests\Empleado;
 
 use App\Models\Persona;
 use App\Models\User;
+use App\Rules\CorreoDisponible;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -68,13 +69,13 @@ class StoreEmpleadoRequest extends FormRequest
     public function rules(): array
     {
         $reglas = [
-            // La persona puede existir (cliente o contacto): el servicio decide si se reutiliza.
+            // La persona puede existir (p. ej. un cliente): el servicio decide si se reutiliza.
             'dni' => ['required', 'regex:/^\d{13}$/'],
             'confirmar_dni' => ['nullable', 'string'],
             'nombre' => ['required', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
             'apellido' => ['required', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
             'sexo' => ['nullable', 'in:M,F'],
-            'correo' => ['nullable', 'email', 'max:150', Rule::unique('personas', 'correo')->ignore($this->personaId())],
+            'correo' => ['nullable', 'email', 'max:150', new CorreoDisponible(personaId: $this->personaId(), usuarioId: $this->usuarioId())],
             'cargo_id' => ['required', 'integer', Rule::exists('cargos', 'id')->whereNull('deleted_at')],
             'fecha_contratacion' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'crear_cuenta' => ['boolean'],
@@ -88,7 +89,8 @@ class StoreEmpleadoRequest extends FormRequest
             $reglas += [
                 'usuario' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[a-z0-9._-]+$/',
                     Rule::unique(User::class, 'name')->ignore($this->usuarioId())],
-                'email' => ['required', 'email', 'max:255', Rule::unique(User::class, 'email')->ignore($this->usuarioId())],
+                'email' => ['required', 'email', 'max:255', Rule::unique(User::class, 'email')->ignore($this->usuarioId()),
+                    new CorreoDisponible(personaId: $this->personaId(), usuarioId: $this->usuarioId())],
                 'rol_id' => ['required', 'integer', Rule::exists('roles', 'id')->whereNull('deleted_at')],
                 'password' => $this->reglasPassword(),
             ];

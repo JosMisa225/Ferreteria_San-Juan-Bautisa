@@ -27,6 +27,10 @@ return new class extends Migration
             $table->decimal('subtotal', 12, 2);
             $table->decimal('impuesto', 12, 2);
             $table->decimal('total', 12, 2);
+            // Cobro: en efectivo, con cuánto pagó (cambio = monto_recibido − total);
+            // con tarjeta o transferencia, el número del voucher o de la transferencia.
+            $table->decimal('monto_recibido', 12, 2)->nullable();
+            $table->string('referencia_pago', 60)->nullable();
             $table->integer('created_by');
             $table->integer('deleted_by')->nullable();
             $table->integer('updated_by')->nullable();

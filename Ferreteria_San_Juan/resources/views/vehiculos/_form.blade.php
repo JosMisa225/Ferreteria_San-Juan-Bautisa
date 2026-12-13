@@ -62,13 +62,11 @@
     </div>
     <div>
         <label for="anio" class="etiqueta">Año</label>
-        <select id="anio" name="anio" class="campo"
-                @error('anio') aria-invalid="true" aria-describedby="anio-error" @enderror>
-            <option value="">Sin especificar</option>
-            @for ($anio = now()->year + 1; $anio >= \App\Models\Vehiculo::ANIO_MINIMO; $anio--)
-                <option value="{{ $anio }}" @selected($anioElegido == $anio)>{{ $anio }}</option>
-            @endfor
-        </select>
+        <input id="anio" name="anio" type="number" inputmode="numeric" step="1"
+               min="{{ \App\Models\Vehiculo::ANIO_MINIMO }}" max="{{ now()->year + 1 }}" placeholder="Ej. {{ now()->year - 8 }}"
+               value="{{ $anioElegido }}" class="campo font-mono"
+               aria-describedby="anio-ayuda @error('anio') anio-error @enderror" @error('anio') aria-invalid="true" @enderror>
+        <p id="anio-ayuda" class="mt-1 text-xs text-tinta-suave">4 dígitos, de {{ \App\Models\Vehiculo::ANIO_MINIMO }} a {{ now()->year + 1 }}. Opcional.</p>
         @error('anio')<p id="anio-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
     <div>

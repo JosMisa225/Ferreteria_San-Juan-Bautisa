@@ -118,6 +118,16 @@ class VehiculoApiTest extends TestCase
         $this->assertSame(0, MarcaVehiculo::count());
     }
 
+    public function test_anio_de_cuatro_digitos_hasta_el_proximo_anio(): void
+    {
+        Sanctum::actingAs($this->a);
+        $this->postJson('/api/vehiculos', $this->datos(['placa' => 'HAA7777', 'anio' => 1985]))->assertCreated(); // un carro de segunda
+        $this->postJson('/api/vehiculos', $this->datos(['placa' => 'HAA7778', 'anio' => now()->year + 2]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['anio' => 'debe estar entre']);
+        $this->postJson('/api/vehiculos', $this->datos(['placa' => 'HAA7779', 'anio' => 20180]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['anio' => '4 dígitos']);
+    }
+
     public function test_placa_unica_tambien_frente_a_la_papelera(): void
     {
         Sanctum::actingAs($this->a);
@@ -169,7 +179,7 @@ class VehiculoApiTest extends TestCase
             ->assertJsonPath('data.marcas.0.nombre', 'Toyota')
             ->assertJsonPath('data.modelos.0.tipo_vehiculo_id', $this->pickup->id)
             ->assertJsonPath('data.colores.0', 'Blanco')
-            ->assertJsonPath('data.anio.minimo', 1990);
+            ->assertJsonPath('data.anio.minimo', 1950);
     }
 
     public function test_actualiza_como_reemplazo_y_registra_editor(): void
@@ -232,7 +242,7 @@ class VehiculoApiTest extends TestCase
         $this->postJson('/api/vehiculos', $nuevo)->assertUnprocessable()
             ->assertJsonValidationErrors(['tipo_vehiculo_id' => 'El modelo es nuevo']);
 
-        $this->postJson('/api/vehiculos', $this->datos(['placa' => 'HAA6666', 'color' => 'Fucsia', 'anio' => 1985]))
+        $this->postJson('/api/vehiculos', $this->datos(['placa' => 'HAA6666', 'color' => 'Fucsia', 'anio' => 1949]))
             ->assertUnprocessable()->assertJsonValidationErrors(['color' => 'Elija un color de la lista.', 'anio']);
     }
 }

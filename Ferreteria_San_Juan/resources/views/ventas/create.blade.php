@@ -19,25 +19,13 @@
         <h2 id="ticket-titulo" class="text-lg font-semibold">Venta actual</h2>
         @csrf
 
-        <div class="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
-            <div class="sm:col-span-2 xl:col-span-1">
-                <label for="cliente_id" class="etiqueta">Cliente</label>
-                <x-buscador name="cliente_id" id="cliente_id" :url="route('buscar.clientes')" :elegido="app(\App\Queries\BuscadorQuery::class)->clientePorId(old('cliente_id'))" :error="$errors->first('cliente_id')"
-                            placeholder="Consumidor final (o busque nombre, DNI, RTN)" />
-                @can('usar', 'clientes.store')
-                    <button type="button" data-nuevo-cliente="cliente_id" class="enlace mt-1 inline-flex min-h-11 items-center gap-1 text-sm"><x-icono nombre="mas" class="size-4!" /> Nuevo cliente</button>
-                @endcan
-            </div>
-            <div>
-                <label for="metodo_pago_id" class="etiqueta">Método de pago <span class="text-red-600" aria-hidden="true">*</span></label>
-                <select id="metodo_pago_id" name="metodo_pago_id" required class="campo"
-                        @error('metodo_pago_id') aria-invalid="true" aria-describedby="metodo_pago_id-error" @enderror>
-                    @foreach ($metodos as $metodo)
-                        <option value="{{ $metodo->id }}" @selected(old('metodo_pago_id') == $metodo->id)>{{ $metodo->nombre }}</option>
-                    @endforeach
-                </select>
-                @error('metodo_pago_id')<p id="metodo_pago_id-error" class="campo-error">{{ $message }}</p>@enderror
-            </div>
+        <div>
+            <label for="cliente_id" class="etiqueta">Cliente</label>
+            <x-buscador name="cliente_id" id="cliente_id" :url="route('buscar.clientes')" :elegido="app(\App\Queries\BuscadorQuery::class)->clientePorId(old('cliente_id'))" :error="$errors->first('cliente_id')"
+                        placeholder="Consumidor final (o busque nombre, DNI, RTN)" />
+            @can('usar', 'clientes.store')
+                <button type="button" data-nuevo-cliente="cliente_id" class="enlace mt-1 inline-flex min-h-11 items-center gap-1 text-sm"><x-icono nombre="mas" class="size-4!" /> Nuevo cliente</button>
+            @endcan
         </div>
 
         <fieldset>
@@ -81,8 +69,11 @@
                 @include('ventas._linea', ['i' => '__INDICE__', 'linea' => []])
             </template>
 
-            <button type="button" data-agregar-linea class="btn btn-secundario mt-2 hidden">+ Agregar producto</button>
-            <p class="mt-1 text-sm text-tinta-suave">Se cobra el precio de venta vigente más ISV. Las filas sin producto ni cantidad se ignoran. Para vender una cotización, ábrala y use «Convertir en venta».</p>
+        </fieldset>
+
+        <fieldset>
+            <legend class="mb-2 text-lg font-medium">Cobro</legend>
+            @include('ventas._pago', ['venta' => null])
         </fieldset>
 
         <div class="flex gap-3">

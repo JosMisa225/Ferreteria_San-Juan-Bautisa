@@ -10,8 +10,10 @@ use Illuminate\Validation\Rules\Exists;
 
 /**
  * Registrar un pedido (web y API). Dos formas:
- *  - por WhatsApp o llamada: se paga al recibir (canal y método de pago);
- *  - de mostrador: con venta_id, entrega todo o parte de una venta ya pagada.
+ *  - encargo por WhatsApp o llamada: se paga al recibir (método de pago y,
+ *    en efectivo, con cuánto pagará para llevar cambio);
+ *  - de una venta: con venta_id, lleva a domicilio todo o parte de una venta
+ *    ya pagada (si el cliente se lo lleva, no hace falta pedido).
  * El código, la fecha, el empleado, el estado y los precios los pone el servidor.
  */
 class StorePedidoRequest extends FormRequest
@@ -67,10 +69,10 @@ class StorePedidoRequest extends FormRequest
             'venta_id' => ['nullable', 'integer', $this->activo('ventas')],
             // De mostrador, el cliente es el de la venta; solo hace falta si fue a consumidor final.
             'cliente_id' => [$mostrador ? 'nullable' : 'required', 'integer', $this->activo('clientes')],
-            'canal_pedido_id' => $mostrador ? ['exclude'] : ['required', 'integer',
-                $this->activo('canales_pedido')->whereNot('nombre', Pedido::MOSTRADOR)],
             'metodo_pago_id' => $mostrador ? ['exclude'] : ['required', 'integer', $this->activo('metodos_pago')],
-            'tipo_entrega_id' => ['required', 'integer', $this->activo('tipos_entrega')],
+            'paga_con' => $mostrador ? ['exclude'] : ['nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
+            // La entrega de una venta siempre es a domicilio.
+            'tipo_entrega_id' => ['required', 'integer', $this->activo('tipos_entrega'), ...($mostrador ? [Rule::in([$domicilio])] : [])],
             // En tienda no hay dirección ni envío: si llegan, se ignoran.
             'direccion_cliente_id' => $aDomicilio ? ['required', 'integer', $this->activo('direcciones_cliente')] : ['exclude'],
             'costo_envio' => $aDomicilio ? ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'] : ['exclude'],
@@ -91,8 +93,8 @@ class StorePedidoRequest extends FormRequest
         return [
             'venta_id' => 'venta',
             'cliente_id' => 'cliente',
-            'canal_pedido_id' => 'canal',
             'metodo_pago_id' => 'método de pago',
+            'paga_con' => 'paga con',
             'tipo_entrega_id' => 'tipo de entrega',
             'direccion_cliente_id' => 'dirección de entrega',
             'costo_envio' => 'costo de envío',
@@ -111,6 +113,7 @@ class StorePedidoRequest extends FormRequest
     {
         return [
             'direccion_cliente_id.required' => 'Elija la dirección donde se entregará.',
+            'tipo_entrega_id.in' => 'La entrega de una venta es a domicilio: si el cliente se lo lleva, no hace falta pedido.',
             'fecha_entrega_estimada.after_or_equal' => 'La entrega estimada no puede estar en el pasado.',
             'detalles.required' => 'Agregue al menos una línea con producto y cantidad.',
             'detalles.min' => 'Agregue al menos una línea con producto y cantidad.',

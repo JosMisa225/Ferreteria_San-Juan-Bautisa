@@ -21,6 +21,7 @@ class BuscarRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:100'],
             'cliente_id' => ['nullable', 'integer', 'min:1'],
             'categoria_id' => ['nullable', 'integer', 'min:1'],
+            'proveedor_id' => ['nullable', 'integer', 'min:1'],
             'page' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];
     }

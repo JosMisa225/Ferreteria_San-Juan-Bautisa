@@ -5,7 +5,7 @@
 <tr data-linea>
     <td class="min-w-64 py-1 pr-2 align-top">
         <label for="detalles-{{ $i }}-producto" class="sr-only">Producto de la línea</label>
-        <x-buscador name="detalles[{{ $i }}][producto_id]" id="detalles-{{ $i }}-producto" :url="route('buscar.productos')"
+        <x-buscador name="detalles[{{ $i }}][producto_id]" id="detalles-{{ $i }}-producto" :url="route('buscar.productos')" con="proveedor_id"
                     :elegido="$elegidos->get($linea['producto_id'] ?? '')" :error="$err('producto_id')" compacto
                     placeholder="Buscar por código o nombre…" data-producto />
     </td>

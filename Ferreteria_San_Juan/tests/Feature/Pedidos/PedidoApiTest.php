@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Pedidos;
 
-use App\Models\CanalPedido;
 use App\Models\DetallePedido;
 use App\Models\EstadoPedido;
 use App\Models\MovimientoInventario;
@@ -85,7 +84,7 @@ class PedidoApiTest extends TestCase
 
         $casos = [
             'cliente_id' => ['cliente_id' => null],
-            'canal_pedido_id' => ['canal_pedido_id' => $this->idDe(CanalPedido::class, Pedido::MOSTRADOR)],
+            'paga_con' => ['paga_con' => '0'],
             'metodo_pago_id' => ['metodo_pago_id' => null],
             'direccion_cliente_id' => ['direccion_cliente_id' => null],
             'costo_envio' => ['costo_envio' => '-1'],
@@ -215,12 +214,12 @@ class PedidoApiTest extends TestCase
             'venta_id' => $venta->id,
             'cliente_id' => $this->otroCliente->id, // se ignora: el cliente es el de la venta
             'detalles' => [['producto_id' => $this->martillo->id, 'cantidad' => $cantidad]],
-        ]))->except(['canal_pedido_id', 'metodo_pago_id'])->all();
+        ]))->except(['metodo_pago_id'])->all();
 
         $this->postJson('/api/pedidos', $datos('3'))->assertJsonValidationErrors('detalles.0.cantidad');
         $primero = $this->postJson('/api/pedidos', $datos('1'))->assertCreated()
             ->assertJsonPath('data.cliente.id', $this->cliente->id)
-            ->assertJsonPath('data.canal.nombre', Pedido::MOSTRADOR)
+            ->assertJsonPath('data.desde_venta', true)
             ->assertJsonPath('data.metodo_pago', null)
             ->assertJsonPath('data.total_a_cobrar', '80.00')
             ->json('data.id');
@@ -308,13 +307,13 @@ class PedidoApiTest extends TestCase
         Sanctum::actingAs($this->usuario);
         $this->crear($this->datos());
         $this->crear($this->datos(['cliente_id' => $this->otroCliente->id, 'direccion_cliente_id' => $this->otraCasa->id]));
-        $retiro = $this->crear($this->datosRetiro(['canal_pedido_id' => $this->idDe(CanalPedido::class, 'Llamada')]));
+        $retiro = $this->crear($this->datosRetiro());
         $this->accion($retiro, 'preparar')->assertOk();
 
         $casos = [
             'q=PED-000002' => 1, 'q=mejía' => 1, 'q=mangos' => 1, 'q=rodríguez+centro' => 1, 'q=0601199500101' => 2, 'q=nadie' => 0,
             'estado_pedido_id='.$this->idDe(EstadoPedido::class, 'Preparando') => 1,
-            'canal_pedido_id='.$this->idDe(CanalPedido::class, 'WhatsApp') => 2,
+            'origen=encargo' => 3, 'origen=venta' => 0,
             'fecha_desde='.today()->addDay()->toDateString() => 0,
             'fecha_hasta='.today()->toDateString() => 3,
         ];
@@ -323,7 +322,7 @@ class PedidoApiTest extends TestCase
         }
         $this->getJson('/api/pedidos?per_page=10&page=2')->assertOk()->assertJsonPath('meta.per_page', 10)->assertJsonCount(0, 'data');
         $this->getJson('/api/pedidos?per_page=7')->assertStatus(422);
-        $this->getJson('/api/pedidos/catalogos')->assertOk()->assertJsonCount(5, 'data.estados')->assertJsonCount(3, 'data.canales');
+        $this->getJson('/api/pedidos/catalogos')->assertOk()->assertJsonCount(5, 'data.estados')->assertJsonMissingPath('data.canales');
     }
 
     public function test_un_pedido_atrasado_se_edita_sin_cambiar_su_fecha(): void
@@ -336,5 +335,45 @@ class PedidoApiTest extends TestCase
         $this->putJson("/api/pedidos/$id", ['observacion' => 'Llamar antes'] + $datos)->assertOk();
         $this->putJson("/api/pedidos/$id", ['fecha_entrega_estimada' => now()->subDay()->format('Y-m-d\TH:i')] + $datos)
             ->assertJsonValidationErrors('fecha_entrega_estimada');
+    }
+
+    public function test_paga_con_solo_en_efectivo_y_debe_alcanzar(): void
+    {
+        Sanctum::actingAs($this->usuario);
+        // A cobrar: L 840.65 de productos + L 80 de envío = L 920.65.
+        $this->postJson('/api/pedidos', $this->datos(['paga_con' => '900']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['paga_con' => 'no alcanza']);
+        $id = $this->crear($this->datos(['paga_con' => '1000']));
+        $this->getJson("/api/pedidos/$id")->assertJsonPath('data.paga_con', '1000.00')
+            ->assertJsonPath('data.cambio_a_llevar', '79.35')->assertJsonPath('data.desde_venta', false);
+
+        // Con tarjeta no hay cambio que llevar: se descarta.
+        $this->putJson("/api/pedidos/$id", $this->datos(['metodo_pago_id' => $this->tarjeta->id, 'paga_con' => '1000']))
+            ->assertOk()->assertJsonPath('data.paga_con', null);
+    }
+
+    public function test_volver_a_recibido_regresa_los_productos(): void
+    {
+        Sanctum::actingAs($this->usuario);
+        $id = $this->crear($this->datos());
+        $this->accion($id, 'regresar')->assertJsonValidationErrors('pedido'); // todavía no se preparó
+
+        $this->accion($id, 'preparar')->assertOk();
+        $this->assertSame('8.00', $this->existencia($this->martillo));
+        $this->accion($id, 'regresar')->assertOk()->assertJsonPath('data.estado.nombre', 'Recibido');
+        $this->assertSame('10.00', $this->existencia($this->martillo));
+        $this->assertSame(1, MovimientoInventario::where('pedido_id', $id)
+            ->whereHas('tipo', fn ($t) => $t->where('nombre', 'Devolución por pedido no preparado'))->where('producto_id', $this->martillo->id)->count());
+
+        // Ya se puede editar otra vez.
+        $this->putJson("/api/pedidos/$id", $this->datos(['observacion' => 'Corregido']))->assertOk();
+    }
+
+    public function test_la_entrega_de_una_venta_es_solo_a_domicilio(): void
+    {
+        $venta = $this->vender();
+        Sanctum::actingAs($this->usuario);
+        $this->postJson('/api/pedidos', $this->datosRetiro(['venta_id' => $venta->id]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['tipo_entrega_id' => 'no hace falta pedido']);
     }
 }

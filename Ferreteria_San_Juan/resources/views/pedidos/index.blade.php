@@ -41,12 +41,11 @@
                 </select>
             </div>
             <div>
-                <label for="canal_pedido_id" class="etiqueta">Canal</label>
-                <select id="canal_pedido_id" name="canal_pedido_id" class="campo">
+                <label for="origen" class="etiqueta">Origen</label>
+                <select id="origen" name="origen" class="campo">
                     <option value="">Todos</option>
-                    @foreach ($canales as $canal)
-                        <option value="{{ $canal->id }}" @selected(($filtros['canal_pedido_id'] ?? null) == $canal->id)>{{ $canal->nombre }}</option>
-                    @endforeach
+                    <option value="encargo" @selected(($filtros['origen'] ?? null) === 'encargo')>Encargo (paga al recibir)</option>
+                    <option value="venta" @selected(($filtros['origen'] ?? null) === 'venta')>Entrega de una venta</option>
                 </select>
             </div>
             <div>

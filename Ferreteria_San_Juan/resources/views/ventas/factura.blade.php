@@ -51,7 +51,7 @@
             @foreach ([
                 'Cliente' => $cliente['nombre'],
                 ($cliente['tipo_documento'] ?? 'RTN') => $cliente['documento'] ?? '—',
-                'Método de pago' => $metodo_pago,
+                'Pago' => $cobro,
                 'Atendido por' => $vendedor ?? '—',
             ] as $etiqueta => $valor)
                 <div>

@@ -71,7 +71,7 @@ class StoreVehiculoRequest extends FormRequest
             'modelo' => ['required', 'string', 'max:50'],
             // unique también considera vehículos en la papelera.
             'placa' => ['required', 'string', 'regex:/^[A-Z0-9]{5,10}$/', Rule::unique('vehiculos', 'placa')->ignore($this->vehiculoId())],
-            'anio' => ['nullable', 'integer', 'between:'.Vehiculo::ANIO_MINIMO.','.(now()->year + 1)],
+            'anio' => ['nullable', 'integer', 'digits:4', 'between:'.Vehiculo::ANIO_MINIMO.','.(now()->year + 1)],
             'color' => ['nullable', 'string', Rule::in(Vehiculo::COLORES)],
         ];
     }
@@ -101,6 +101,8 @@ class StoreVehiculoRequest extends FormRequest
             'placa.unique' => 'Ya existe un vehículo con esta placa (revise también la papelera).',
             'tipo_vehiculo_id.required' => 'El modelo es nuevo: elija su tipo de vehículo.',
             'color.in' => 'Elija un color de la lista.',
+            'anio.digits' => 'Escriba el año con 4 dígitos (ej. 2018).',
+            'anio.between' => 'El año debe estar entre '.Vehiculo::ANIO_MINIMO.' y '.(now()->year + 1).'.',
         ];
     }
 }

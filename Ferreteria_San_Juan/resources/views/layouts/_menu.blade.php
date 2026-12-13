@@ -7,7 +7,6 @@
             ['pedidos', 'Pedidos', 'pedido'],
             ['cotizaciones', 'Cotizaciones', 'documento'],
             ['clientes', 'Clientes', 'personas'],
-            ['direcciones', 'Direcciones', 'ubicacion'],
             ['cai', 'CAI', 'numeral'],
         ],
         'Inventario' => [
@@ -41,7 +40,7 @@
             <ul>
                 @foreach ($enlaces as [$ruta, $texto, $icono])
                     <li>
-                        <a href="{{ route($ruta.'.index') }}" class="menu-enlace" @if (request()->routeIs($ruta.'.*')) aria-current="page" @endif>
+                        <a href="{{ route($ruta.'.index') }}" class="menu-enlace" @if (request()->routeIs($ruta.'.*') || ($ruta === 'clientes' && request()->routeIs('direcciones.*'))) aria-current="page" @endif>
                             <x-icono :nombre="$icono" /> {{ $texto }}
                         </a>
                     </li>

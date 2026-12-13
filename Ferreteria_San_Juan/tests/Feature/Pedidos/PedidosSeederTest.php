@@ -24,7 +24,7 @@ class PedidosSeederTest extends TestCase
         $this->seed();
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
-        $pedidos = Pedido::with(['estado', 'canal', 'detalles', 'ruta.estado'])->get();
+        $pedidos = Pedido::with(['estado', 'detalles', 'ruta.estado'])->get();
         $this->assertSame(
             ['Recibido' => 2, 'Preparando' => 2, 'En ruta' => 1, 'Entregado' => 2, 'Cancelado' => 1],
             collect(['Recibido', 'Preparando', 'En ruta', 'Entregado', 'Cancelado'])

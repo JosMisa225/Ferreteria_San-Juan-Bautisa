@@ -2,17 +2,25 @@
 
 namespace App\Http\Requests\Venta;
 
+use App\Http\Requests\Concerns\ValidaPago;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 /**
- * Editar una venta: solo se corrige el método de pago.
+ * Editar una venta: solo se corrige el cobro (método, monto recibido o
+ * referencia). Los productos y montos no cambian.
  */
 class UpdateVentaRequest extends FormRequest
 {
+    use ValidaPago;
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->prepararPago();
     }
 
     /**
@@ -20,9 +28,7 @@ class UpdateVentaRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'metodo_pago_id' => ['required', 'integer', Rule::exists('metodos_pago', 'id')->whereNull('deleted_at')],
-        ];
+        return $this->reglasPago();
     }
 
     /**
@@ -30,6 +36,20 @@ class UpdateVentaRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['metodo_pago_id' => 'método de pago'];
+        return $this->atributosPago();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->mensajesPago();
+    }
+
+    /** @return array<int, \Closure> */
+    public function after(): array
+    {
+        return [fn ($validator) => $this->validarPago($validator)];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Venta;
 
+use App\Http\Requests\Concerns\ValidaPago;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
@@ -10,10 +11,13 @@ use Illuminate\Validation\Rules\Exists;
  * Registrar una venta (web y API). Dos formas:
  *  - directa: cliente (opcional = consumidor final) y líneas producto + cantidad;
  *  - desde cotización: solo cotizacion_id; cliente y líneas salen de la cotización.
- * Precios, ISV, totales, empleado, estado y factura los calcula el servidor.
+ * Precios, ISV, totales, cambio, empleado, estado y factura los calcula el servidor.
+ * Cobro: ver ValidaPago.
  */
 class StoreVentaRequest extends FormRequest
 {
+    use ValidaPago;
+
     public function authorize(): bool
     {
         return true;
@@ -22,6 +26,7 @@ class StoreVentaRequest extends FormRequest
     /** Descarta las filas vacías de reserva del formulario web. */
     protected function prepareForValidation(): void
     {
+        $this->prepararPago();
         if (is_array($this->input('detalles'))) {
             $this->merge([
                 'detalles' => array_values(array_filter(
@@ -43,7 +48,7 @@ class StoreVentaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'metodo_pago_id' => ['required', 'integer', $this->activo('metodos_pago')],
+            ...$this->reglasPago(),
             'cotizacion_id' => ['nullable', 'integer', $this->activo('cotizaciones'), Rule::unique('ventas', 'cotizacion_id')],
             'cliente_id' => ['nullable', 'integer', 'prohibits:cotizacion_id', $this->activo('clientes')],
             'detalles' => ['exclude_with:cotizacion_id', 'required', 'array', 'min:1', 'max:100'],
@@ -59,7 +64,7 @@ class StoreVentaRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'metodo_pago_id' => 'método de pago',
+            ...$this->atributosPago(),
             'cotizacion_id' => 'cotización',
             'cliente_id' => 'cliente',
             'detalles' => 'líneas',
@@ -74,11 +79,18 @@ class StoreVentaRequest extends FormRequest
     public function messages(): array
     {
         return [
+            ...$this->mensajesPago(),
             'detalles.required' => 'Agregue al menos una línea con producto y cantidad.',
             'detalles.min' => 'Agregue al menos una línea con producto y cantidad.',
             'detalles.*.producto_id.distinct' => 'El producto está repetido; sume la cantidad en una sola línea.',
             'cotizacion_id.unique' => 'Esta cotización ya se convirtió en venta.',
             'cliente_id.prohibits' => 'Al convertir una cotización, el cliente es el de la cotización.',
         ];
+    }
+
+    /** @return array<int, \Closure> */
+    public function after(): array
+    {
+        return [fn ($validator) => $this->validarPago($validator)];
     }
 }

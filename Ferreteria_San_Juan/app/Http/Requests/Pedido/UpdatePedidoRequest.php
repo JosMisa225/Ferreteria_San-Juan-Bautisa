@@ -13,7 +13,7 @@ class UpdatePedidoRequest extends StorePedidoRequest
 
     private function pedido(): ?Pedido
     {
-        return $this->pedido ??= Pedido::with('canal')->find($this->route('pedido'));
+        return $this->pedido ??= Pedido::find($this->route('pedido'));
     }
 
     protected function esDeMostrador(): bool

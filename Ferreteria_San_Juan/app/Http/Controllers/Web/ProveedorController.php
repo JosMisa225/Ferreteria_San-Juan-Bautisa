@@ -4,14 +4,14 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Proveedor\IndexProveedorRequest;
-use App\Http\Requests\Proveedor\StoreContactoRequest;
 use App\Http\Requests\Proveedor\StoreProveedorRequest;
 use App\Http\Requests\Proveedor\UpdateProveedorRequest;
-use App\Models\CargoContacto;
+use App\Models\Categoria;
 use App\Models\Proveedor;
 use App\Queries\ProveedorQuery;
 use App\Services\ProveedorService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
@@ -33,12 +33,12 @@ class ProveedorController extends Controller
             return view('proveedores._tabla', compact('proveedores', 'filtros'));
         }
 
-        return view('proveedores.index', compact('proveedores', 'filtros'));
+        return view('proveedores.index', compact('proveedores', 'filtros') + ['categorias' => $this->categorias()]);
     }
 
     public function create(): View
     {
-        return view('proveedores.create', ['proveedor' => new Proveedor]);
+        return view('proveedores.create', ['proveedor' => new Proveedor, 'categorias' => $this->categorias()]);
     }
 
     public function store(StoreProveedorRequest $request): RedirectResponse
@@ -55,13 +55,15 @@ class ProveedorController extends Controller
     {
         return view('proveedores.show', [
             'proveedor' => Proveedor::with(ProveedorService::RELACIONES)->findOrFail($proveedor),
-            'cargos' => CargoContacto::orderBy('nombre')->get(['id', 'nombre']),
         ]);
     }
 
     public function edit(int $proveedor): View
     {
-        return view('proveedores.edit', ['proveedor' => Proveedor::with('empresa.telefonos')->findOrFail($proveedor)]);
+        return view('proveedores.edit', [
+            'proveedor' => Proveedor::with(['empresa.telefonos', 'categorias'])->findOrFail($proveedor),
+            'categorias' => $this->categorias(),
+        ]);
     }
 
     public function update(UpdateProveedorRequest $request, int $proveedor): RedirectResponse
@@ -85,18 +87,9 @@ class ProveedorController extends Controller
         return redirect()->route('proveedores.show', $proveedor)->with('status', 'Proveedor restaurado correctamente.');
     }
 
-    public function agregarContacto(StoreContactoRequest $request, int $proveedor): RedirectResponse
+    /** @return Collection<int, Categoria> */
+    private function categorias()
     {
-        $contacto = $this->servicio->agregarContacto($proveedor, $request->validated());
-
-        return redirect()->route('proveedores.show', $proveedor)
-            ->with('status', "Contacto {$contacto->persona->nombreCompleto()} agregado.");
-    }
-
-    public function quitarContacto(int $proveedor, int $contacto): RedirectResponse
-    {
-        $this->servicio->quitarContacto($proveedor, $contacto);
-
-        return redirect()->route('proveedores.show', $proveedor)->with('status', 'Contacto quitado.');
+        return Categoria::orderBy('nombre')->get(['id', 'nombre']);
     }
 }

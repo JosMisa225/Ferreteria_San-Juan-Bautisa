@@ -61,6 +61,9 @@ export function iniciarLineas(form) {
         form.querySelector('[data-total-subtotal]').textContent = 'L ' + lempiras.format(suma);
         form.querySelector('[data-total-impuesto]').textContent = 'L ' + lempiras.format(impuesto);
         totalCelda.textContent = 'L ' + lempiras.format(suma + impuesto);
+        // Para el cobro (pago.js): total numérico y aviso de que cambió.
+        totalCelda.dataset.valor = (suma + impuesto).toFixed(2);
+        form.dispatchEvent(new CustomEvent('total-cambiado'));
     }
 
     function prepararFila(fila) {

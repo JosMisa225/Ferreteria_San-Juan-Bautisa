@@ -1,5 +1,6 @@
-// Formulario de pedidos: al elegir el cliente carga sus direcciones y oculta
-// dirección y envío cuando se retira en tienda. El servidor valida todo.
+// Formulario de pedidos: al elegir el cliente carga sus direcciones, oculta
+// dirección y envío cuando se retira en tienda y muestra «Paga con» solo en
+// efectivo. El servidor valida todo.
 export function iniciarPedido(form) {
     const cliente = form.querySelector('[name=cliente_id]');
     const tipo = form.querySelector('[name=tipo_entrega_id]');
@@ -47,4 +48,16 @@ export function iniciarPedido(form) {
     if (cliente.type === 'hidden' && cliente.closest('[data-buscador]')) cliente.addEventListener('change', cargarDirecciones);
     tipo.addEventListener('change', mostrarDomicilio);
     mostrarDomicilio();
+
+    const metodo = form.querySelector('select[name=metodo_pago_id]');
+    const pagaCon = form.querySelector('[data-solo-efectivo]');
+    if (metodo && pagaCon) {
+        const mostrarPagaCon = () => {
+            const efectivo = metodo.selectedOptions[0]?.dataset.efectivo === '1';
+            pagaCon.classList.toggle('hidden', !efectivo);
+            pagaCon.querySelector('input').disabled = !efectivo;
+        };
+        metodo.addEventListener('change', mostrarPagaCon);
+        mostrarPagaCon();
+    }
 }

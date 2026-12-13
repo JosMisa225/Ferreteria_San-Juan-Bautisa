@@ -1875,7 +1875,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"cliente_id\": null,\n    \"metodo_pago_id\": 1,\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        },\n        {\n            \"producto_id\": 5,\n            \"cantidad\": \"10\"\n        }\n    ]\n}"
+              "raw": "{\n    \"cliente_id\": null,\n    \"metodo_pago_id\": 1,\n    \"monto_recibido\": \"1000.00\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        },\n        {\n            \"producto_id\": 5,\n            \"cantidad\": \"10\"\n        }\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/ventas",
@@ -1886,7 +1886,7 @@
                 "ventas"
               ]
             },
-            "description": "201. cliente_id null = consumidor final. Solo producto y cantidad: el precio lo pone el servidor."
+            "description": "Efectivo (id 1): monto_recibido obligatorio, debe alcanzar para el total; la respuesta trae el cambio. Tarjeta o transferencia: envíe referencia_pago (número del voucher o transferencia) en lugar de monto_recibido."
           },
           "response": [
             {
@@ -1919,7 +1919,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"cotizacion_id\": 3,\n    \"metodo_pago_id\": 2\n}"
+              "raw": "{\n    \"cotizacion_id\": 3,\n    \"metodo_pago_id\": 2,\n    \"referencia_pago\": \"VOU-004512\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/ventas",
@@ -1948,7 +1948,7 @@
           ]
         },
         {
-          "name": "Cambiar método de pago",
+          "name": "Corregir el cobro",
           "request": {
             "method": "PUT",
             "header": [
@@ -1963,7 +1963,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"metodo_pago_id\": 2\n}"
+              "raw": "{\n    \"metodo_pago_id\": 1,\n    \"monto_recibido\": \"1000.00\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/ventas/1",
@@ -2339,7 +2339,7 @@
     },
     {
       "name": "Proveedores",
-      "description": "Proveedores y sus contactos (auth:sanctum, 60/min). Un proveedor es una empresa (1:1); si el RTN ya es de un cliente jurídico se reutiliza la misma empresa. Teléfonos: hasta 5, PUT los reemplaza todos. Contactos: personas con cargo (DNI opcional; con un DNI registrado se reutiliza la persona). Datos de ejemplo ficticios.",
+      "description": "Proveedores (auth:sanctum, 60/min). Un proveedor es una empresa (1:1); si el RTN ya es de un cliente jurídico se reutiliza la misma empresa. Teléfonos: hasta 5, PUT los reemplaza todos. categorias: lo que surte (al menos una); contacto: nombre de quien atiende (opcional). Datos de ejemplo ficticios.",
       "item": [
         {
           "name": "Listar proveedores",
@@ -2352,7 +2352,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/proveedores?q=&ver=&per_page=15&page=1",
+              "raw": "{{base_url}}/proveedores?q=&categoria_id=&ver=&per_page=15&page=1",
               "host": [
                 "{{base_url}}"
               ],
@@ -2362,6 +2362,10 @@
               "query": [
                 {
                   "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "categoria_id",
                   "value": ""
                 },
                 {
@@ -2378,7 +2382,7 @@
                 }
               ]
             },
-            "description": "Paginado, alfabético. q busca por palabras en razón social, RTN, correo, teléfonos y contactos. ver=eliminados: papelera."
+            "description": "Paginado, alfabético. q busca por palabras en razón social, RTN, correo, teléfonos y persona de contacto. categoria_id: solo los que surten esa categoría. ver=eliminados: papelera."
           },
           "response": []
         },
@@ -2434,7 +2438,7 @@
                 "1"
               ]
             },
-            "description": "Con teléfonos y contactos."
+            "description": "Con teléfonos y categorías que surte."
           },
           "response": []
         },
@@ -2454,7 +2458,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"2552-0000\",\n        \"9999-1111\"\n    ]\n}"
+              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"2552-0000\",\n        \"9999-1111\"\n    ],\n    \"contacto\": \"Pedro Álvarez\",\n    \"categorias\": [\n        3,\n        4\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/proveedores",
@@ -2465,7 +2469,7 @@
                 "proveedores"
               ]
             },
-            "description": "201. telefonos: de 1 a 5, obligatorio, de 8 dígitos. Si el RTN ya es de una empresa registrada (p. ej. un cliente jurídico) responde 422 en rtn y confirmar_rtn; con \"confirmar_rtn\" igual al RTN se reutiliza la empresa sin cambiar sus datos y solo se agregan los teléfonos nuevos."
+            "description": "categorias: ids de las categorías que surte (al menos una). Al registrar una compra solo se aceptan productos de esas categorías. contacto: nombre de quien atiende (opcional). El correo no puede ser de otra persona, empresa o cuenta."
           },
           "response": [
             {
@@ -2498,7 +2502,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"9999-1111\"\n    ]\n}"
+              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"9999-1111\"\n    ],\n    \"contacto\": \"Pedro Álvarez\",\n    \"categorias\": [\n        3,\n        4\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/proveedores/1",
@@ -2510,7 +2514,7 @@
                 "1"
               ]
             },
-            "description": "Reemplazo completo: los opcionales omitidos quedan vacíos y los teléfonos quitados van a la papelera."
+            "description": "categorias: ids de las categorías que surte (al menos una). Al registrar una compra solo se aceptan productos de esas categorías. contacto: nombre de quien atiende (opcional). El correo no puede ser de otra persona, empresa o cuenta."
           },
           "response": []
         },
@@ -2534,7 +2538,7 @@
                 "1"
               ]
             },
-            "description": "Borrado suave: 204. La empresa, sus teléfonos y contactos se conservan."
+            "description": "Borrado suave: 204. La empresa y sus teléfonos se conservan."
           },
           "response": []
         },
@@ -2559,78 +2563,6 @@
                 "restaurar"
               ]
             }
-          },
-          "response": []
-        },
-        {
-          "name": "Agregar contacto",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n    \"nombre\": \"Pedro\",\n    \"apellido\": \"Álvarez\",\n    \"dni\": null,\n    \"correo\": \"pedro@ejemplo.example\",\n    \"telefono\": \"9876-5432\",\n    \"cargo_contacto_id\": 1\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/proveedores/1/contactos",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "proveedores",
-                "1",
-                "contactos"
-              ]
-            },
-            "description": "201. Con solo dni + cargo_contacto_id se reutiliza una persona registrada. Debe quedar con teléfono o correo."
-          },
-          "response": [
-            {
-              "name": "422 ya es contacto",
-              "status": "Unprocessable Content",
-              "code": 422,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n    \"message\": \"Esta persona ya es contacto de la empresa.\",\n    \"errors\": {\"dni\": [\"Esta persona ya es contacto de la empresa.\"]}\n}"
-            }
-          ]
-        },
-        {
-          "name": "Quitar contacto",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/proveedores/1/contactos/1",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "proveedores",
-                "1",
-                "contactos",
-                "1"
-              ]
-            },
-            "description": "204. La persona se conserva; agregarla de nuevo reactiva el mismo registro."
           },
           "response": []
         }
@@ -3335,7 +3267,7 @@
               "mode": "raw",
               "raw": "{\n    \"tipo_vehiculo_id\": 2,\n    \"marca\": \"Toyota\",\n    \"modelo\": \"Hilux\",\n    \"placa\": \"HAA1234\",\n    \"anio\": 2020,\n    \"color\": \"Blanco\"\n}"
             },
-            "description": "201. La marca y el modelo se envían por nombre: se reutilizan si existen (sin distinguir mayúsculas) o se crean. El tipo lo define el modelo: tipo_vehiculo_id solo es obligatorio si el modelo es nuevo (con uno registrado se ignora). color: uno de la lista de /vehiculos/catalogos; anio: de 1990 al próximo año. La placa se guarda en mayúsculas, sin espacios ni guiones."
+            "description": "anio: opcional, 4 dígitos, de 1950 al año próximo."
           },
           "response": [
             {
@@ -3380,7 +3312,7 @@
               "mode": "raw",
               "raw": "{\n    \"tipo_vehiculo_id\": 2,\n    \"marca\": \"Toyota\",\n    \"modelo\": \"Hilux\",\n    \"placa\": \"HAA1234\",\n    \"anio\": 2020,\n    \"color\": \"Gris\"\n}"
             },
-            "description": "Reemplazo completo: año y color omitidos quedan vacíos."
+            "description": "anio: opcional, 4 dígitos, de 1950 al año próximo."
           },
           "response": []
         },
@@ -3820,7 +3752,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/pedidos?q=&estado_pedido_id=&tipo_entrega_id=&canal_pedido_id=&ruta_id=&venta_id=&fecha_desde=&fecha_hasta=&per_page=15&page=1",
+              "raw": "{{base_url}}/pedidos?q=&estado_pedido_id=&tipo_entrega_id=&origen=&ruta_id=&venta_id=&fecha_desde=&fecha_hasta=&per_page=15&page=1",
               "host": [
                 "{{base_url}}"
               ],
@@ -3841,7 +3773,7 @@
                   "value": ""
                 },
                 {
-                  "key": "canal_pedido_id",
+                  "key": "origen",
                   "value": ""
                 },
                 {
@@ -3869,7 +3801,8 @@
                   "value": "1"
                 }
               ]
-            }
+            },
+            "description": "origen: encargo (se paga al recibir) o venta (entrega de una venta ya pagada)."
           },
           "response": [
             {
@@ -3985,8 +3918,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"cliente_id\": 1,\n    \"canal_pedido_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"observacion\": \"Llamar antes de llegar\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
-            }
+              "raw": "{\n    \"cliente_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"observacion\": \"Llamar antes de llegar\",\n    \"paga_con\": \"1000.00\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
+            },
+            "description": "paga_con (opcional, solo efectivo): con cuánto pagará el cliente, para que el repartidor lleve cambio; debe alcanzar para el total a cobrar."
           },
           "response": [
             {
@@ -4028,8 +3962,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"cliente_id\": 1,\n    \"canal_pedido_id\": 2,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 2,\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
-            }
+              "raw": "{\n    \"cliente_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 2,\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
+            },
+            "description": "paga_con (opcional, solo efectivo): con cuánto pagará el cliente, para que el repartidor lleve cambio; debe alcanzar para el total a cobrar."
           },
           "response": []
         },
@@ -4059,7 +3994,8 @@
             "body": {
               "mode": "raw",
               "raw": "{\n    \"venta_id\": 1,\n    \"cliente_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"1\"\n        }\n    ]\n}"
-            }
+            },
+            "description": "La entrega de una venta siempre es a domicilio (tipo_entrega_id de Domicilio): si el cliente se lo lleva, no hace falta pedido."
           },
           "response": [
             {
@@ -4102,8 +4038,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"cliente_id\": 1,\n    \"canal_pedido_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"observacion\": \"Llamar antes de llegar\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
-            }
+              "raw": "{\n    \"cliente_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"observacion\": \"Llamar antes de llegar\",\n    \"paga_con\": \"1000.00\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
+            },
+            "description": "paga_con (opcional, solo efectivo): con cuánto pagará el cliente, para que el repartidor lleve cambio; debe alcanzar para el total a cobrar."
           },
           "response": [
             {
@@ -4186,6 +4123,31 @@
                 "preparar"
               ]
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Volver a recibido (se preparó por error)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pedidos/1/regresar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pedidos",
+                "1",
+                "regresar"
+              ]
+            },
+            "description": "Preparando → Recibido. Los productos regresan al inventario (si no eran de una venta) y el pedido se puede volver a editar."
           },
           "response": []
         },

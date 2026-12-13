@@ -18,7 +18,7 @@
                     <th scope="col">RTN</th>
                     <th scope="col">Teléfonos</th>
                     <th scope="col">Correo</th>
-                    <th scope="col" class="text-right">Contactos</th>
+                    <th scope="col">Surte</th>
                     <th scope="col"><span class="sr-only">Acciones</span></th>
                 </tr>
             </thead>
@@ -34,7 +34,7 @@
                         <td class="font-mono">{{ $proveedor->empresa->rtn }}</td>
                         <td>{{ $proveedor->empresa->telefonos->pluck('numero')->join(', ') ?: '—' }}</td>
                         <td>{{ $proveedor->empresa->correo ?? '—' }}</td>
-                        <td class="text-right">{{ $proveedor->contactos_count }}</td>
+                        <td class="min-w-40 text-sm">{{ $proveedor->categorias->pluck('nombre')->join(', ') ?: '—' }}</td>
                         <td>
                             <div class="flex justify-end gap-1">
                                 @if ($papelera)

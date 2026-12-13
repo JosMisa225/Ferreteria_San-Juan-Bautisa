@@ -65,6 +65,9 @@ trait ConDatosDeVenta
     {
         return array_merge([
             'metodo_pago_id' => $this->efectivo->id,
+            // Cobro: el servidor usa el que corresponde al método (efectivo: monto; otro: referencia).
+            'monto_recibido' => '100000',
+            'referencia_pago' => 'REF-0001',
             'detalles' => [
                 ['producto_id' => $this->martillo->id, 'cantidad' => '2'],
                 ['producto_id' => $this->llave->id, 'cantidad' => '1.5'],

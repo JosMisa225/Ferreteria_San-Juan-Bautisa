@@ -31,7 +31,7 @@ class IndexPedidoRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:100'],
             'estado_pedido_id' => ['nullable', 'integer', 'min:1'],
             'tipo_entrega_id' => ['nullable', 'integer', 'min:1'],
-            'canal_pedido_id' => ['nullable', 'integer', 'min:1'],
+            'origen' => ['nullable', 'in:venta,encargo'],
             'ruta_id' => ['nullable', 'integer', 'min:1'],
             'venta_id' => ['nullable', 'integer', 'min:1'],
             'fecha_desde' => ['nullable', 'date_format:Y-m-d'],

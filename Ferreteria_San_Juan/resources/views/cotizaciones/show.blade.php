@@ -90,22 +90,19 @@
         </p>
     @elseif ($cotizacion->sePuedeConvertir() && ! $cotizacion->trashed())
         @can('usar', 'ventas.store')
-            <form method="POST" action="{{ route('ventas.store') }}" class="mt-6 flex flex-wrap items-end gap-3 tarjeta"
+            @php
+                $subtotalCotizado = $cotizacion->calcularTotal();
+                $totalConIsv = round($subtotalCotizado + round($subtotalCotizado * (float) config('ferreteria.isv'), 2), 2);
+            @endphp
+            <form method="POST" action="{{ route('ventas.store') }}" class="mt-6 space-y-4 tarjeta"
                   onsubmit="return confirm('¿Convertir {{ $cotizacion->codigo }} en venta? Se descontará el inventario.')">
                 @csrf
                 <input type="hidden" name="cotizacion_id" value="{{ $cotizacion->id }}">
-                <div>
-                    <label for="metodo_pago_id" class="etiqueta">Método de pago</label>
-                    <select id="metodo_pago_id" name="metodo_pago_id" required class="campo w-auto">
-                        @foreach ($metodos as $metodo)
-                            <option value="{{ $metodo->id }}" @selected(old('metodo_pago_id') == $metodo->id)>{{ $metodo->nombre }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                <h2 class="text-lg font-semibold">Convertir en venta</h2>
+                <p class="text-sm text-tinta-suave">Se venden las mismas líneas al precio cotizado, más ISV. Total a cobrar: <span class="font-mono font-medium text-tinta">L {{ number_format($totalConIsv, 2) }}</span>.</p>
+                @include('ventas._pago', ['venta' => null, 'total' => $totalConIsv])
+                @error('cotizacion_id')<p class="text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
                 <button type="submit" class="btn btn-primario">Convertir en venta</button>
-                <p class="w-full text-sm text-tinta-suave">Se venden las mismas líneas al precio cotizado, más ISV.</p>
-                @error('cotizacion_id')<p class="w-full text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
-                @error('metodo_pago_id')<p class="w-full text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
             </form>
         @endcan
     @endif

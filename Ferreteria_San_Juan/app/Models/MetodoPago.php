@@ -11,9 +11,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class MetodoPago extends ModelBase
 {
+    /** Único método que no lleva referencia: se anota con cuánto paga y se da cambio. */
+    public const EFECTIVO = 'Efectivo';
+
     protected $table = 'metodos_pago';
 
     protected $fillable = ['nombre'];
+
+    public function esEfectivo(): bool
+    {
+        return $this->nombre === self::EFECTIVO;
+    }
 
     public function ventas(): HasMany
     {

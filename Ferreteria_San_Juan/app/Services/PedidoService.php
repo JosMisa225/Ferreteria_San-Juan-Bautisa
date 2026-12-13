@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
-use App\Models\CanalPedido;
 use App\Models\Cliente;
 use App\Models\DetallePedido;
 use App\Models\DireccionCliente;
 use App\Models\EstadoPedido;
+use App\Models\MetodoPago;
 use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\Ruta;
@@ -29,7 +29,7 @@ use Illuminate\Validation\ValidationException;
 class PedidoService
 {
     public const RELACIONES = [
-        'cliente.persona', 'cliente.empresa', 'canal', 'tipoEntrega', 'empleado.persona', 'estado',
+        'cliente.persona', 'cliente.empresa', 'tipoEntrega', 'empleado.persona', 'estado',
         'venta.factura.cai', 'metodoPago', 'direccion', 'ruta.vehiculo', 'detalles.producto.unidadMedida',
     ];
 
@@ -50,15 +50,14 @@ class PedidoService
             $pedido = Pedido::create($this->campos($datos, $venta) + [
                 'codigo' => $this->siguienteCodigo(),
                 'venta_id' => $venta?->id,
-                'canal_pedido_id' => $venta
-                    ? CanalPedido::where('nombre', Pedido::MOSTRADOR)->firstOrFail()->id
-                    : $datos['canal_pedido_id'],
+                'desde_venta' => $venta !== null,
                 // El empleado es quien tiene la sesión, no un dato del cliente HTTP.
                 'empleado_id' => Auth::user()->empleado_id,
                 'estado_pedido_id' => $this->estadoId(Pedido::RECIBIDO),
                 'fecha' => now(),
             ]);
             $pedido->detalles()->createMany($lineas);
+            $this->exigirPagaCon($pedido);
 
             return $pedido->load(self::RELACIONES);
         });
@@ -82,9 +81,6 @@ class PedidoService
                 : $this->lineasConPrecio($datos['detalles'], $pedido->detalles->pluck('precio_unitario', 'producto_id'));
 
             $campos = $this->campos($datos, $venta);
-            if (! $venta) {
-                $campos['canal_pedido_id'] = $datos['canal_pedido_id'];
-            }
             if ($campos['direccion_cliente_id'] === null) {
                 $campos['ruta_id'] = null; // retiro en tienda: no viaja en una ruta
             }
@@ -95,6 +91,7 @@ class PedidoService
                 $linea->delete();
             }
             $pedido->detalles()->createMany($lineas);
+            $this->exigirPagaCon($pedido);
 
             return $pedido->load(self::RELACIONES);
         });
@@ -120,6 +117,16 @@ class PedidoService
                 }
             }
             $pedido->update(['estado_pedido_id' => $this->estadoId(Pedido::PREPARANDO)]);
+        });
+    }
+
+    /** Preparando → Recibido: se preparó por error. Los productos vuelven al inventario; la ruta se conserva. */
+    public function regresar(int $id): Pedido
+    {
+        return $this->cambiar($id, function (Pedido $pedido) {
+            $this->exigirEstado($pedido, 'Solo vuelve a «Recibido» un pedido en preparación.', Pedido::PREPARANDO);
+            $this->devolverProductos($pedido, 'Devolución por pedido no preparado');
+            $pedido->update(['estado_pedido_id' => $this->estadoId(Pedido::RECIBIDO)]);
         });
     }
 
@@ -177,14 +184,8 @@ class PedidoService
         return $this->cambiar($id, function (Pedido $pedido) {
             $this->exigirEstado($pedido, 'Solo se puede cancelar un pedido recibido o en preparación.', Pedido::RECIBIDO, Pedido::PREPARANDO);
 
-            if ($pedido->tieneEstado(Pedido::PREPARANDO) && ! $pedido->esDeMostrador()) {
-                $productos = Producto::withTrashed()->whereKey($pedido->detalles->pluck('producto_id'))
-                    ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-                foreach ($pedido->detalles as $linea) {
-                    $this->inventario->registrar(
-                        $productos[$linea->producto_id], 'Devolución por cancelación', (float) $linea->cantidad, ['pedido_id' => $pedido->id],
-                    );
-                }
+            if ($pedido->tieneEstado(Pedido::PREPARANDO)) {
+                $this->devolverProductos($pedido, 'Devolución por cancelación');
             }
             $pedido->update(['estado_pedido_id' => $this->estadoId(Pedido::CANCELADO), 'ruta_id' => null]);
         });
@@ -209,7 +210,7 @@ class PedidoService
     public function restaurar(int $id): Pedido
     {
         return DB::transaction(function () use ($id) {
-            $pedido = Pedido::onlyTrashed()->with(['estado', 'canal', 'detalles'])->lockForUpdate()->findOrFail($id);
+            $pedido = Pedido::onlyTrashed()->with(['estado', 'detalles'])->lockForUpdate()->findOrFail($id);
 
             if ($pedido->tieneEstado(Pedido::RECIBIDO)) {
                 if (! Cliente::whereKey($pedido->cliente_id)->exists()
@@ -266,6 +267,33 @@ class PedidoService
      *
      * @return array<string, mixed>
      */
+    /** Regresa al inventario lo que se apartó al preparar (los de una venta nunca salieron por el pedido). */
+    private function devolverProductos(Pedido $pedido, string $motivo): void
+    {
+        if ($pedido->esDeMostrador()) {
+            return;
+        }
+        $productos = Producto::withTrashed()->whereKey($pedido->detalles->pluck('producto_id'))
+            ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        foreach ($pedido->detalles as $linea) {
+            $this->inventario->registrar(
+                $productos[$linea->producto_id], $motivo, (float) $linea->cantidad, ['pedido_id' => $pedido->id],
+            );
+        }
+    }
+
+    /** «Paga con» debe alcanzar para lo que se cobrará al entregar. */
+    private function exigirPagaCon(Pedido $pedido): void
+    {
+        if ($pedido->paga_con === null) {
+            return;
+        }
+        $total = $pedido->load('detalles')->totalACobrar();
+        if ((float) $pedido->paga_con < $total) {
+            $this->rechazar('Con L '.number_format((float) $pedido->paga_con, 2).' no alcanza: el total a cobrar es L '.number_format($total, 2).'.', 'paga_con');
+        }
+    }
+
     private function campos(array $datos, ?Venta $venta): array
     {
         $clienteId = $venta?->cliente_id ?? $datos['cliente_id'] ?? null;
@@ -285,6 +313,8 @@ class PedidoService
             'cliente_id' => $clienteId,
             'tipo_entrega_id' => $datos['tipo_entrega_id'],
             'metodo_pago_id' => $venta ? null : $datos['metodo_pago_id'],
+            // Solo en efectivo: con otro método no hay cambio que llevar.
+            'paga_con' => ! $venta && MetodoPago::find($datos['metodo_pago_id'])?->esEfectivo() ? ($datos['paga_con'] ?? null) : null,
             'direccion_cliente_id' => $direccionId,
             'costo_envio' => $datos['costo_envio'] ?? 0,
             'fecha_entrega_estimada' => $datos['fecha_entrega_estimada'] ?? null,
@@ -346,7 +376,7 @@ class PedidoService
 
     private function bloquear(int $id): Pedido
     {
-        return Pedido::with(['estado', 'canal', 'tipoEntrega', 'detalles.producto'])->lockForUpdate()->findOrFail($id);
+        return Pedido::with(['estado', 'tipoEntrega', 'metodoPago', 'detalles.producto'])->lockForUpdate()->findOrFail($id);
     }
 
     private function exigirEstado(Pedido $pedido, string $mensaje, string ...$estados): void

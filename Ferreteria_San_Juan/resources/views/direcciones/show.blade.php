@@ -45,5 +45,5 @@
         @endforeach
     </dl>
 
-    <a href="{{ route('direcciones.index') }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al listado</a>
+    <a href="{{ route('clientes.show', $direccion->cliente_id) }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al cliente</a>
 @endsection

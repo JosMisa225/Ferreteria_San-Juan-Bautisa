@@ -26,7 +26,7 @@ class PedidoWebTest extends TestCase
     {
         $ruta = $this->crearRuta();
         $this->actingAs($this->usuario)->get(route('pedidos.create'))->assertOk()
-            ->assertSee('Primero elija el cliente')->assertSee('Nuevo cliente')->assertDontSee(Pedido::MOSTRADOR);
+            ->assertSee('Primero elija el cliente')->assertSee('Nuevo cliente')->assertDontSee('Canal');
 
         $datos = $this->datos(['observacion' => 'Portón azul']);
         $datos['detalles'][] = ['producto_id' => '', 'cantidad' => ''];
@@ -41,7 +41,7 @@ class PedidoWebTest extends TestCase
         $this->put(route('pedidos.ruta', $pedido->id), ['ruta_id' => $ruta->id])->assertRedirect($ver);
         $this->post(route('pedidos.preparar', $pedido->id))->assertRedirect($ver);
         $this->get(route('pedidos.edit', $pedido->id))->assertRedirect($ver)->assertSessionHasErrors('pedido');
-        $this->get($ver)->assertOk()->assertSee('Saldrá cuando se inicie la ruta RUT-000001');
+        $this->get($ver)->assertOk()->assertSee('iniciar la ruta RUT-000001 desde Rutas')->assertSee('Volver a recibido');
         $this->get(route('rutas.show', $ruta->id))->assertOk()->assertSee('PED-000001');
         $this->get(route('inventario.index'))->assertOk()->assertSee($ver);
 

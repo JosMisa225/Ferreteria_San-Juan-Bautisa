@@ -7,6 +7,7 @@ use App\Models\DireccionCliente;
 use App\Models\Producto;
 use App\Models\Proveedor;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Búsquedas cortas para los buscadores de los formularios (web y API).
@@ -32,9 +33,12 @@ class BuscadorQuery
     }
 
     /** @return Collection<int, array<string, mixed>> */
-    public function productos(string $q): Collection
+    public function productos(string $q, ?int $proveedorId = null): Collection
     {
-        $consulta = Producto::with('unidadMedida');
+        $consulta = Producto::with('unidadMedida')
+            // Con proveedor (compras): solo las categorías que surte.
+            ->when($proveedorId, fn ($c) => $c->whereIn('categoria_id', DB::table('categoria_proveedor')
+                ->where('proveedor_id', $proveedorId)->select('categoria_id')));
         foreach ($this->palabras($q) as $texto) {
             $consulta->where(fn ($p) => $p->where('codigo', 'like', $texto)->orWhere('nombre', 'like', $texto)
                 ->orWhere('modelo', 'like', $texto)->orWhereHas('marca', fn ($m) => $m->where('nombre', 'like', $texto)));
@@ -77,7 +81,7 @@ class BuscadorQuery
     /** @return Collection<int, array<string, mixed>> */
     public function proveedores(string $q): Collection
     {
-        $consulta = Proveedor::with('empresa');
+        $consulta = Proveedor::with(['empresa', 'categorias']);
         foreach ($this->palabras($q) as $texto) {
             $consulta->whereHas('empresa', fn ($e) => $e->where('razon_social', 'like', $texto)->orWhere('rtn', 'like', $texto));
         }
@@ -110,7 +114,7 @@ class BuscadorQuery
 
     public function proveedorPorId(mixed $id): ?array
     {
-        $proveedor = is_numeric($id) ? Proveedor::withTrashed()->with('empresa')->find($id) : null;
+        $proveedor = is_numeric($id) ? Proveedor::withTrashed()->with(['empresa', 'categorias'])->find($id) : null;
 
         return $proveedor ? $this->proveedor($proveedor) : null;
     }
@@ -156,7 +160,10 @@ class BuscadorQuery
     /** @return array<string, mixed> */
     public function proveedor(Proveedor $proveedor): array
     {
-        return ['id' => $proveedor->id, 'texto' => $proveedor->empresa?->razon_social, 'detalle' => $proveedor->empresa?->rtn, 'datos' => (object) []];
+        $surte = $proveedor->categorias->pluck('nombre')->join(', ');
+
+        return ['id' => $proveedor->id, 'texto' => $proveedor->empresa?->razon_social,
+            'detalle' => $proveedor->empresa?->rtn.($surte ? ' · Surte: '.$surte : ''), 'datos' => (object) []];
     }
 
     /** @return array<string, mixed> */

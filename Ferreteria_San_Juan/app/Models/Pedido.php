@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Pedido para entregar a domicilio o retirar en tienda.
  *
  * Cardinalidades:
- *   Pedido → Cliente, CanalPedido, TipoEntrega, Empleado (quien lo registró), EstadoPedido: exactamente 1 (N:1)
+ *   Pedido → Cliente, TipoEntrega, Empleado (quien lo registró), EstadoPedido: exactamente 1 (N:1)
  *   Pedido → Venta            0..1 (N:1; existe desde el inicio si es de mostrador, o se genera al entregar)
  *   Pedido → MetodoPago       0..1 (N:1; solo si se paga al recibir)
  *   Pedido → DireccionCliente 0..1 (N:1; solo a domicilio)
@@ -19,7 +19,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *   Pedido 1 → MovimientoInventario 0..N
  *
  * Recibido → Preparando → En ruta → Entregado (en tienda, sin «En ruta»).
- * Recibido y Preparando también pueden pasar a Cancelado.
+ * Preparando puede volver a Recibido (se preparó por error); Recibido y
+ * Preparando también pueden pasar a Cancelado.
+ *
+ * desde_venta: true si entrega una venta ya pagada en la tienda (lo pone el
+ * sistema); false si es un encargo por teléfono o WhatsApp que se paga al recibir.
  */
 class Pedido extends ModelBase
 {
@@ -35,14 +39,11 @@ class Pedido extends ModelBase
 
     public const DOMICILIO = 'Domicilio';
 
-    /** Canal de los pedidos que entregan una venta ya pagada en el mostrador. */
-    public const MOSTRADOR = 'Presencial (venta POS)';
-
     protected $table = 'pedidos';
 
     protected $fillable = [
-        'codigo', 'cliente_id', 'canal_pedido_id', 'tipo_entrega_id', 'empleado_id', 'estado_pedido_id',
-        'venta_id', 'metodo_pago_id', 'direccion_cliente_id', 'ruta_id',
+        'codigo', 'cliente_id', 'desde_venta', 'tipo_entrega_id', 'empleado_id', 'estado_pedido_id',
+        'venta_id', 'metodo_pago_id', 'paga_con', 'direccion_cliente_id', 'ruta_id',
         'fecha', 'fecha_entrega_estimada', 'fecha_entrega', 'costo_envio', 'observacion',
     ];
 
@@ -53,17 +54,14 @@ class Pedido extends ModelBase
             'fecha_entrega_estimada' => 'datetime',
             'fecha_entrega' => 'datetime',
             'costo_envio' => 'decimal:2',
+            'desde_venta' => 'boolean',
+            'paga_con' => 'decimal:2',
         ];
     }
 
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class, 'cliente_id')->withTrashed();
-    }
-
-    public function canal(): BelongsTo
-    {
-        return $this->belongsTo(CanalPedido::class, 'canal_pedido_id')->withTrashed();
     }
 
     public function tipoEntrega(): BelongsTo
@@ -130,7 +128,7 @@ class Pedido extends ModelBase
     /** Entrega una venta del mostrador: sus productos ya están pagados y fuera del inventario. */
     public function esDeMostrador(): bool
     {
-        return $this->canal?->nombre === self::MOSTRADOR;
+        return (bool) $this->desde_venta;
     }
 
     public function subtotal(): float

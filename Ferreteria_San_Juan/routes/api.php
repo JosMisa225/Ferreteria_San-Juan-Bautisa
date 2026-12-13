@@ -93,15 +93,13 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::delete('/cai/{cai}', [CaiController::class, 'destroy'])->whereNumber('cai')->name('api.cai.destroy');
     Route::post('/cai/{cai}/restaurar', [CaiController::class, 'restore'])->whereNumber('cai')->name('api.cai.restore');
 
-    // Proveedores y sus contactos. Papelera: GET /proveedores?ver=eliminados.
+    // Proveedores. Papelera: GET /proveedores?ver=eliminados.
     Route::get('/proveedores', [ProveedorController::class, 'index'])->name('api.proveedores.index');
     Route::post('/proveedores', [ProveedorController::class, 'store'])->name('api.proveedores.store');
     Route::get('/proveedores/{proveedor}', [ProveedorController::class, 'show'])->whereNumber('proveedor')->name('api.proveedores.show');
     Route::put('/proveedores/{proveedor}', [ProveedorController::class, 'update'])->whereNumber('proveedor')->name('api.proveedores.update');
     Route::delete('/proveedores/{proveedor}', [ProveedorController::class, 'destroy'])->whereNumber('proveedor')->name('api.proveedores.destroy');
     Route::post('/proveedores/{proveedor}/restaurar', [ProveedorController::class, 'restore'])->whereNumber('proveedor')->name('api.proveedores.restore');
-    Route::post('/proveedores/{proveedor}/contactos', [ProveedorController::class, 'agregarContacto'])->whereNumber('proveedor')->name('api.proveedores.contactos.store');
-    Route::delete('/proveedores/{proveedor}/contactos/{contacto}', [ProveedorController::class, 'quitarContacto'])->whereNumber(['proveedor', 'contacto'])->name('api.proveedores.contactos.destroy');
 
     // Compras. Papelera: GET /compras?ver=eliminados.
     Route::get('/compras', [CompraController::class, 'index'])->name('api.compras.index');
@@ -137,7 +135,7 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::delete('/pedidos/{pedido}', [PedidoController::class, 'destroy'])->whereNumber('pedido')->name('api.pedidos.destroy');
     Route::post('/pedidos/{pedido}/restaurar', [PedidoController::class, 'restore'])->whereNumber('pedido')->name('api.pedidos.restore');
     Route::put('/pedidos/{pedido}/ruta', [PedidoController::class, 'asignarRuta'])->whereNumber('pedido')->name('api.pedidos.ruta');
-    foreach (['preparar', 'entregar', 'devolver', 'cancelar'] as $accion) {
+    foreach (['preparar', 'regresar', 'entregar', 'devolver', 'cancelar'] as $accion) {
         Route::post("/pedidos/{pedido}/$accion", [PedidoController::class, $accion])->whereNumber('pedido')->name("api.pedidos.$accion");
     }
 

@@ -10,8 +10,7 @@ return new class extends Migration
     {
         Schema::create('personas', function (Blueprint $table) {
             $table->id();
-            // DNI obligatorio para clientes y empleados (se valida en la aplicación);
-            // opcional para contactos de proveedor.
+            // DNI obligatorio para clientes y empleados (se valida en la aplicación).
             $table->string('dni', 15)->nullable()->unique();
             $table->string('rtn', 20)->nullable()->unique();
             $table->string('nombre', 100);

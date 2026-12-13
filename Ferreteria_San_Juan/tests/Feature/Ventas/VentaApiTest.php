@@ -119,7 +119,7 @@ class VentaApiTest extends TestCase
         $cotizacion = $this->cotizar();
         Sanctum::actingAs($this->usuario);
 
-        $data = $this->postJson('/api/ventas', ['cotizacion_id' => $cotizacion->id, 'metodo_pago_id' => $this->tarjeta->id])
+        $data = $this->postJson('/api/ventas', ['cotizacion_id' => $cotizacion->id, 'metodo_pago_id' => $this->tarjeta->id, 'referencia_pago' => 'VOU-123'])
             ->assertCreated()->json('data');
 
         $this->assertSame($cotizacion->codigo, $data['cotizacion']['codigo']);
@@ -130,7 +130,7 @@ class VentaApiTest extends TestCase
         $this->assertSame('7.00', $this->existencia($this->martillo));
 
         // Una cotización se convierte una sola vez.
-        $this->postJson('/api/ventas', ['cotizacion_id' => $cotizacion->id, 'metodo_pago_id' => $this->efectivo->id])
+        $this->postJson('/api/ventas', ['cotizacion_id' => $cotizacion->id, 'metodo_pago_id' => $this->efectivo->id, 'monto_recibido' => '100000'])
             ->assertUnprocessable()->assertJsonValidationErrors('cotizacion_id');
     }
 
@@ -139,12 +139,12 @@ class VentaApiTest extends TestCase
         $cotizacion = $this->cotizar();
         Sanctum::actingAs($this->usuario);
 
-        $this->postJson('/api/ventas', ['cotizacion_id' => $cotizacion->id, 'cliente_id' => $this->cliente->id, 'metodo_pago_id' => $this->efectivo->id])
+        $this->postJson('/api/ventas', ['cotizacion_id' => $cotizacion->id, 'cliente_id' => $this->cliente->id, 'metodo_pago_id' => $this->efectivo->id, 'monto_recibido' => '100000'])
             ->assertUnprocessable()->assertJsonValidationErrors('cliente_id');
 
         $this->comoActor($this->usuario, fn () => $cotizacion->update(['estado_cotizacion_id' => $this->estado('Rechazada')->id]));
         Sanctum::actingAs($this->usuario);
-        $this->postJson('/api/ventas', ['cotizacion_id' => $cotizacion->id, 'metodo_pago_id' => $this->efectivo->id])
+        $this->postJson('/api/ventas', ['cotizacion_id' => $cotizacion->id, 'metodo_pago_id' => $this->efectivo->id, 'monto_recibido' => '100000'])
             ->assertUnprocessable()->assertJsonValidationErrors('cotizacion_id');
         $this->assertSame(0, Venta::count());
     }
@@ -155,7 +155,7 @@ class VentaApiTest extends TestCase
         $cajero = $this->crearUsuario();
         Sanctum::actingAs($cajero);
 
-        $this->putJson("/api/ventas/{$id}", ['metodo_pago_id' => $this->tarjeta->id, 'total' => '1'])
+        $this->putJson("/api/ventas/{$id}", ['metodo_pago_id' => $this->tarjeta->id, 'referencia_pago' => 'VOU-123', 'total' => '1'])
             ->assertOk()->assertJsonPath('data.metodo_pago.nombre', 'Tarjeta')
             ->assertJsonPath('data.total', '840.65')
             ->assertJsonPath('data.updated_by', $cajero->id);
@@ -167,7 +167,7 @@ class VentaApiTest extends TestCase
             ->whereHas('tipo', fn ($q) => $q->where('nombre', 'Devolución por anulación'))->count());
 
         $this->postJson("/api/ventas/{$id}/anular")->assertUnprocessable()->assertJsonValidationErrors('venta');
-        $this->putJson("/api/ventas/{$id}", ['metodo_pago_id' => $this->efectivo->id])->assertUnprocessable();
+        $this->putJson("/api/ventas/{$id}", ['metodo_pago_id' => $this->efectivo->id, 'monto_recibido' => '100000'])->assertUnprocessable();
     }
 
     public function test_solo_elimina_anuladas_y_restaura(): void
@@ -205,5 +205,34 @@ class VentaApiTest extends TestCase
         $this->getJson('/api/ventas?fecha_desde='.now()->toDateString())->assertJsonPath('meta.total', 3);
         $this->getJson('/api/ventas?fecha_hasta='.now()->subDay()->toDateString())->assertJsonPath('meta.total', 0);
         $this->getJson('/api/ventas?per_page=10')->assertJsonPath('meta.per_page', 10)->assertJsonPath('data.0.id', $tercera);
+    }
+
+    public function test_cobro_en_efectivo_con_cambio_y_con_tarjeta_con_referencia(): void
+    {
+        Sanctum::actingAs($this->usuario);
+        // 2 martillos y 1.5 llaves: total L 840.65.
+        $this->postJson('/api/ventas', $this->datosVenta(['monto_recibido' => null]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['monto_recibido' => 'con cuánto paga']);
+        $this->postJson('/api/ventas', $this->datosVenta(['monto_recibido' => '800']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['monto_recibido' => 'no alcanza']);
+        $this->assertSame(0, Venta::count());
+
+        $efectivo = $this->vender(['monto_recibido' => '1000']);
+        $this->assertSame('1000.00', $efectivo['monto_recibido']);
+        $this->assertSame('159.35', $efectivo['cambio']);
+        $this->assertNull($efectivo['referencia_pago']); // la referencia enviada se ignora en efectivo
+
+        $this->postJson('/api/ventas', $this->datosVenta(['metodo_pago_id' => $this->tarjeta->id, 'referencia_pago' => '']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['referencia_pago' => 'voucher']);
+        $tarjeta = $this->vender(['metodo_pago_id' => $this->tarjeta->id, 'referencia_pago' => ' vou-4512 ']);
+        $this->assertSame('VOU-4512', $tarjeta['referencia_pago']);
+        $this->assertNull($tarjeta['monto_recibido']);
+        $this->assertNull($tarjeta['cambio']);
+
+        // Corregir el cobro: de tarjeta a efectivo exige con cuánto pagó.
+        $this->putJson("/api/ventas/{$tarjeta['id']}", ['metodo_pago_id' => $this->efectivo->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('monto_recibido');
+        $this->putJson("/api/ventas/{$tarjeta['id']}", ['metodo_pago_id' => $this->efectivo->id, 'monto_recibido' => '850'])
+            ->assertOk()->assertJsonPath('data.cambio', '9.35')->assertJsonPath('data.referencia_pago', null);
     }
 }
