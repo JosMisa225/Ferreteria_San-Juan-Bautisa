@@ -1,5 +1,5 @@
 {{--
-    Inicio de sesión. Página propia (no usa layouts.app): dos columnas a pantalla completa.
+    Inicio de sesión. Página propia (no usa layouts.app): tarjeta flotante centrada de dos columnas.
     Izquierda: identidad (azul marino, logo). Derecha: formulario (blanco).
     La autenticación sigue igual: POST login.attempt con CSRF, LoginRequest y AuthController.
     resources/js/login.js agrega: ver contraseña, validación al salir del campo y estado de carga.
@@ -21,33 +21,34 @@
     <link rel="icon" type="image/webp" href="{{ asset('img/logo.webp') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-dvh bg-white font-login text-tinta antialiased [background-image:none]">
-    <div class="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+<body class="min-h-dvh bg-slate-100 font-login text-tinta antialiased [background-image:none]">
+    <div class="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-6 sm:px-6 sm:py-10">
+    <div class="grid w-full max-w-5xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
 
         {{-- Identidad: en celular es una franja compacta arriba. --}}
-        <aside class="flex flex-col bg-acero px-6 py-6 text-white sm:px-10 lg:justify-between lg:px-14 lg:py-12">
-            <p class="hidden text-sm font-medium tracking-wide text-slate-300 lg:block">{{ config('ferreteria.nombre') }}</p>
+        <aside class="flex flex-col gap-10 bg-acero px-6 py-6 text-white sm:px-8 md:justify-between md:px-10 md:py-10 lg:px-12">
+            <p class="hidden text-sm font-medium tracking-wide text-slate-300 md:block">{{ config('ferreteria.nombre') }}</p>
 
-            <div class="flex items-center gap-4 lg:flex-col lg:items-start lg:gap-8">
-                <div class="shrink-0 rounded-2xl bg-white p-2 lg:p-4">
+            <div class="flex items-center gap-4 md:flex-col md:items-start md:gap-7">
+                <div class="shrink-0 rounded-xl bg-white p-2 md:p-3">
                     <img src="{{ asset('img/logo.webp') }}" alt="{{ config('ferreteria.nombre') }}" width="1254" height="1254"
-                         class="h-auto w-16 sm:w-20 lg:w-64 xl:w-72">
+                         class="h-auto w-16 sm:w-20 md:w-44 lg:w-52">
                 </div>
                 <div>
-                    <p class="text-lg font-semibold leading-snug lg:hidden">{{ config('ferreteria.nombre') }}</p>
-                    <h2 class="hidden text-3xl font-semibold leading-tight tracking-tight lg:block xl:text-4xl">Sistema de gestión</h2>
-                    <span class="mt-4 hidden h-1 w-10 rounded-full bg-marca-viva lg:block" aria-hidden="true"></span>
-                    <p class="text-sm text-slate-300 lg:mt-4 lg:max-w-sm lg:text-base lg:leading-relaxed">
-                        Ventas, inventario, pedidos y reparto<span class="hidden lg:inline"> en un solo lugar</span>.
+                    <p class="text-lg font-semibold leading-snug md:hidden">{{ config('ferreteria.nombre') }}</p>
+                    <h2 class="hidden text-2xl font-semibold leading-tight tracking-tight md:block lg:text-3xl">Sistema de gestión</h2>
+                    <span class="mt-4 hidden h-1 w-10 rounded-full bg-marca-viva md:block" aria-hidden="true"></span>
+                    <p class="text-sm text-slate-300 md:mt-4 md:max-w-xs md:text-base md:leading-relaxed">
+                        Ventas, inventario, pedidos y reparto<span class="hidden md:inline"> en un solo lugar</span>.
                     </p>
                 </div>
             </div>
 
-            <p class="hidden text-sm text-slate-400 lg:block">Choluteca, Honduras</p>
+            <p class="hidden text-sm text-slate-400 md:block">Choluteca, Honduras</p>
         </aside>
 
         {{-- Formulario. --}}
-        <main id="contenido" class="flex flex-col px-6 py-10 sm:px-10 lg:px-16">
+        <main id="contenido" class="flex flex-col px-6 py-8 sm:px-10 md:py-12 lg:px-14">
             <div class="flex flex-1 items-center justify-center">
                 <div class="w-full max-w-sm">
                     <p class="inline-flex items-center gap-1.5 rounded-full border border-marca/25 bg-marca/5 px-3 py-1 text-xs font-medium text-marca">
@@ -127,11 +128,12 @@
                 </div>
             </div>
 
-            <footer class="mt-10 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-slate-500">
-                <span>© {{ now()->year }} {{ config('ferreteria.nombre') }}</span>
-                <span>Uso interno · La sesión se cierra al cerrar el navegador</span>
-            </footer>
         </main>
+    </div>
+        <footer class="flex w-full max-w-5xl flex-wrap justify-center gap-x-4 gap-y-1 px-2 text-xs text-slate-600 sm:justify-between">
+            <span>© {{ now()->year }} {{ config('ferreteria.nombre') }}</span>
+            <span>Uso interno · La sesión se cierra al cerrar el navegador</span>
+        </footer>
     </div>
 </body>
 </html>
