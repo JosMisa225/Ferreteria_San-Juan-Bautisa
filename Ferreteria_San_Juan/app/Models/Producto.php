@@ -59,7 +59,7 @@ class Producto extends ModelBase
 
     public function unidadMedida(): BelongsTo
     {
-        return $this->belongsTo(UnidadMedida::class, 'unidad_medida_id');
+        return $this->belongsTo(UnidadMedida::class, 'unidad_medida_id')->withTrashed();
     }
 
     public function estadoProducto(): BelongsTo

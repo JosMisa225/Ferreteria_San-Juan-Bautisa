@@ -1356,6 +1356,230 @@
       ]
     },
     {
+      "name": "Unidades de medida",
+      "description": "Unidades de medida (solo administrador). Nombre (solo letras) y abreviatura (empieza con letra, sin espacios: m, gal, m³) únicos, también contra la papelera. No se elimina mientras algún producto activo se venda en ella. La respuesta trae cuántos productos la usan.",
+      "item": [
+        {
+          "name": "Listar unidades de medida",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/unidades?q=&ver=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "unidades"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "ver",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
+          },
+          "response": []
+        },
+        {
+          "name": "Papelera de unidades de medida",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/unidades?ver=eliminados&q=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "unidades"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
+          },
+          "response": []
+        },
+        {
+          "name": "Ver unidad de medida",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/unidades/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "unidades",
+                "1"
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear unidad de medida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Galón\",\n    \"abreviatura\": \"gal\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/unidades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "unidades"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar unidad de medida",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Galón\",\n    \"abreviatura\": \"gal\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/unidades/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "unidades",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar unidad de medida",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/unidades/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "unidades",
+                "1"
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar unidad de medida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/unidades/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "unidades",
+                "1",
+                "restaurar"
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Clientes",
       "description": "CRUD de clientes (auth:sanctum, 60/min). Un cliente es natural (persona) o jurídico (empresa), nunca ambos; se crea junto con su persona o empresa. DNI: 13 dígitos; RTN: 14 dígitos, sin guiones. La auditoría la asigna el servidor según el token.",
       "item": [
@@ -2886,6 +3110,230 @@
               ]
             },
             "description": "200. Vuelve inactivo."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Métodos de pago",
+      "description": "Métodos de pago (solo administrador). Nombre único, también contra la papelera. «Efectivo» no se renombra ni se elimina (el cobro lo usa para pedir el monto recibido y dar cambio); los demás piden número de referencia. Uno en la papelera deja de aceptarse al cobrar, pero las ventas y pedidos que ya lo usaron lo conservan.",
+      "item": [
+        {
+          "name": "Listar métodos de pago",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/metodos-pago?q=&ver=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "metodos-pago"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "ver",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
+          },
+          "response": []
+        },
+        {
+          "name": "Papelera de métodos de pago",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/metodos-pago?ver=eliminados&q=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "metodos-pago"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
+          },
+          "response": []
+        },
+        {
+          "name": "Ver método de pago",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/metodos-pago/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "metodos-pago",
+                "1"
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear método de pago",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Depósito bancario\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/metodos-pago",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "metodos-pago"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar método de pago",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Depósito bancario\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/metodos-pago/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "metodos-pago",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar método de pago",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/metodos-pago/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "metodos-pago",
+                "1"
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar método de pago",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/metodos-pago/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "metodos-pago",
+                "1",
+                "restaurar"
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
           },
           "response": []
         }
@@ -5113,6 +5561,68 @@
                 "restaurar"
               ]
             }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reportes",
+      "description": "Reportes del administrador. Sin fechas: el mes en curso. desde y hasta en formato AAAA-MM-DD, nunca futuras y como máximo un año. Ventas: solo pagadas (anuladas aparte), con ISV y sin envíos. Incluye ventas por día, por método y por cajero, productos más vendidos, compras por proveedor, pedidos por estado, entregas por personal de reparto y existencia baja (estado actual).",
+      "item": [
+        {
+          "name": "Reporte del mes en curso",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reportes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reportes"
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
+          },
+          "response": []
+        },
+        {
+          "name": "Reporte por rango de fechas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reportes?desde=2026-12-01&hasta=2026-12-13",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reportes"
+              ],
+              "query": [
+                {
+                  "key": "desde",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "hasta",
+                  "value": "2026-12-13"
+                }
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
           },
           "response": []
         }

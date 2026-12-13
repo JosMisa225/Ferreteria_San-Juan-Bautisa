@@ -283,3 +283,18 @@
         align-items: baseline;
     }
 }
+
+/* Al imprimir (reportes): sin menú ni barra superior, el contenido a todo el ancho. */
+@media print {
+    body > header,
+    body > aside {
+        display: none !important;
+    }
+    body > main {
+        margin-left: 0 !important;
+        padding: 0 !important;
+    }
+    .tarjeta {
+        box-shadow: none;
+    }
+}

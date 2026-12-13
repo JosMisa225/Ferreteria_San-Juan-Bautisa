@@ -4,19 +4,22 @@ use App\Http\Controllers\BuscadorController;
 use App\Http\Controllers\ProductoImagenController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\CaiController;
+use App\Http\Controllers\Web\CategoriaController;
 use App\Http\Controllers\Web\ClienteController;
 use App\Http\Controllers\Web\CompraController;
 use App\Http\Controllers\Web\CotizacionController;
 use App\Http\Controllers\Web\DireccionController;
 use App\Http\Controllers\Web\EmpleadoController;
 use App\Http\Controllers\Web\InventarioController;
-use App\Http\Controllers\Web\CategoriaController;
 use App\Http\Controllers\Web\MarcaController;
+use App\Http\Controllers\Web\MetodoPagoController;
 use App\Http\Controllers\Web\PanelController;
 use App\Http\Controllers\Web\PedidoController;
 use App\Http\Controllers\Web\ProductoController;
 use App\Http\Controllers\Web\ProveedorController;
+use App\Http\Controllers\Web\ReporteController;
 use App\Http\Controllers\Web\RutaController;
+use App\Http\Controllers\Web\UnidadMedidaController;
 use App\Http\Controllers\Web\VehiculoController;
 use App\Http\Controllers\Web\VentaController;
 use Illuminate\Support\Facades\Route;
@@ -57,6 +60,21 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
         ->whereNumber('categoria')->name('categorias.restore');
     Route::resource('categorias', CategoriaController::class)
         ->where(['categoria' => '[0-9]+']);
+
+    // Unidades de medida y métodos de pago (solo administrador). Papelera: ver=eliminados.
+    Route::post('/unidades/{unidad}/restaurar', [UnidadMedidaController::class, 'restore'])
+        ->whereNumber('unidad')->name('unidades.restore');
+    Route::resource('unidades', UnidadMedidaController::class)
+        ->parameters(['unidades' => 'unidad'])
+        ->where(['unidad' => '[0-9]+']);
+    Route::post('/metodos-pago/{metodo}/restaurar', [MetodoPagoController::class, 'restore'])
+        ->whereNumber('metodo')->name('metodos-pago.restore');
+    Route::resource('metodos-pago', MetodoPagoController::class)
+        ->parameters(['metodos-pago' => 'metodo'])
+        ->where(['metodo' => '[0-9]+']);
+
+    // Reportes (solo administrador): GET con filtros de fecha; se imprimen desde el navegador.
+    Route::get('/reportes', ReporteController::class)->name('reportes.index');
 
     // Clientes (SSR). Papelera: ver=eliminados.
     Route::post('/clientes/{cliente}/restaurar', [ClienteController::class, 'restore'])

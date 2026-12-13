@@ -21,6 +21,7 @@ final class Modulos
             ['productos', 'Productos', 'producto'],
             ['marcas', 'Marcas', 'etiqueta'],
             ['categorias', 'Categorías', 'carpeta'],
+            ['unidades', 'Unidades', 'balanza'],
             ['inventario', 'Kardex', 'movimiento'],
         ]],
         ['nombre' => 'Clientes', 'icono' => 'personas', 'pestanas' => [
@@ -32,6 +33,7 @@ final class Modulos
         ['nombre' => 'Ventas (POS)', 'icono' => 'venta', 'pestanas' => [
             ['ventas', 'Ventas', 'venta'],
             ['cai', 'CAI', 'numeral'],
+            ['metodos-pago', 'Métodos de pago', 'tarjeta'],
         ]],
         ['nombre' => 'Pedidos a domicilio', 'icono' => 'pedido', 'pestanas' => [
             ['pedidos', 'Pedidos', 'pedido'],
@@ -44,6 +46,9 @@ final class Modulos
         ]],
         ['nombre' => 'Empleados', 'icono' => 'usuario', 'pestanas' => [
             ['empleados', 'Empleados', 'usuario'],
+        ]],
+        ['nombre' => 'Reportes', 'icono' => 'grafica', 'pestanas' => [
+            ['reportes', 'Reportes', 'grafica'],
         ]],
     ];
 

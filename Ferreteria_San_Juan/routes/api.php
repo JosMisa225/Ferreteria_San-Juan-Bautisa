@@ -2,19 +2,22 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CaiController;
+use App\Http\Controllers\Api\CategoriaController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\CompraController;
 use App\Http\Controllers\Api\CotizacionController;
 use App\Http\Controllers\Api\DireccionController;
 use App\Http\Controllers\Api\EmpleadoController;
 use App\Http\Controllers\Api\InventarioController;
-use App\Http\Controllers\Api\CategoriaController;
 use App\Http\Controllers\Api\MarcaController;
+use App\Http\Controllers\Api\MetodoPagoController;
 use App\Http\Controllers\Api\PanelController;
 use App\Http\Controllers\Api\PedidoController;
 use App\Http\Controllers\Api\ProductoController;
 use App\Http\Controllers\Api\ProveedorController;
+use App\Http\Controllers\Api\ReporteController;
 use App\Http\Controllers\Api\RutaController;
+use App\Http\Controllers\Api\UnidadMedidaController;
 use App\Http\Controllers\Api\VehiculoController;
 use App\Http\Controllers\Api\VentaController;
 use App\Http\Controllers\BuscadorController;
@@ -67,6 +70,24 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::put('/categorias/{categoria}', [CategoriaController::class, 'update'])->whereNumber('categoria')->name('api.categorias.update');
     Route::delete('/categorias/{categoria}', [CategoriaController::class, 'destroy'])->whereNumber('categoria')->name('api.categorias.destroy');
     Route::post('/categorias/{categoria}/restaurar', [CategoriaController::class, 'restore'])->whereNumber('categoria')->name('api.categorias.restore');
+
+    // Unidades de medida y métodos de pago (solo administrador). Papelera: ?ver=eliminados.
+    Route::get('/unidades', [UnidadMedidaController::class, 'index'])->name('api.unidades.index');
+    Route::post('/unidades', [UnidadMedidaController::class, 'store'])->name('api.unidades.store');
+    Route::get('/unidades/{unidad}', [UnidadMedidaController::class, 'show'])->whereNumber('unidad')->name('api.unidades.show');
+    Route::put('/unidades/{unidad}', [UnidadMedidaController::class, 'update'])->whereNumber('unidad')->name('api.unidades.update');
+    Route::delete('/unidades/{unidad}', [UnidadMedidaController::class, 'destroy'])->whereNumber('unidad')->name('api.unidades.destroy');
+    Route::post('/unidades/{unidad}/restaurar', [UnidadMedidaController::class, 'restore'])->whereNumber('unidad')->name('api.unidades.restore');
+
+    Route::get('/metodos-pago', [MetodoPagoController::class, 'index'])->name('api.metodos-pago.index');
+    Route::post('/metodos-pago', [MetodoPagoController::class, 'store'])->name('api.metodos-pago.store');
+    Route::get('/metodos-pago/{metodo}', [MetodoPagoController::class, 'show'])->whereNumber('metodo')->name('api.metodos-pago.show');
+    Route::put('/metodos-pago/{metodo}', [MetodoPagoController::class, 'update'])->whereNumber('metodo')->name('api.metodos-pago.update');
+    Route::delete('/metodos-pago/{metodo}', [MetodoPagoController::class, 'destroy'])->whereNumber('metodo')->name('api.metodos-pago.destroy');
+    Route::post('/metodos-pago/{metodo}/restaurar', [MetodoPagoController::class, 'restore'])->whereNumber('metodo')->name('api.metodos-pago.restore');
+
+    // Reportes (solo administrador): ?desde=AAAA-MM-DD&hasta=AAAA-MM-DD.
+    Route::get('/reportes', ReporteController::class)->name('api.reportes.index');
 
     // Clientes. Papelera: GET /clientes?ver=eliminados.
     Route::get('/clientes', [ClienteController::class, 'index'])->name('api.clientes.index');

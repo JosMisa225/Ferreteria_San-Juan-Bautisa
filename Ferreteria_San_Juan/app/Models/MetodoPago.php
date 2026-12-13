@@ -16,6 +16,9 @@ class MetodoPago extends ModelBase
 
     protected $table = 'metodos_pago';
 
+    /** Nombre con letras (Tarjeta de crédito, Transferencia, Depósito). */
+    public const REGEX = "/^\\p{L}[\\p{L}\\p{N} .'\\/-]*$/u";
+
     protected $fillable = ['nombre'];
 
     public function esEfectivo(): bool
