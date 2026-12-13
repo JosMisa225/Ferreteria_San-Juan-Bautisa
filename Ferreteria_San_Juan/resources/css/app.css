@@ -14,7 +14,7 @@
 @source '../**/*.js';
 
 /*
- | Sistema de diseño. Identidad del logo (public/img/logo.webp): azul marino
+ | Sistema de diseño. Identidad del logo (public/img/logo-azul.webp): azul marino
  | para la estructura y naranja para la acción. El naranja del logo (#f7770f)
  | no tiene contraste con texto blanco: botones y enlaces usan uno más oscuro.
  | Estilo ERP: superficies blancas planas sobre gris azulado, bordes finos,
@@ -33,6 +33,7 @@
     --color-marca-suave: #fff4ec; /* fondo de lo seleccionado */
     --color-acero: #0b2545; /* azul marino del logo: menú lateral */
     --color-acero-claro: #1d3a63;
+    --color-logo: #02224c; /* fondo azul del logo (public/img/logo-azul.webp) */
 
     /* Superficies, texto y bordes */
     --color-fondo: #f3f5f8;

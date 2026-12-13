@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Inicio') · {{ config('ferreteria.nombre') }}</title>
-    <link rel="icon" type="image/webp" href="{{ asset('img/logo.webp') }}">
+    <link rel="icon" type="image/webp" href="{{ asset('img/logo-azul.webp') }}">
     {{-- Aplica el menú contraído antes de pintar, para que no salte al cargar. --}}
     <script>try { if (localStorage.getItem('menu') === 'compacto') document.documentElement.dataset.menu = 'compacto'; } catch (e) {}</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])

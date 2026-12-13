@@ -1,6 +1,6 @@
 {{--
     Inicio de sesión. Página propia (no usa layouts.app): tarjeta flotante centrada de dos columnas.
-    Izquierda: identidad (blanco, logo). Derecha: formulario (azul marino).
+    Izquierda: identidad (azul marino, logo). Derecha: formulario (blanco).
     La autenticación sigue igual: POST login.attempt con CSRF, LoginRequest y AuthController.
     resources/js/login.js agrega: ver contraseña, validación al salir del campo y estado de carga.
     Sin JavaScript el formulario funciona igual y el servidor valida.
@@ -18,33 +18,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Iniciar sesión · {{ config('ferreteria.nombre') }}</title>
-    <link rel="icon" type="image/webp" href="{{ asset('img/logo.webp') }}">
+    <link rel="icon" type="image/webp" href="{{ asset('img/logo-azul.webp') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-dvh bg-slate-100 font-login text-tinta antialiased [background-image:none]">
     <div class="flex min-h-dvh flex-col items-center justify-center gap-5 px-4 py-6 sm:px-8 sm:py-12">
     <div class="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-2">
 
-        {{-- Identidad (blanco): el logo grande. En celular solo el logo, arriba. --}}
-        <aside class="flex flex-col items-center justify-center gap-6 bg-white px-6 py-6 text-center sm:px-8 md:px-10 md:py-12">
-            <img src="{{ asset('img/logo.webp') }}" alt="{{ config('ferreteria.nombre') }}" width="1254" height="1254"
-                 class="h-auto w-32 mix-blend-multiply sm:w-40 md:w-64 lg:w-72">
+        {{-- Identidad (azul marino del logo): el logo grande. En celular solo el logo, arriba. --}}
+        <aside class="flex flex-col items-center justify-center gap-6 bg-logo px-6 py-6 text-center text-white sm:px-8 md:px-10 md:py-12">
+            <img src="{{ asset('img/logo-azul.webp') }}" alt="{{ config('ferreteria.nombre') }}" width="1254" height="1254"
+                 class="h-auto w-36 sm:w-44 md:w-64 lg:w-72">
             <div class="hidden md:block">
-                <h2 class="text-2xl font-semibold leading-tight tracking-tight text-acero lg:text-3xl">Sistema de gestión</h2>
+                <h2 class="text-2xl font-semibold leading-tight tracking-tight lg:text-3xl">Sistema de gestión</h2>
                 <span class="mx-auto mt-4 block h-1 w-10 rounded-full bg-marca-viva" aria-hidden="true"></span>
-                <p class="mx-auto mt-4 max-w-xs leading-relaxed text-slate-600">Ventas, inventario, pedidos y reparto en un solo lugar.</p>
+                <p class="mx-auto mt-4 max-w-xs leading-relaxed text-slate-300">Ventas, inventario, pedidos y reparto en un solo lugar.</p>
             </div>
         </aside>
 
         {{-- Formulario. --}}
-        <main id="contenido" class="flex flex-col bg-acero px-6 py-8 text-white sm:px-10 md:px-10 md:py-12">
+        <main id="contenido" class="flex flex-col bg-white px-6 py-8 text-tinta sm:px-10 md:px-10 md:py-12">
             <div class="flex flex-1 items-center justify-center">
                 <div class="w-full max-w-sm">
-                    <p class="inline-flex items-center gap-1.5 rounded-full border border-marca-viva/40 bg-marca-viva/10 px-3 py-1 text-xs font-medium text-orange-300">
+                    <p class="inline-flex items-center gap-1.5 rounded-full border border-marca/25 bg-marca-suave px-3 py-1 text-xs font-medium text-marca-oscura">
                         <x-icono nombre="escudo" class="size-4" /> Acceso exclusivo para empleados
                     </p>
                     <h1 class="mt-5 text-2xl font-semibold tracking-tight sm:text-3xl">Iniciar sesión</h1>
-                    <p class="mt-2 text-slate-300">Ingrese con el correo y la contraseña de su cuenta de empleado.</p>
+                    <p class="mt-2 text-tinta-suave">Ingrese con el correo y la contraseña de su cuenta de empleado.</p>
 
                     @if (session('status'))
                         <p class="mt-6 flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-800" role="status">
@@ -63,28 +63,28 @@
                         @csrf
 
                         <div data-campo-login>
-                            <label for="email" class="mb-1.5 block text-sm font-medium text-slate-100">Correo electrónico</label>
+                            <label for="email" class="mb-1.5 block text-sm font-medium text-tinta">Correo electrónico</label>
                             <div class="relative">
                                 <x-icono nombre="correo" class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
                                 <input id="email" name="email" type="email" inputmode="email" value="{{ old('email') }}"
                                        required maxlength="255" autocomplete="username" autocapitalize="none" spellcheck="false"
                                        @if (! $errorClave) autofocus @endif placeholder="usuario@ferreteria.hn"
-                                       class="peer h-12 w-full rounded-lg border border-white/20 bg-white pr-3 pl-11 text-base text-tinta transition-colors duration-150 placeholder:text-slate-400 hover:border-slate-400 focus:border-marca-viva focus:ring-3 focus:ring-marca-viva/40 focus:outline-none aria-invalid:border-red-400 aria-invalid:ring-2 aria-invalid:ring-red-400/60 aria-invalid:focus:ring-red-400/60 motion-reduce:transition-none"
+                                       class="peer h-12 w-full rounded-lg border border-linea-fuerte bg-white pr-3 pl-11 text-base text-tinta transition-colors duration-150 placeholder:text-slate-400 hover:border-slate-400 focus:border-marca-viva focus:ring-3 focus:ring-marca-viva/25 focus:outline-none aria-invalid:border-red-600 aria-invalid:ring-2 aria-invalid:ring-red-600/20 aria-invalid:focus:ring-red-600/25 motion-reduce:transition-none"
                                        aria-describedby="email-error"
                                        @if ($errorCorreo || $errorCredenciales) aria-invalid="true" @endif>
                             </div>
-                            <p id="email-error" data-error class="mt-1.5 flex items-start gap-1.5 text-sm text-red-300" @if (! $errorCorreo) hidden @endif>
+                            <p id="email-error" data-error class="mt-1.5 flex items-start gap-1.5 text-sm text-red-700" @if (! $errorCorreo) hidden @endif>
                                 <x-icono nombre="alerta" class="mt-px size-4" /><span data-texto>{{ $errorCorreo }}</span>
                             </p>
                         </div>
 
                         <div data-campo-login>
-                            <label for="password" class="mb-1.5 block text-sm font-medium text-slate-100">Contraseña</label>
+                            <label for="password" class="mb-1.5 block text-sm font-medium text-tinta">Contraseña</label>
                             <div class="relative">
                                 <x-icono nombre="candado" class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
                                 <input id="password" name="password" type="password" required maxlength="255" autocomplete="current-password"
                                        @if ($errorClave) autofocus @endif
-                                       class="h-12 w-full rounded-lg border border-white/20 bg-white pr-12 pl-11 text-base text-tinta transition-colors duration-150 hover:border-slate-400 focus:border-marca-viva focus:ring-3 focus:ring-marca-viva/40 focus:outline-none aria-invalid:border-red-400 aria-invalid:ring-2 aria-invalid:ring-red-400/60 aria-invalid:focus:ring-red-400/60 motion-reduce:transition-none"
+                                       class="h-12 w-full rounded-lg border border-linea-fuerte bg-white pr-12 pl-11 text-base text-tinta transition-colors duration-150 hover:border-slate-400 focus:border-marca-viva focus:ring-3 focus:ring-marca-viva/25 focus:outline-none aria-invalid:border-red-600 aria-invalid:ring-2 aria-invalid:ring-red-600/20 aria-invalid:focus:ring-red-600/25 motion-reduce:transition-none"
                                        aria-describedby="password-error password-mayus"
                                        @if ($errorClave) aria-invalid="true" @endif>
                                 {{-- Solo se muestra con JavaScript (sin él no serviría). --}}
@@ -94,14 +94,14 @@
                                     <x-icono nombre="ojo-tachado" class="hidden size-5" data-icono-ocultar />
                                 </button>
                             </div>
-                            <p id="password-mayus" class="mt-1.5 text-sm text-amber-300" hidden>Bloq Mayús está activado.</p>
-                            <p id="password-error" data-error class="mt-1.5 flex items-start gap-1.5 text-sm text-red-300" @if (! $errorClave) hidden @endif>
+                            <p id="password-mayus" class="mt-1.5 text-sm text-amber-700" hidden>Bloq Mayús está activado.</p>
+                            <p id="password-error" data-error class="mt-1.5 flex items-start gap-1.5 text-sm text-red-700" @if (! $errorClave) hidden @endif>
                                 <x-icono nombre="alerta" class="mt-px size-4" /><span data-texto>{{ $errorClave }}</span>
                             </p>
                         </div>
 
                         <button type="submit" data-entrar
-                                class="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-marca px-4 text-base font-semibold text-white transition-colors duration-150 hover:bg-[#d4500f] disabled:cursor-wait disabled:opacity-80 motion-reduce:transition-none">
+                                class="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-marca px-4 text-base font-semibold text-white transition-colors duration-150 hover:bg-marca-oscura disabled:cursor-wait disabled:opacity-80 motion-reduce:transition-none">
                             <svg data-cargando class="hidden size-5 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3" />
                                 <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
@@ -111,7 +111,7 @@
                         <p data-estado-envio class="sr-only" aria-live="polite"></p>
                     </form>
 
-                    <p class="mt-8 border-t border-white/15 pt-6 text-sm text-slate-300">
+                    <p class="mt-8 border-t border-linea pt-6 text-sm text-tinta-suave">
                         ¿Olvidó su contraseña o no puede entrar? Pídale al administrador del sistema que la restablezca.
                     </p>
                 </div>
