@@ -40,25 +40,10 @@
                 <input id="fecha_hasta" name="fecha_hasta" type="date" value="{{ $filtros['fecha_hasta'] ?? '' }}"
                        class="campo">
             </div>
-            <div>
-                <label for="ver" class="etiqueta">Mostrar</label>
-                <select id="ver" name="ver" class="campo">
-                    <option value="">Activas</option>
-                    <option value="eliminados" @selected(($filtros['ver'] ?? null) === 'eliminados')>Papelera</option>
-                </select>
-            </div>
-            <div>
-                <label for="per_page" class="etiqueta">Por página</label>
-                <select id="per_page" name="per_page" class="campo">
-                    <option value="">15</option>
-                    @foreach ([10, 25, 50] as $n)
-                        <option value="{{ $n }}" @selected(($filtros['per_page'] ?? null) == $n)>{{ $n }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-span-2 flex items-end gap-2 lg:col-span-4">
+            <div class="col-span-full flex flex-wrap items-end gap-2">
                 <button type="submit" class="btn btn-secundario">Buscar</button>
                 <a href="{{ route('compras.index') }}" data-list-clear class="btn btn-secundario">Limpiar</a>
+                <x-ver-eliminados :filtros="$filtros" />
             </div>
         </form>
 

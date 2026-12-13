@@ -12,6 +12,11 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
+            @if ($venta->factura)
+                @can('usar', 'ventas.factura')
+                    <a href="{{ route('ventas.factura', $venta->id) }}" class="btn btn-secundario"><x-icono nombre="documento" /> Ver factura</a>
+                @endcan
+            @endif
             @if ($porEntregar)
                 @can('usar', 'pedidos.create')
                     <a href="{{ route('pedidos.create', ['venta' => $venta->id]) }}" class="btn btn-primario">Programar entrega</a>

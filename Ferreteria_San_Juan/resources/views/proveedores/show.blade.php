@@ -85,7 +85,7 @@
                 <form method="POST" action="{{ route('proveedores.contactos.store', $proveedor->id) }}" class="space-y-3 border-t border-slate-200 pt-4" novalidate>
             @csrf
             <h3 class="font-medium">Agregar contacto</h3>
-            <p class="text-sm text-tinta-suave">El DNI es opcional. Si ya existe una persona con ese DNI, se usa la registrada y no hace falta escribir su nombre.</p>
+            <p class="text-sm text-tinta-suave">Escriba un teléfono o un correo, al menos uno. El DNI es opcional. Si ya existe una persona con ese DNI, se usa la registrada y no hace falta escribir su nombre.</p>
             <div class="grid gap-3 sm:grid-cols-3">
                 @foreach ([
                     'nombre' => ['Nombre', 'text', 100],

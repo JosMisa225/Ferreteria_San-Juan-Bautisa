@@ -8,6 +8,7 @@ use App\Http\Requests\Venta\StoreVentaRequest;
 use App\Http\Requests\Venta\UpdateVentaRequest;
 use App\Http\Resources\VentaResource;
 use App\Models\Venta;
+use App\Queries\FacturaQuery;
 use App\Queries\VentaQuery;
 use App\Services\VentaService;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +35,16 @@ class VentaController extends Controller
     public function show(int $venta): VentaResource
     {
         return new VentaResource(Venta::with(VentaService::RELACIONES)->findOrFail($venta));
+    }
+
+    /** GET /api/ventas/{venta}/factura — todo lo que se imprime; 404 si no tiene factura. */
+    public function factura(FacturaQuery $facturas, int $venta): JsonResponse
+    {
+        $factura = $facturas->deVenta($venta);
+        $factura['fecha_emision'] = $factura['fecha_emision']->toIso8601String();
+        $factura['cai']['fecha_limite_emision'] = $factura['cai']['fecha_limite_emision']->toDateString();
+
+        return response()->json(['data' => $factura]);
     }
 
     /** POST /api/ventas — 201; directa o desde cotización. */

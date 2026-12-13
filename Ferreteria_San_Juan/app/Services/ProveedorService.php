@@ -141,6 +141,10 @@ class ProveedorService
                 $persona->telefonos()->create(['numero' => $datos['telefono']]);
             }
 
+            if (! $persona->correo && ! $persona->telefonos()->exists()) {
+                throw ValidationException::withMessages(['telefono' => 'Escriba un teléfono o un correo para poder contactarle.']);
+            }
+
             return $contacto->load(['persona.telefonos', 'cargo']);
         });
     }
@@ -166,16 +170,23 @@ class ProveedorService
             if ($persona?->trashed()) {
                 throw ValidationException::withMessages(['dni' => 'La persona con este DNI está eliminada.']);
             }
-            if ($persona) {
-                return $persona; // se reutiliza tal como está registrada
+        }
+        $persona ??= null;
+        $faltaCorreo = ! empty($datos['correo']) && ! $persona?->correo;
+        if ($faltaCorreo && Persona::withTrashed()->where('correo', $datos['correo'])->exists()) {
+            throw ValidationException::withMessages(['correo' => 'Ya existe una persona con este correo.']);
+        }
+        if ($persona) {
+            // Se reutiliza tal como está registrada; solo se completa el correo si no tenía.
+            if ($faltaCorreo) {
+                $persona->update(['correo' => $datos['correo']]);
             }
+
+            return $persona;
         }
 
         if (empty($datos['nombre']) || empty($datos['apellido'])) {
             throw ValidationException::withMessages(['nombre' => 'No hay una persona con ese DNI: escriba nombre y apellido.']);
-        }
-        if (! empty($datos['correo']) && Persona::withTrashed()->where('correo', $datos['correo'])->exists()) {
-            throw ValidationException::withMessages(['correo' => 'Ya existe una persona con este correo.']);
         }
 
         return Persona::create(Arr::only($datos, ['dni', 'nombre', 'apellido', 'correo']));

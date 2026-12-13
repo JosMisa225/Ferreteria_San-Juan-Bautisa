@@ -30,7 +30,7 @@ class ClienteApiTest extends TestCase
     {
         return array_merge([
             'tipo' => 'natural', 'dni' => '0801199912345', 'nombre' => 'Ana', 'apellido' => 'López',
-            'sexo' => 'F', 'correo' => 'ana@example.com',
+            'sexo' => 'F', 'correo' => 'ana@example.com', 'telefonos' => ['9999-1111'],
         ], $cambios);
     }
 
@@ -39,7 +39,7 @@ class ClienteApiTest extends TestCase
     {
         return array_merge([
             'tipo' => 'juridico', 'razon_social' => 'Constructora El Sur S. de R.L.', 'rtn' => '08019012345678',
-            'correo' => 'compras@elsur.hn', 'direccion' => 'Choluteca',
+            'correo' => 'compras@elsur.hn', 'direccion' => 'Choluteca', 'telefonos' => ['2782-0000'],
         ], $cambios);
     }
 
@@ -86,9 +86,9 @@ class ClienteApiTest extends TestCase
 
         $this->postJson('/api/clientes', [])->assertStatus(422)->assertJsonValidationErrors('tipo');
         $this->postJson('/api/clientes', ['tipo' => 'natural'])
-            ->assertStatus(422)->assertJsonValidationErrors(['dni', 'nombre', 'apellido']);
+            ->assertStatus(422)->assertJsonValidationErrors(['dni', 'nombre', 'apellido', 'telefonos']);
         $this->postJson('/api/clientes', ['tipo' => 'juridico'])
-            ->assertStatus(422)->assertJsonValidationErrors(['razon_social', 'rtn']);
+            ->assertStatus(422)->assertJsonValidationErrors(['razon_social', 'rtn', 'telefonos']);
         $this->postJson('/api/clientes', $this->natural(['dni' => '0801-1999-12345', 'sexo' => 'X', 'correo' => 'no-es-correo']))
             ->assertStatus(422)->assertJsonValidationErrors(['dni', 'sexo', 'correo']);
     }
@@ -156,7 +156,7 @@ class ClienteApiTest extends TestCase
         Sanctum::actingAs($this->a);
         foreach (range(1, 11) as $i) {
             $this->postJson('/api/clientes', $this->natural([
-                'dni' => sprintf('08011999%05d', $i), 'nombre' => "Persona{$i}", 'correo' => "p{$i}@example.com",
+                'dni' => sprintf('08011999%05d', $i), 'nombre' => 'Persona', 'correo' => "p{$i}@example.com",
             ]))->assertCreated();
         }
         $this->postJson('/api/clientes', $this->juridico())->assertCreated();
@@ -170,8 +170,8 @@ class ClienteApiTest extends TestCase
         $this->getJson('/api/clientes?tipo=juridico')->assertJsonPath('meta.total', 1);
         $this->getJson('/api/clientes?q=constructora')->assertJsonPath('data.0.tipo', 'juridico');
         $this->getJson('/api/clientes?q=08019012345678')->assertJsonPath('meta.total', 1);
-        $this->getJson('/api/clientes?q=persona1 lópez')->assertJsonPath('meta.total', 3); // Persona1, 10, 11
-        $this->getJson('/api/clientes?q=p5@example')->assertJsonPath('data.0.persona.nombre', 'Persona5');
+        $this->getJson('/api/clientes?q=p1 lópez')->assertJsonPath('meta.total', 3); // p1@, p10@, p11@
+        $this->getJson('/api/clientes?q=p5@example')->assertJsonPath('data.0.persona.correo', 'p5@example.com');
         $this->getJson('/api/clientes?q=constructora&tipo=natural')->assertJsonPath('meta.total', 0);
         $this->getJson('/api/clientes?tipo=otro')->assertStatus(422);
     }
@@ -185,5 +185,25 @@ class ClienteApiTest extends TestCase
 
         $this->postJson("/api/clientes/{$id}/restaurar")
             ->assertStatus(422)->assertJsonValidationErrors('cliente');
+    }
+
+    public function test_nombres_sin_numeros_y_telefonos_de_8_digitos(): void
+    {
+        Sanctum::actingAs($this->a);
+
+        $this->postJson('/api/clientes', $this->natural(['nombre' => 'Ana2', 'apellido' => '123']))
+            ->assertStatus(422)->assertJsonValidationErrors(['nombre', 'apellido']);
+        foreach (['999911112', '9999-111', '1234567890123', '+1 9999-1111'] as $telefono) {
+            $this->postJson('/api/clientes', $this->natural(['telefonos' => [$telefono]]))
+                ->assertStatus(422)->assertJsonValidationErrors('telefonos.0');
+        }
+        $this->postJson('/api/clientes', $this->natural(['telefonos' => ['', ' ']]))
+            ->assertStatus(422)->assertJsonValidationErrors('telefonos');
+        // El mismo número escrito de dos formas está repetido.
+        $this->postJson('/api/clientes', $this->natural(['telefonos' => ['9999-1111', '+504 99991111']]))
+            ->assertStatus(422)->assertJsonValidationErrors('telefonos.1');
+
+        $this->postJson('/api/clientes', $this->natural(['nombre' => 'María José', 'apellido' => "Núñez-O'Connor", 'telefonos' => ['50499991111']]))
+            ->assertCreated()->assertJsonPath('data.telefonos', ['9999-1111']);
     }
 }

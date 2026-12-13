@@ -628,7 +628,7 @@
                 "clientes"
               ]
             },
-            "description": "201. Crea la persona y el cliente en una transacción. telefonos: hasta 5; en PUT, la lista reemplaza a la anterior (omitirla los quita)."
+            "description": "201. Crea la persona y el cliente en una transacción. telefonos: de 1 a 5, obligatorio, de 8 dígitos; en PUT, la lista reemplaza a la anterior."
           },
           "response": [
             {
@@ -672,7 +672,7 @@
                 "clientes"
               ]
             },
-            "description": "201. Crea la empresa y el cliente en una transacción. telefonos: hasta 5; en PUT, la lista reemplaza a la anterior (omitirla los quita)."
+            "description": "201. Crea la empresa y el cliente en una transacción. telefonos: de 1 a 5, obligatorio, de 8 dígitos; en PUT, la lista reemplaza a la anterior."
           },
           "response": []
         },
@@ -704,7 +704,7 @@
                 "1"
               ]
             },
-            "description": "Reemplazo completo de los datos de su persona o empresa (los opcionales omitidos quedan vacíos). El tipo no cambia aunque se envíe. telefonos: hasta 5; en PUT, la lista reemplaza a la anterior (omitirla los quita)."
+            "description": "Reemplazo completo de los datos de su persona o empresa (los opcionales omitidos quedan vacíos). El tipo no cambia aunque se envíe. telefonos: de 1 a 5, obligatorio, de 8 dígitos; en PUT, la lista reemplaza a la anterior."
           },
           "response": []
         },
@@ -1389,6 +1389,31 @@
           "response": []
         },
         {
+          "name": "Ver factura",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ventas/1/factura",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas",
+                "1",
+                "factura"
+              ]
+            },
+            "description": "Datos completos para imprimir la factura. 404 si la venta no tiene factura."
+          },
+          "response": []
+        },
+        {
           "name": "Venta directa",
           "request": {
             "method": "POST",
@@ -1881,7 +1906,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/proveedores?q=&es_cliente=&ver=&per_page=15&page=1",
+              "raw": "{{base_url}}/proveedores?q=&ver=&per_page=15&page=1",
               "host": [
                 "{{base_url}}"
               ],
@@ -1891,10 +1916,6 @@
               "query": [
                 {
                   "key": "q",
-                  "value": ""
-                },
-                {
-                  "key": "es_cliente",
                   "value": ""
                 },
                 {
@@ -1911,7 +1932,7 @@
                 }
               ]
             },
-            "description": "Paginado, alfabético. q busca por palabras en razón social, RTN, correo, teléfonos y contactos. es_cliente: si | no. ver=eliminados: papelera."
+            "description": "Paginado, alfabético. q busca por palabras en razón social, RTN, correo, teléfonos y contactos. ver=eliminados: papelera."
           },
           "response": []
         },
@@ -1998,7 +2019,7 @@
                 "proveedores"
               ]
             },
-            "description": "201."
+            "description": "201. telefonos: de 1 a 5, obligatorio, de 8 dígitos."
           },
           "response": [
             {
@@ -2124,7 +2145,7 @@
                 "contactos"
               ]
             },
-            "description": "201. Con solo dni + cargo_contacto_id se reutiliza una persona registrada."
+            "description": "201. Con solo dni + cargo_contacto_id se reutiliza una persona registrada. Debe quedar con teléfono o correo."
           },
           "response": [
             {
@@ -3506,7 +3527,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"cliente_id\": 1,\n    \"canal_pedido_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": null,\n    \"observacion\": \"Llamar antes de llegar\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
+              "raw": "{\n    \"cliente_id\": 1,\n    \"canal_pedido_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"observacion\": \"Llamar antes de llegar\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
             }
           },
           "response": [
@@ -3549,7 +3570,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"cliente_id\": 1,\n    \"canal_pedido_id\": 2,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 2,\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
+              "raw": "{\n    \"cliente_id\": 1,\n    \"canal_pedido_id\": 2,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 2,\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
             }
           },
           "response": []
@@ -3579,7 +3600,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"venta_id\": 1,\n    \"cliente_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"1\"\n        }\n    ]\n}"
+              "raw": "{\n    \"venta_id\": 1,\n    \"cliente_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"1\"\n        }\n    ]\n}"
             }
           },
           "response": [
@@ -3623,7 +3644,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"cliente_id\": 1,\n    \"canal_pedido_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": null,\n    \"observacion\": \"Llamar antes de llegar\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
+              "raw": "{\n    \"cliente_id\": 1,\n    \"canal_pedido_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"observacion\": \"Llamar antes de llegar\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
             }
           },
           "response": [
@@ -3964,7 +3985,7 @@
                 "empleados"
               ]
             },
-            "description": "201. Con crear_cuenta=false se omiten usuario, email, password y rol_id."
+            "description": "201. Con crear_cuenta=false se omiten usuario, email, password y rol_id. Si el DNI ya es de otra persona responde 422; para usarla sin cambiar sus datos, repita el DNI en confirmar_dni."
           },
           "response": [
             {
@@ -3997,7 +4018,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"nombre\": \"Pedro\",\n    \"apellido\": \"Gómez\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"fecha_contratacion\": \"2026-01-15\",\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"\",\n    \"password_confirmation\": \"\",\n    \"rol_id\": 3\n}"
+              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"nombre\": \"Pedro\",\n    \"apellido\": \"Gómez\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"\",\n    \"password_confirmation\": \"\",\n    \"rol_id\": 3\n}"
             },
             "url": {
               "raw": "{{base_url}}/empleados/1",
@@ -4009,7 +4030,7 @@
                 "1"
               ]
             },
-            "description": "password vacío conserva la actual; una nueva revoca los tokens de esa cuenta."
+            "description": "password vacío conserva la actual; una nueva revoca los tokens de esa cuenta. La fecha de contratación no cambia aunque se envíe."
           },
           "response": [
             {
@@ -4075,6 +4096,19 @@
           "response": []
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Entrega estimada de los pedidos: dentro de 2 días (no puede estar en el pasado).",
+          "const dia = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);",
+          "pm.collectionVariables.set('fecha_entrega', dia + 'T10:00');"
+        ]
+      }
     }
   ]
 }

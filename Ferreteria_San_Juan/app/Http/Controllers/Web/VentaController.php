@@ -11,6 +11,7 @@ use App\Models\EstadoVenta;
 use App\Models\MetodoPago;
 use App\Models\Producto;
 use App\Models\Venta;
+use App\Queries\FacturaQuery;
 use App\Queries\VentaQuery;
 use App\Services\PedidoService;
 use App\Services\VentaService;
@@ -76,6 +77,12 @@ class VentaController extends Controller
             'venta' => $venta,
             'porEntregar' => $venta->estaPagada() && $pedidos->pendientes($venta)->max() > 0,
         ]);
+    }
+
+    /** Hoja para imprimir o guardar como PDF. */
+    public function factura(FacturaQuery $facturas, int $venta): View
+    {
+        return view('ventas.factura', $facturas->deVenta($venta));
     }
 
     public function edit(int $venta): View|RedirectResponse

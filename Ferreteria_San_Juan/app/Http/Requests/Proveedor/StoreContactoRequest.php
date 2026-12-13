@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Proveedor;
 
+use App\Models\Persona;
+use App\Models\Telefono;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,7 +22,7 @@ class StoreContactoRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('telefono'))) {
-            $this->merge(['telefono' => preg_replace('/\s+/', ' ', trim($this->input('telefono')))]);
+            $this->merge(['telefono' => Telefono::normalizar($this->input('telefono'))]);
         }
     }
 
@@ -32,10 +34,11 @@ class StoreContactoRequest extends FormRequest
         return [
             'cargo_contacto_id' => ['required', 'integer', Rule::exists('cargos_contacto', 'id')->whereNull('deleted_at')],
             'dni' => ['nullable', 'regex:/^\d{13}$/'],
-            'nombre' => ['required_without:dni', 'nullable', 'string', 'max:100'],
-            'apellido' => ['required_without:dni', 'nullable', 'string', 'max:100'],
+            'nombre' => ['required_without:dni', 'nullable', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
+            'apellido' => ['required_without:dni', 'nullable', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
             'correo' => ['nullable', 'email', 'max:150'],
-            'telefono' => ['nullable', 'string', 'regex:'.StoreProveedorRequest::REGEX_TELEFONO],
+            // Un contacto sin teléfono ni correo no sirve. Con DNI, la persona puede tenerlos ya: lo comprueba el servicio.
+            'telefono' => ['required_without_all:correo,dni', 'nullable', 'string', 'regex:'.Telefono::REGEX],
         ];
     }
 
@@ -61,7 +64,10 @@ class StoreContactoRequest extends FormRequest
     {
         return [
             'dni.regex' => 'El DNI debe tener 13 dígitos, sin guiones.',
-            'telefono.regex' => 'Teléfono no válido (ej. 2782-0000 o +504 9999-9999).',
+            'nombre.regex' => 'El nombre solo admite letras.',
+            'apellido.regex' => 'El apellido solo admite letras.',
+            'telefono.required_without_all' => 'Escriba un teléfono o un correo para poder contactarle.',
+            'telefono.regex' => Telefono::MENSAJE,
         ];
     }
 }

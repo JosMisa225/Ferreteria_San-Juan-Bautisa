@@ -38,7 +38,7 @@ class ProveedoresSeeder extends Seeder
         ['Pinturas Tropicales S.A.', '08019015000404', null, 'Boulevard del Norte, Tegucigalpa',
             ['2239-4040'],
             [['Hugo', 'Cárcamo', null, 'Agente de ventas', '9844-4444', 'hugo.carcamo@pinturastropicales.example'],
-                ['Daniela', 'Ríos', null, 'Gerente', null, null]]],
+                ['Daniela', 'Ríos', null, 'Gerente', '2239-4041', null]]],
         // También es cliente jurídico: mismos datos de su empresa.
         ['Inversiones Pacífico S.A.', '06019012345602', 'proveedores@pacifico.example', 'Colonia Los Llanos, Choluteca',
             ['2780-5050'],

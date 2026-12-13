@@ -58,8 +58,8 @@
             @error('tipo_entrega_id')<p id="tipo_entrega_id-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
         <div>
-            <label for="fecha_entrega_estimada" class="etiqueta">Entrega estimada</label>
-            <input id="fecha_entrega_estimada" name="fecha_entrega_estimada" type="datetime-local" min="{{ today()->format('Y-m-d\TH:i') }}"
+            <label for="fecha_entrega_estimada" class="etiqueta">Entrega estimada <span class="text-red-600" aria-hidden="true">*</span></label>
+            <input id="fecha_entrega_estimada" name="fecha_entrega_estimada" type="datetime-local" required min="{{ now()->format('Y-m-d\TH:i') }}"
                    value="{{ old('fecha_entrega_estimada', $pedido->fecha_entrega_estimada?->format('Y-m-d\TH:i')) }}" class="campo" {{ $aria('fecha_entrega_estimada') }}>
             @error('fecha_entrega_estimada')<p id="fecha_entrega_estimada-error" class="campo-error">{{ $message }}</p>@enderror
         </div>

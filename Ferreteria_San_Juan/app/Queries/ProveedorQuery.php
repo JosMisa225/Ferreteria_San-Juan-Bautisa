@@ -14,7 +14,7 @@ class ProveedorQuery
     public const POR_PAGINA = 15;
 
     /**
-     * @param  array{q?:string,es_cliente?:string,ver?:string,per_page?:int}  $filtros
+     * @param  array{q?:string,ver?:string,per_page?:int}  $filtros
      */
     public function paginar(array $filtros): LengthAwarePaginator
     {
@@ -37,12 +37,6 @@ class ProveedorQuery
                     ->orWhereHas('contactos.persona', fn ($p) => $p->where('nombre', 'like', $texto)
                         ->orWhere('apellido', 'like', $texto)));
             });
-        }
-
-        if (($filtros['es_cliente'] ?? null) === 'si') {
-            $consulta->whereHas('empresa.cliente');
-        } elseif (($filtros['es_cliente'] ?? null) === 'no') {
-            $consulta->whereDoesntHave('empresa.cliente');
         }
 
         return $consulta

@@ -23,10 +23,18 @@ class ClienteWebTest extends TestCase
     private function crearNatural(string $dni, string $nombre): Cliente
     {
         $this->actingAs($this->usuario)->post('/clientes', [
-            'tipo' => 'natural', 'dni' => $dni, 'nombre' => $nombre, 'apellido' => 'Prueba',
+            'tipo' => 'natural', 'dni' => $dni, 'nombre' => $nombre, 'apellido' => 'Prueba', 'telefonos' => ['9999-1111'],
         ])->assertRedirect();
 
         return Cliente::latest('id')->firstOrFail();
+    }
+
+    public function test_listado_alterna_entre_activos_y_eliminados(): void
+    {
+        $this->actingAs($this->usuario)->get('/clientes')->assertOk()->assertSee('Ver eliminados')
+            ->assertDontSee('Por página')->assertDontSee('name="ver"', false);
+        $this->get('/clientes?ver=eliminados&q=ana')->assertOk()->assertSee('Volver a los activos')
+            ->assertSee('name="ver" value="eliminados"', false)->assertSee('/clientes?q=ana"', false);
     }
 
     public function test_requiere_sesion(): void
@@ -55,7 +63,7 @@ class ClienteWebTest extends TestCase
     {
         $this->crearNatural('0801199900001', 'Carlos');
         $this->actingAs($this->usuario)->post('/clientes', [
-            'tipo' => 'juridico', 'razon_social' => 'Ferretería Aliada', 'rtn' => '08019000000001',
+            'tipo' => 'juridico', 'razon_social' => 'Ferretería Aliada', 'rtn' => '08019000000001', 'telefonos' => ['2782-0000'],
         ]);
 
         $this->actingAs($this->usuario)->get('/clientes')
@@ -78,10 +86,10 @@ class ClienteWebTest extends TestCase
         $this->actingAs($this->usuario)->get("/clientes/{$cliente->id}")
             ->assertOk()->assertSee('Lucía Prueba')->assertSee('Sin direcciones registradas.');
         $this->actingAs($this->usuario)->get("/clientes/{$cliente->id}/edit")
-            ->assertOk()->assertSee('0801199900002')->assertSee('el tipo no se puede cambiar');
+            ->assertOk()->assertSee('0801199900002')->assertSee('Añadir teléfono');
 
         $this->actingAs($this->usuario)->put("/clientes/{$cliente->id}", [
-            'dni' => '0801199900002', 'nombre' => 'Lucía', 'apellido' => 'Mejía',
+            'dni' => '0801199900002', 'nombre' => 'Lucía', 'apellido' => 'Mejía', 'telefonos' => ['9999-1111'],
         ])->assertRedirect(route('clientes.show', $cliente->id));
         $this->assertSame('Mejía', $cliente->persona()->value('apellido'));
 

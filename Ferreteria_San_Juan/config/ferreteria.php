@@ -8,6 +8,14 @@ return [
     // Nombre del negocio que se muestra en las pantallas.
     'nombre' => 'Ferretería San Juan Bautista',
 
+    // Datos del negocio que se imprimen en las facturas.
+    'emisor' => [
+        'rtn' => env('NEGOCIO_RTN'),
+        'direccion' => env('NEGOCIO_DIRECCION'),
+        'telefono' => env('NEGOCIO_TELEFONO'),
+        'correo' => env('NEGOCIO_CORREO'),
+    ],
+
     /*
     | ISV (Impuesto Sobre Ventas) de Honduras. Los precios de los productos
     | NO lo incluyen: se suma al subtotal de cada venta.

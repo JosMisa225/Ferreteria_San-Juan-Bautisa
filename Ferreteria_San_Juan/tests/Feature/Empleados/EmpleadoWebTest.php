@@ -98,4 +98,24 @@ class EmpleadoWebTest extends TestCase
         $this->post('/login', ['email' => $vendedor->email, 'password' => 'password'])->assertSessionHasErrors('email');
         $this->assertGuest();
     }
+
+    public function test_dni_de_otra_persona_pide_confirmar_en_pantalla(): void
+    {
+        $dni = $this->admin->empleado->persona->dni;
+        $this->actingAs($this->admin)->from('/empleados/create')->followingRedirects()
+            ->post('/empleados', $this->formulario(['dni' => $dni]))->assertSee('Esta persona ya es empleado');
+
+        $this->post('/clientes', ['tipo' => 'natural', 'dni' => '0601199500101', 'nombre' => 'María', 'apellido' => 'Rodríguez', 'telefonos' => ['9999-1111']]);
+        $this->from('/empleados/create')->followingRedirects()->post('/empleados', $this->formulario(['dni' => '0601199500101']))
+            ->assertOk()->assertSee('Este DNI ya es de María Rodríguez')->assertSee('name="confirmar_dni" value="0601199500101"', false);
+        // Con otro error, la confirmación no se pierde.
+        $this->from('/empleados/create')->followingRedirects()
+            ->post('/empleados', $this->formulario(['dni' => '0601199500101', 'confirmar_dni' => '0601199500101', 'cargo_id' => '']))
+            ->assertSee('type="hidden" name="confirmar_dni" value="0601199500101"', false);
+
+        $this->post('/empleados', $this->formulario(['dni' => '0601199500101', 'confirmar_dni' => '0601199500101']))->assertSessionHasNoErrors();
+        $empleado = Empleado::latest('id')->firstOrFail();
+        $this->assertSame('María', $empleado->persona->nombre);
+        $this->get(route('empleados.edit', $empleado->id))->assertOk()->assertSee('15/01/2026')->assertDontSee('name="fecha_contratacion"', false);
+    }
 }

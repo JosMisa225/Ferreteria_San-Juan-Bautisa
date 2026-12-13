@@ -17,7 +17,7 @@
     <section class="tarjeta">
         {{-- Funciona sin JavaScript (GET normal); con JS se actualiza solo la tabla. --}}
         <form method="GET" action="{{ route('productos.index') }}" data-list-form data-region="productos-region"
-              class="mb-2 grid grid-cols-2 gap-3 lg:grid-cols-6" role="search" aria-label="Buscar productos">
+              class="mb-2 grid grid-cols-2 gap-3 lg:grid-cols-5" role="search" aria-label="Buscar productos">
             <div class="col-span-2">
                 <label for="q" class="etiqueta">Buscar</label>
                 <input id="q" name="q" type="search" value="{{ $filtros['q'] ?? '' }}" maxlength="100" autocomplete="off"
@@ -49,25 +49,10 @@
                     <option value="bajo" @selected(($filtros['stock'] ?? null) === 'bajo')>En o bajo el mínimo</option>
                 </select>
             </div>
-            <div>
-                <label for="ver" class="etiqueta">Mostrar</label>
-                <select id="ver" name="ver" class="campo">
-                    <option value="">Activos</option>
-                    <option value="eliminados" @selected(($filtros['ver'] ?? null) === 'eliminados')>Papelera</option>
-                </select>
-            </div>
-            <div>
-                <label for="per_page" class="etiqueta">Por página</label>
-                <select id="per_page" name="per_page" class="campo">
-                    <option value="">15</option>
-                    @foreach ([10, 25, 50] as $n)
-                        <option value="{{ $n }}" @selected(($filtros['per_page'] ?? null) == $n)>{{ $n }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-span-2 flex items-end gap-2 lg:col-span-5">
+            <div class="col-span-full flex flex-wrap items-end gap-2">
                 <button type="submit" class="btn btn-secundario">Buscar</button>
                 <a href="{{ route('productos.index') }}" data-list-clear class="btn btn-secundario">Limpiar</a>
+                <x-ver-eliminados :filtros="$filtros" />
             </div>
         </form>
 

@@ -16,6 +16,9 @@ class Persona extends ModelBase
 {
     protected $table = 'personas';
 
+    /** Nombres y apellidos: letras, espacios, guion, punto y apóstrofo; sin números. */
+    public const REGEX_NOMBRE = "/^\p{L}[\p{L}\p{M} .'’-]*$/u";
+
     protected $fillable = ['dni', 'rtn', 'nombre', 'apellido', 'sexo', 'correo'];
 
     /** Devuelve el Empleado o null. */

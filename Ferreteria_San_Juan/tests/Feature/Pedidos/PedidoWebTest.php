@@ -74,6 +74,7 @@ class PedidoWebTest extends TestCase
             'venta_id' => $venta->id,
             'tipo_entrega_id' => $this->datos()['tipo_entrega_id'],
             'direccion_cliente_id' => $this->casa->id,
+            'fecha_entrega_estimada' => now()->addDay()->format('Y-m-d\TH:i'),
             'detalles' => [
                 $this->martillo->id => ['producto_id' => $this->martillo->id, 'cantidad' => $martillos],
                 $this->llave->id => ['producto_id' => $this->llave->id, 'cantidad' => $llaves],

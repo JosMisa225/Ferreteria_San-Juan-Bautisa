@@ -73,11 +73,11 @@ export function iniciarListado(form) {
     form.addEventListener('change', event => {
         if (event.target.name !== 'q') cargar(urlFormulario());
     });
-    // «Limpiar»: vacía búsqueda y filtros y vuelve a la página 1.
+    // «Limpiar»: vacía búsqueda y filtros y vuelve a la página 1. Se queda en activos o eliminados («ver»).
     form.querySelector('[data-list-clear]')?.addEventListener('click', event => {
         event.preventDefault();
         for (const control of form.elements) {
-            if (control.name && ['INPUT', 'SELECT'].includes(control.tagName) && control.type !== 'submit') {
+            if (control.name && control.name !== 'ver' && ['INPUT', 'SELECT'].includes(control.tagName) && control.type !== 'submit') {
                 control.value = '';
             }
         }

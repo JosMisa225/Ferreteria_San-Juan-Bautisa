@@ -148,7 +148,9 @@ class ProveedorApiTest extends TestCase
         // Con el DNI de una persona registrada se reutiliza (sin nombre).
         $persona = $this->comoActor(fn () => Persona::create(['dni' => '0601199500101', 'nombre' => 'María', 'apellido' => 'Rodríguez']));
         $this->postJson("/api/proveedores/{$id}/contactos", ['dni' => '0601199500101', 'cargo_contacto_id' => $this->gerente->id])
-            ->assertCreated()->assertJsonPath('data.persona.id', $persona->id);
+            ->assertUnprocessable()->assertJsonValidationErrors('telefono'); // no tiene cómo contactarle
+        $this->postJson("/api/proveedores/{$id}/contactos", ['dni' => '0601199500101', 'correo' => 'maria@truper.example', 'cargo_contacto_id' => $this->gerente->id])
+            ->assertCreated()->assertJsonPath('data.persona.correo', 'maria@truper.example')->assertJsonPath('data.persona.id', $persona->id);
         $this->postJson("/api/proveedores/{$id}/contactos", ['dni' => '0601199500101', 'cargo_contacto_id' => $this->gerente->id])
             ->assertUnprocessable()->assertJsonValidationErrors('dni');
         $this->postJson("/api/proveedores/{$id}/contactos", ['dni' => '0801000000000', 'cargo_contacto_id' => $this->gerente->id])
@@ -188,20 +190,33 @@ class ProveedorApiTest extends TestCase
     public function test_busca_filtra_y_pagina(): void
     {
         $id = $this->crear()['id'];
-        $this->postJson("/api/proveedores/{$id}/contactos", ['nombre' => 'Pedro', 'apellido' => 'Álvarez', 'cargo_contacto_id' => $this->agente->id]);
+        $this->postJson("/api/proveedores/{$id}/contactos", ['nombre' => 'Pedro', 'apellido' => 'Álvarez', 'telefono' => '9876-5432', 'cargo_contacto_id' => $this->agente->id])->assertCreated();
         $this->crear(['rtn' => '08019015555504', 'razon_social' => 'Aceros del Norte', 'telefonos' => ['2440-1234']]);
         $this->comoActor(fn () => app(ClienteService::class)->crear([
             'tipo' => 'juridico', 'razon_social' => 'Bloquera Central', 'rtn' => '08019015555505',
         ]));
-        $this->crear(['rtn' => '08019015555505', 'razon_social' => 'Bloquera Central', 'telefonos' => []]);
+        $this->crear(['rtn' => '08019015555505', 'razon_social' => 'Bloquera Central']);
 
         $this->getJson('/api/proveedores?q=distribuidora')->assertJsonPath('meta.total', 1);
         $this->getJson('/api/proveedores?q=pedro')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.contactos_count', 1);
         $this->getJson('/api/proveedores?q=2440')->assertJsonPath('meta.total', 1);
         $this->getJson('/api/proveedores?q=08019015555504')->assertJsonPath('data.0.empresa.razon_social', 'Aceros del Norte');
-        $this->getJson('/api/proveedores?es_cliente=si')->assertJsonPath('meta.total', 1);
-        $this->getJson('/api/proveedores?es_cliente=no')->assertJsonPath('meta.total', 2);
         $this->getJson('/api/proveedores?per_page=10')->assertJsonPath('meta.per_page', 10)
             ->assertJsonPath('data.0.empresa.razon_social', 'Aceros del Norte'); // orden alfabético
+    }
+
+    public function test_contacto_exige_telefono_o_correo_y_proveedor_un_telefono(): void
+    {
+        $this->postJson('/api/proveedores', $this->datos(['telefonos' => []]))->assertUnprocessable()->assertJsonValidationErrors('telefonos');
+
+        $id = $this->crear()['id'];
+        $contacto = ['nombre' => 'Pedro', 'apellido' => 'Álvarez', 'cargo_contacto_id' => $this->agente->id];
+        $url = "/api/proveedores/{$id}/contactos";
+        $this->postJson($url, $contacto)->assertUnprocessable()->assertJsonValidationErrors('telefono');
+        $this->postJson($url, ['nombre' => 'Pedro 3', 'telefono' => '98765432101'] + $contacto)
+            ->assertUnprocessable()->assertJsonValidationErrors(['nombre', 'telefono']);
+        $this->postJson($url, $contacto + ['telefono' => '+504 98765432'])->assertCreated()
+            ->assertJsonPath('data.persona.telefonos', ['9876-5432']);
+        $this->postJson($url, ['nombre' => 'Rosa', 'correo' => 'rosa@truper.example'] + $contacto)->assertCreated();
     }
 }

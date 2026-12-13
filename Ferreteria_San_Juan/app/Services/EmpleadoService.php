@@ -15,7 +15,9 @@ use Illuminate\Validation\ValidationException;
  * operación es una sola transacción.
  *
  * Reglas:
- *  - el DNI de una persona ya registrada (cliente, contacto) se reutiliza;
+ *  - el DNI de una persona ya registrada (cliente, contacto) se reutiliza solo
+ *    si se confirma, y sin cambiar sus datos;
+ *  - la fecha de contratación no se edita;
  *  - la cuenta (users) es opcional y no se borra nunca: el acceso sigue al
  *    empleado; enviarlo a la papelera cierra sus sesiones y revoca sus tokens;
  *  - nadie puede darse de baja ni quitarse el rol de administrador a sí mismo,
@@ -41,7 +43,12 @@ class EmpleadoService
                 if (Empleado::withTrashed()->where('persona_id', $persona->id)->exists()) {
                     throw ValidationException::withMessages(['dni' => 'Esta persona ya es empleado (revise también la papelera).']);
                 }
-                $persona->update($this->datosPersona($datos));
+                if (($datos['confirmar_dni'] ?? null) !== $datos['dni']) {
+                    throw ValidationException::withMessages([
+                        'dni' => "Este DNI ya es de {$persona->nombreCompleto()}.",
+                        'confirmar_dni' => "Confirme si {$persona->nombreCompleto()} es la persona que está contratando. Se usarán sus datos registrados, sin cambiarlos.",
+                    ]);
+                }
             } else {
                 $persona = Persona::create(['dni' => $datos['dni']] + $this->datosPersona($datos));
             }
@@ -69,7 +76,7 @@ class EmpleadoService
             $empleado = Empleado::with(['persona', 'usuario.rol'])->lockForUpdate()->findOrFail($id);
 
             $empleado->persona->update(['dni' => $datos['dni']] + $this->datosPersona($datos));
-            $empleado->fill(['cargo_id' => $datos['cargo_id'], 'fecha_contratacion' => $datos['fecha_contratacion']]);
+            $empleado->fill(['cargo_id' => $datos['cargo_id']]);
 
             if ($usuario = $empleado->usuario) {
                 $this->actualizarCuenta($usuario, $datos);

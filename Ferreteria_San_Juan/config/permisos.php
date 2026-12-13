@@ -13,7 +13,7 @@ return [
 
     'roles' => [
         'Cajero/Vendedor' => [
-            'ventas.index', 'ventas.show', 'ventas.create', 'ventas.store', // no edita, anula ni elimina
+            'ventas.index', 'ventas.show', 'ventas.factura', 'ventas.create', 'ventas.store', // no edita, anula ni elimina
             'cotizaciones.*', 'clientes.*', 'direcciones.*', 'pedidos.*',
             'productos.index', 'productos.show',
             'rutas.index', 'rutas.show', 'rutas.catalogos',

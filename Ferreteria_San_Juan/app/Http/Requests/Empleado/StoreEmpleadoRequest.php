@@ -12,7 +12,8 @@ use Illuminate\Validation\Rules\Password;
  * Registrar un empleado (web y API): datos de la persona, cargo, fecha de
  * contratación y, si se pide, su cuenta de acceso (usuario, correo,
  * contraseña y rol). Si el DNI ya es de una persona registrada (por
- * ejemplo, un cliente), se reutiliza esa persona.
+ * ejemplo, un cliente), hay que confirmarlo enviando ese mismo DNI en
+ * confirmar_dni: se reutiliza la persona sin cambiar sus datos.
  */
 class StoreEmpleadoRequest extends FormRequest
 {
@@ -55,6 +56,12 @@ class StoreEmpleadoRequest extends FormRequest
         return $this->boolean('crear_cuenta');
     }
 
+    /** ¿Se confirmó usar la persona ya registrada con este DNI? Entonces sus datos no se piden. */
+    protected function usaPersonaRegistrada(): bool
+    {
+        return $this->filled('dni') && $this->input('confirmar_dni') === $this->input('dni') && $this->personaId() !== null;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -63,14 +70,19 @@ class StoreEmpleadoRequest extends FormRequest
         $reglas = [
             // La persona puede existir (cliente o contacto): el servicio decide si se reutiliza.
             'dni' => ['required', 'regex:/^\d{13}$/'],
-            'nombre' => ['required', 'string', 'max:100'],
-            'apellido' => ['required', 'string', 'max:100'],
+            'confirmar_dni' => ['nullable', 'string'],
+            'nombre' => ['required', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
+            'apellido' => ['required', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
             'sexo' => ['nullable', 'in:M,F'],
             'correo' => ['nullable', 'email', 'max:150', Rule::unique('personas', 'correo')->ignore($this->personaId())],
             'cargo_id' => ['required', 'integer', Rule::exists('cargos', 'id')->whereNull('deleted_at')],
             'fecha_contratacion' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'crear_cuenta' => ['boolean'],
         ];
+
+        if ($this->usaPersonaRegistrada()) {
+            $reglas = array_merge($reglas, array_fill_keys(['nombre', 'apellido', 'sexo', 'correo'], ['exclude']));
+        }
 
         if ($this->conCuenta()) {
             $reglas += [
@@ -115,6 +127,8 @@ class StoreEmpleadoRequest extends FormRequest
     {
         return [
             'dni.regex' => 'El DNI debe tener 13 dígitos, sin guiones.',
+            'nombre.regex' => 'El nombre solo admite letras.',
+            'apellido.regex' => 'El apellido solo admite letras.',
             'usuario.regex' => 'El usuario solo admite minúsculas, números, punto, guion y guion bajo.',
             'fecha_contratacion.before_or_equal' => 'La fecha de contratación no puede ser futura.',
         ];

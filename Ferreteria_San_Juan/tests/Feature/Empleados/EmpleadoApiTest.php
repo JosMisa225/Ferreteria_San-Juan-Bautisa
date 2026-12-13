@@ -101,14 +101,22 @@ class EmpleadoApiTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('dni');
     }
 
-    public function test_reutiliza_la_persona_de_un_cliente(): void
+    public function test_reutiliza_la_persona_de_un_cliente_solo_si_se_confirma(): void
     {
         $persona = $this->comoActorAdmin(fn () => Persona::create(['dni' => '0601199500101', 'nombre' => 'María', 'apellido' => 'Rodríguez', 'correo' => 'maria@example.com']));
 
-        $data = $this->crear(['dni' => '0601199500101', 'nombre' => 'María José', 'apellido' => 'Rodríguez', 'correo' => 'maria@example.com']);
+        $datos = ['dni' => '0601199500101', 'nombre' => 'Otro', 'apellido' => 'Nombre', 'correo' => 'otro@example.com'];
+
+        foreach ([[], ['confirmar_dni' => '0601199900111']] as $sinConfirmar) {
+            $this->postJson('/api/empleados', $this->datos($datos + $sinConfirmar))
+                ->assertUnprocessable()->assertJsonValidationErrors(['dni' => 'María Rodríguez', 'confirmar_dni']);
+        }
+        $this->assertSame(1, Empleado::count());
+
+        $data = $this->crear($datos + ['confirmar_dni' => '0601199500101']);
 
         $this->assertSame($persona->id, $data['persona']['id']);
-        $this->assertSame('María José', $persona->fresh()->nombre);
+        $this->assertSame(['María', 'Rodríguez', 'maria@example.com'], array_values($persona->fresh()->only(['nombre', 'apellido', 'correo'])));
         $this->assertSame(2, Persona::count()); // admin + María, sin duplicar
     }
 
@@ -200,5 +208,15 @@ class EmpleadoApiTest extends TestCase
             Auth::forgetGuards();
             Sanctum::actingAs($this->admin);
         }
+    }
+
+    public function test_nombre_sin_numeros_y_fecha_de_contratacion_fija(): void
+    {
+        $this->postJson('/api/empleados', $this->datos(['nombre' => 'Pedro2', 'apellido' => 'G0mez']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['nombre', 'apellido']);
+
+        $id = $this->crear()['id'];
+        $this->putJson("/api/empleados/{$id}", $this->datos(['password' => '', 'password_confirmation' => '', 'fecha_contratacion' => '2020-05-05']))
+            ->assertOk()->assertJsonPath('data.fecha_contratacion', '2026-01-15');
     }
 }

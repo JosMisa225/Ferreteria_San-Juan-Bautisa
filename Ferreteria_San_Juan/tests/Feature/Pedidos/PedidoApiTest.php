@@ -97,6 +97,9 @@ class PedidoApiTest extends TestCase
         foreach ($casos as $campo => $cambios) {
             $this->postJson('/api/pedidos', $this->datos($cambios))->assertStatus(422)->assertJsonValidationErrors($campo);
         }
+        foreach ([null, now()->subHour()->format('Y-m-d\TH:i')] as $fecha) {
+            $this->postJson('/api/pedidos', $this->datos(['fecha_entrega_estimada' => $fecha]))->assertJsonValidationErrors('fecha_entrega_estimada');
+        }
         // La dirección debe ser del cliente del pedido.
         $this->postJson('/api/pedidos', $this->datos(['direccion_cliente_id' => $this->otraCasa->id]))
             ->assertStatus(422)->assertJsonValidationErrors('direccion_cliente_id');
@@ -321,5 +324,17 @@ class PedidoApiTest extends TestCase
         $this->getJson('/api/pedidos?per_page=10&page=2')->assertOk()->assertJsonPath('meta.per_page', 10)->assertJsonCount(0, 'data');
         $this->getJson('/api/pedidos?per_page=7')->assertStatus(422);
         $this->getJson('/api/pedidos/catalogos')->assertOk()->assertJsonCount(5, 'data.estados')->assertJsonCount(3, 'data.canales');
+    }
+
+    public function test_un_pedido_atrasado_se_edita_sin_cambiar_su_fecha(): void
+    {
+        Sanctum::actingAs($this->usuario);
+        $datos = $this->datos();
+        $id = $this->crear($datos);
+        $this->travel(3)->days();
+
+        $this->putJson("/api/pedidos/$id", ['observacion' => 'Llamar antes'] + $datos)->assertOk();
+        $this->putJson("/api/pedidos/$id", ['fecha_entrega_estimada' => now()->subDay()->format('Y-m-d\TH:i')] + $datos)
+            ->assertJsonValidationErrors('fecha_entrega_estimada');
     }
 }

@@ -51,26 +51,5 @@
     @endif
 </fieldset>
 
-@php
-    // Siempre 5 casillas; las vacías se ignoran (funciona sin JavaScript).
-    $telefonos = old('telefonos', $origen?->telefonos?->pluck('numero')->all() ?? []);
-    $telefonos = array_pad(array_slice(array_values($telefonos), 0, 5), 5, '');
-@endphp
-
-<fieldset>
-    <legend class="mb-2 text-lg font-medium">Teléfonos</legend>
-    @if ($tipo === 'juridico')
-        <p class="mb-2 text-sm text-tinta-suave">Son los teléfonos de la empresa: si también es proveedor, se comparten.</p>
-    @endif
-    @error('telefonos')<p class="mb-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
-    <div class="grid gap-3 sm:grid-cols-5">
-        @foreach ($telefonos as $i => $numero)
-            <div>
-                <label for="telefonos-{{ $i }}" class="sr-only">Teléfono {{ $i + 1 }}</label>
-                <input id="telefonos-{{ $i }}" name="telefonos[]" type="tel" maxlength="20" value="{{ $numero }}"
-                       placeholder="9999-0000" class="campo" @error("telefonos.$i") aria-invalid="true" @enderror>
-                @error("telefonos.$i")<p class="campo-error">{{ $message }}</p>@enderror
-            </div>
-        @endforeach
-    </div>
-</fieldset>
+<x-telefonos :numeros="$origen?->telefonos?->pluck('numero')->all() ?? []"
+             :ayuda="$tipo === 'juridico' ? 'Son los de la empresa: si también es proveedor, se comparten.' : null" />

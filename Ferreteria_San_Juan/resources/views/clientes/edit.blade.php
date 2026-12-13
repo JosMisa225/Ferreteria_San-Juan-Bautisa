@@ -6,7 +6,7 @@
 
 @section('content')
     <h1 class="mb-1 titulo">Editar cliente</h1>
-    <p class="mb-6 text-tinta-suave">{{ $cliente->nombreMostrar() }} · {{ $tipo === 'natural' ? 'Natural' : 'Jurídico' }} (el tipo no se puede cambiar)</p>
+    <p class="mb-6 text-tinta-suave">{{ $cliente->nombreMostrar() }} · {{ $tipo === 'natural' ? 'Natural' : 'Jurídico' }}</p>
 
     <form method="POST" action="{{ route('clientes.update', $cliente->id) }}" class="space-y-6 tarjeta" novalidate>
         @csrf

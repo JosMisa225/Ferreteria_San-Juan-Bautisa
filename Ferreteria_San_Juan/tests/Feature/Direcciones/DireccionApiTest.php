@@ -130,15 +130,15 @@ class DireccionApiTest extends TestCase
         $id = $this->postJson('/api/clientes', [
             'tipo' => 'natural', 'dni' => '0601199800111', 'nombre' => 'Pedro', 'apellido' => 'Cruz',
             'telefonos' => [' 9999  1111 ', '', '2782-0000'],
-        ])->assertCreated()->assertJsonPath('data.telefonos', ['9999 1111', '2782-0000'])->json('data.id');
+        ])->assertCreated()->assertJsonPath('data.telefonos', ['9999-1111', '2782-0000'])->json('data.id');
 
         $this->getJson('/api/clientes?q=2782')->assertJsonCount(1, 'data');
 
         $this->putJson("/api/clientes/$id", [
             'dni' => '0601199800111', 'nombre' => 'Pedro', 'apellido' => 'Cruz', 'telefonos' => ['2782-0000', '+504 3333-4444'],
-        ])->assertOk()->assertJsonPath('data.telefonos', ['2782-0000', '+504 3333-4444']);
+        ])->assertOk()->assertJsonPath('data.telefonos', ['2782-0000', '3333-4444']);
 
-        $quitado = Telefono::onlyTrashed()->where('numero', '9999 1111')->firstOrFail();
+        $quitado = Telefono::onlyTrashed()->where('numero', '9999-1111')->firstOrFail();
         $this->assertSame($this->a->id, $quitado->deleted_by);
 
         $this->postJson('/api/clientes', [

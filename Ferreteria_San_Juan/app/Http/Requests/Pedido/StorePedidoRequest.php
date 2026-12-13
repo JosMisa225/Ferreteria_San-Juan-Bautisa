@@ -43,6 +43,12 @@ class StorePedidoRequest extends FormRequest
         )]);
     }
 
+    /** @return list<string> */
+    protected function reglaFechaFutura(): array
+    {
+        return ['after_or_equal:'.now()->format('Y-m-d\TH:i')];
+    }
+
     protected function activo(string $tabla): Exists
     {
         return Rule::exists($tabla, 'id')->whereNull('deleted_at');
@@ -68,7 +74,7 @@ class StorePedidoRequest extends FormRequest
             // En tienda no hay dirección ni envío: si llegan, se ignoran.
             'direccion_cliente_id' => $aDomicilio ? ['required', 'integer', $this->activo('direcciones_cliente')] : ['exclude'],
             'costo_envio' => $aDomicilio ? ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'] : ['exclude'],
-            'fecha_entrega_estimada' => ['nullable', 'date_format:Y-m-d\TH:i', 'after_or_equal:today'],
+            'fecha_entrega_estimada' => ['required', 'date_format:Y-m-d\TH:i', ...$this->reglaFechaFutura()],
             'observacion' => ['nullable', 'string', 'max:2000'],
             'detalles' => ['required', 'array', 'min:1', 'max:100'],
             'detalles.*' => ['array'],
@@ -105,7 +111,7 @@ class StorePedidoRequest extends FormRequest
     {
         return [
             'direccion_cliente_id.required' => 'Elija la dirección donde se entregará.',
-            'fecha_entrega_estimada.after_or_equal' => 'La entrega estimada no puede ser anterior a hoy.',
+            'fecha_entrega_estimada.after_or_equal' => 'La entrega estimada no puede estar en el pasado.',
             'detalles.required' => 'Agregue al menos una línea con producto y cantidad.',
             'detalles.min' => 'Agregue al menos una línea con producto y cantidad.',
             'detalles.*.producto_id.distinct' => 'El producto está repetido; sume la cantidad en una sola línea.',

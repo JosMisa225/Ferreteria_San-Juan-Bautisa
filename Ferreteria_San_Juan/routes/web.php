@@ -57,6 +57,8 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
         ->where(['cotizacion' => '[0-9]+']);
 
     // Ventas (SSR). Papelera: ver=eliminados.
+    Route::get('/ventas/{venta}/factura', [VentaController::class, 'factura'])
+        ->whereNumber('venta')->name('ventas.factura');
     Route::post('/ventas/{venta}/anular', [VentaController::class, 'anular'])
         ->whereNumber('venta')->name('ventas.anular');
     Route::post('/ventas/{venta}/restaurar', [VentaController::class, 'restore'])

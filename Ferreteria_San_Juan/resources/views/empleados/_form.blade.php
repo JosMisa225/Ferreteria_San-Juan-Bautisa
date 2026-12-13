@@ -31,9 +31,19 @@
         </select>
         @error('sexo')<p class="campo-error">{{ $message }}</p>@enderror
     </div>
-    @unless ($empleado->exists)
-        <p class="text-sm text-tinta-suave sm:col-span-3">Si el DNI ya es de una persona registrada (por ejemplo, un cliente), se usa esa persona y se actualizan sus datos.</p>
-    @endunless
+    @error('confirmar_dni')
+        <div class="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-3" role="alert">
+            <p>{{ $message }}</p>
+            <label class="mt-2 flex min-h-11 items-center gap-2 font-medium">
+                <input type="checkbox" name="confirmar_dni" value="{{ old('dni') }}">
+                Sí, es la misma persona
+            </label>
+        </div>
+    @enderror
+    @if (! $empleado->exists && old('confirmar_dni') && ! $errors->has('confirmar_dni'))
+        <input type="hidden" name="confirmar_dni" value="{{ old('confirmar_dni') }}">
+        <p class="text-sm text-tinta-suave sm:col-span-3">Se usarán los datos ya registrados de la persona con DNI {{ old('confirmar_dni') }}.</p>
+    @endif
 </fieldset>
 
 <fieldset class="grid gap-4 sm:grid-cols-3">
@@ -50,12 +60,17 @@
         @error('cargo_id')<p id="cargo_id-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
     <div>
-        <label for="fecha_contratacion" class="etiqueta">Fecha de contratación <span class="text-red-600" aria-hidden="true">*</span></label>
-        <input id="fecha_contratacion" name="fecha_contratacion" type="date" required max="{{ now()->toDateString() }}"
-               value="{{ old('fecha_contratacion', $empleado->fecha_contratacion?->toDateString() ?? now()->toDateString()) }}"
-               class="campo"
-               @error('fecha_contratacion') aria-invalid="true" aria-describedby="fecha_contratacion-error" @enderror>
-        @error('fecha_contratacion')<p id="fecha_contratacion-error" class="campo-error">{{ $message }}</p>@enderror
+        @if ($empleado->exists)
+            <p class="etiqueta">Fecha de contratación</p>
+            <p class="flex min-h-11 items-center">{{ $empleado->fecha_contratacion?->format('d/m/Y') }}</p>
+        @else
+            <label for="fecha_contratacion" class="etiqueta">Fecha de contratación <span class="text-red-600" aria-hidden="true">*</span></label>
+            <input id="fecha_contratacion" name="fecha_contratacion" type="date" required max="{{ now()->toDateString() }}"
+                   value="{{ old('fecha_contratacion', $empleado->fecha_contratacion?->toDateString() ?? now()->toDateString()) }}"
+                   class="campo"
+                   @error('fecha_contratacion') aria-invalid="true" aria-describedby="fecha_contratacion-error" @enderror>
+            @error('fecha_contratacion')<p id="fecha_contratacion-error" class="campo-error">{{ $message }}</p>@enderror
+        @endif
     </div>
 </fieldset>
 

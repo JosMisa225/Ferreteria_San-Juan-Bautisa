@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Proveedor;
 
-use App\Models\Telefono;
+use App\Http\Requests\Concerns\ValidaTelefonos;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,25 +13,16 @@ use Illuminate\Validation\Rule;
  */
 class StoreProveedorRequest extends FormRequest
 {
-    /** @deprecated usar Telefono::REGEX */
-    public const REGEX_TELEFONO = Telefono::REGEX;
+    use ValidaTelefonos;
 
     public function authorize(): bool
     {
         return true;
     }
 
-    /** Quita los teléfonos vacíos del formulario y limpia espacios. */
     protected function prepareForValidation(): void
     {
-        if (is_array($this->input('telefonos'))) {
-            $this->merge([
-                'telefonos' => array_values(array_filter(
-                    array_map(fn ($t) => is_string($t) ? preg_replace('/\s+/', ' ', trim($t)) : $t, $this->input('telefonos')),
-                    fn ($t) => $t !== '' && $t !== null,
-                )),
-            ]);
-        }
+        $this->prepararTelefonos();
     }
 
     /** Empresa que se ignora en el unique del RTN (al editar). */
@@ -55,9 +46,7 @@ class StoreProveedorRequest extends FormRequest
             'rtn' => $rtn,
             'correo' => ['nullable', 'email', 'max:150'],
             'direccion' => ['nullable', 'string', 'max:255'],
-            'telefonos' => ['nullable', 'array', 'max:5'],
-            'telefonos.*' => ['string', 'regex:'.self::REGEX_TELEFONO, 'distinct'],
-        ];
+        ] + $this->reglasTelefonos();
     }
 
     /**
@@ -70,9 +59,7 @@ class StoreProveedorRequest extends FormRequest
             'rtn' => 'RTN',
             'correo' => 'correo',
             'direccion' => 'dirección',
-            'telefonos' => 'teléfonos',
-            'telefonos.*' => 'teléfono',
-        ];
+        ] + $this->atributosTelefonos();
     }
 
     /**
@@ -83,8 +70,6 @@ class StoreProveedorRequest extends FormRequest
         return [
             'rtn.regex' => 'El RTN debe tener 14 dígitos, sin guiones.',
             'rtn.unique' => 'Ya existe otra empresa con este RTN.',
-            'telefonos.*.regex' => 'Teléfono no válido (ej. 2782-0000 o +504 9999-9999).',
-            'telefonos.*.distinct' => 'El teléfono está repetido.',
-        ];
+        ] + $this->mensajesTelefonos();
     }
 }

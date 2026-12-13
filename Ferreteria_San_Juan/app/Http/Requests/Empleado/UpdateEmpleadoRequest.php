@@ -9,7 +9,7 @@ use Illuminate\Validation\Rules\Password;
 /**
  * Editar un empleado. El DNI no puede ser el de otra persona. Si ya tiene
  * cuenta, se editan sus datos (la contraseña vacía se conserva); si no la
- * tiene, puede crearse marcando crear_cuenta.
+ * tiene, puede crearse marcando crear_cuenta. La fecha de contratación no cambia.
  */
 class UpdateEmpleadoRequest extends StoreEmpleadoRequest
 {
@@ -23,6 +23,11 @@ class UpdateEmpleadoRequest extends StoreEmpleadoRequest
     protected function personaId(): ?int
     {
         return $this->empleado()->persona_id;
+    }
+
+    protected function usaPersonaRegistrada(): bool
+    {
+        return false;
     }
 
     protected function usuarioId(): ?int
@@ -50,6 +55,7 @@ class UpdateEmpleadoRequest extends StoreEmpleadoRequest
     public function rules(): array
     {
         $reglas = parent::rules();
+        $reglas['fecha_contratacion'] = ['exclude'];
         $reglas['dni'][] = Rule::unique('personas', 'dni')->ignore($this->personaId());
 
         return $reglas;

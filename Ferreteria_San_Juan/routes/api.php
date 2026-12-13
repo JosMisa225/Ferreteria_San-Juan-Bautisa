@@ -68,6 +68,7 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::get('/ventas', [VentaController::class, 'index'])->name('api.ventas.index');
     Route::post('/ventas', [VentaController::class, 'store'])->name('api.ventas.store');
     Route::get('/ventas/{venta}', [VentaController::class, 'show'])->whereNumber('venta')->name('api.ventas.show');
+    Route::get('/ventas/{venta}/factura', [VentaController::class, 'factura'])->whereNumber('venta')->name('api.ventas.factura');
     Route::put('/ventas/{venta}', [VentaController::class, 'update'])->whereNumber('venta')->name('api.ventas.update');
     Route::post('/ventas/{venta}/anular', [VentaController::class, 'anular'])->whereNumber('venta')->name('api.ventas.anular');
     Route::delete('/ventas/{venta}', [VentaController::class, 'destroy'])->whereNumber('venta')->name('api.ventas.destroy');

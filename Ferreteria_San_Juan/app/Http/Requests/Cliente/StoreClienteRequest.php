@@ -4,6 +4,7 @@ namespace App\Http\Requests\Cliente;
 
 use App\Http\Requests\Concerns\ValidaTelefonos;
 use App\Models\Cliente;
+use App\Models\Persona;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -56,8 +57,8 @@ class StoreClienteRequest extends FormRequest
                 // DNI hondureño: 13 dígitos sin guiones. Obligatorio para clientes.
                 'dni' => ['required', 'regex:/^\d{13}$/', Rule::unique('personas', 'dni')->ignore($this->personaId())],
                 'rtn' => ['nullable', 'regex:/^\d{14}$/', Rule::unique('personas', 'rtn')->ignore($this->personaId())],
-                'nombre' => ['required', 'string', 'max:100'],
-                'apellido' => ['required', 'string', 'max:100'],
+                'nombre' => ['required', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
+                'apellido' => ['required', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
                 'sexo' => ['nullable', 'in:M,F'],
                 'correo' => ['nullable', 'email', 'max:150', Rule::unique('personas', 'correo')->ignore($this->personaId())],
             ];
@@ -103,6 +104,8 @@ class StoreClienteRequest extends FormRequest
         return [
             'dni.regex' => 'El DNI debe tener 13 dígitos, sin guiones.',
             'rtn.regex' => 'El RTN debe tener 14 dígitos, sin guiones.',
+            'nombre.regex' => 'El nombre solo admite letras.',
+            'apellido.regex' => 'El apellido solo admite letras.',
             'dni.unique' => 'Ya existe una persona con este DNI.',
             'rtn.unique' => 'Ya existe un registro con este RTN.',
             'correo.unique' => 'Ya existe una persona con este correo.',

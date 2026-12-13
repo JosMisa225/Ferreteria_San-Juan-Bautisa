@@ -5,8 +5,8 @@ namespace App\Http\Requests\Concerns;
 use App\Models\Telefono;
 
 /**
- * Lista de teléfonos de un formulario (telefonos[]): limpia espacios,
- * descarta las casillas vacías y valida formato, máximo y repetidos.
+ * Lista de teléfonos de un formulario (telefonos[]): descarta las casillas
+ * vacías, unifica el formato (9999-0000) y exige al menos uno, sin repetidos.
  */
 trait ValidaTelefonos
 {
@@ -15,7 +15,7 @@ trait ValidaTelefonos
         if (is_array($this->input('telefonos'))) {
             $this->merge([
                 'telefonos' => array_values(array_filter(
-                    array_map(fn ($t) => is_string($t) ? preg_replace('/\s+/', ' ', trim($t)) : $t, $this->input('telefonos')),
+                    array_map(fn ($t) => is_string($t) ? Telefono::normalizar($t) : $t, $this->input('telefonos')),
                     fn ($t) => $t !== '' && $t !== null,
                 )),
             ]);
@@ -26,7 +26,7 @@ trait ValidaTelefonos
     protected function reglasTelefonos(): array
     {
         return [
-            'telefonos' => ['nullable', 'array', 'max:'.Telefono::MAXIMO],
+            'telefonos' => ['required', 'array', 'max:'.Telefono::MAXIMO],
             'telefonos.*' => ['string', 'regex:'.Telefono::REGEX, 'distinct'],
         ];
     }
@@ -41,7 +41,8 @@ trait ValidaTelefonos
     protected function mensajesTelefonos(): array
     {
         return [
-            'telefonos.*.regex' => 'Teléfono no válido (ej. 2782-0000 o +504 9999-9999).',
+            'telefonos.required' => 'Escriba al menos un número de teléfono.',
+            'telefonos.*.regex' => Telefono::MENSAJE,
             'telefonos.*.distinct' => 'El teléfono está repetido.',
         ];
     }

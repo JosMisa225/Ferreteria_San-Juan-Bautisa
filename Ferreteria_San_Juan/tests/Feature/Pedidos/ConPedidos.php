@@ -82,6 +82,7 @@ trait ConPedidos
             'tipo_entrega_id' => $this->idDe(TipoEntrega::class, 'Domicilio'),
             'direccion_cliente_id' => $this->casa->id,
             'costo_envio' => '80.00',
+            'fecha_entrega_estimada' => now()->addDay()->format('Y-m-d\TH:i'),
             'detalles' => [
                 ['producto_id' => $this->martillo->id, 'cantidad' => '2'],
                 ['producto_id' => $this->llave->id, 'cantidad' => '1.5'],

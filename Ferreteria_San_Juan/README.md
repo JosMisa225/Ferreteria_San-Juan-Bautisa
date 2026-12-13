@@ -127,7 +127,7 @@ CRUD completo sobre la migración `2026_12_12_200022_create_productos_table.php`
 | Web (SSR) | `Web/ProductoController`, vistas `resources/views/productos/*`, `resources/js/listado-dinamico.js` |
 | API | `Api/ProductoController`, `ProductoResource` |
 
-- **Búsqueda al escribir** (300 ms) en código, nombre, modelo y marca; **filtros** por categoría, estado, existencia bajo el mínimo y papelera; paginación de 10/15/25/50 que conserva los criterios. Sin JavaScript funciona como formulario GET normal.
+- **Búsqueda al escribir** (300 ms) en código, nombre, modelo y marca; **filtros** por categoría, estado, existencia bajo el mínimo y papelera; paginación de 15 (en la API, `per_page` admite 10/15/25/50) que conserva los criterios. Sin JavaScript funciona como formulario GET normal.
 - **Rutas web** (`auth`): `/productos`, `/productos/create`, `/productos/{id}`, `/productos/{id}/edit`, `POST /productos/{id}/restaurar`.
 - **Rutas API** (`auth:sanctum`, 60/min): `GET|POST /api/productos`, `GET|PUT|DELETE /api/productos/{id}`, `POST /api/productos/{id}/restaurar`. Papelera: `GET /api/productos?ver=eliminados`.
 - `existencia` no se edita en el CRUD: inicia en 0 y cambiará con compras, ventas y ajustes (kardex). `codigo` es único incluso frente a productos en la papelera (restaure en vez de duplicar).
@@ -146,10 +146,10 @@ CRUD sobre la migración `proveedores`, junto con `empresas`, `telefonos` y `con
 | Web / API | `Web/ProveedorController`, vistas `resources/views/proveedores/*`; `Api/ProveedorController`, `ProveedorResource`, `ContactoResource` |
 
 - **Empresa compartida**: si el RTN ya es de un cliente jurídico, el proveedor usa esa misma empresa (y actualiza sus datos) en lugar de duplicarla.
-- **Teléfonos**: hasta 5 por empresa; al editar se conservan los que siguen, los quitados van a la papelera y se crean los nuevos.
-- **Contactos** desde el detalle del proveedor: nombre, cargo, DNI opcional, correo y teléfono. Con el DNI de una persona registrada se reutiliza; quitar un contacto conserva la persona y agregarlo de nuevo reactiva el mismo registro.
+- **Teléfonos**: de 1 a 5 por empresa, de 8 dígitos; al editar se conservan los que siguen, los quitados van a la papelera y se crean los nuevos.
+- **Contactos** desde el detalle del proveedor: nombre, cargo, DNI opcional, correo y teléfono (al menos uno de los dos). Con el DNI de una persona registrada se reutiliza; quitar un contacto conserva la persona y agregarlo de nuevo reactiva el mismo registro.
 - Al eliminar un proveedor (papelera) su empresa se conserva, porque puede ser cliente.
-- **Búsqueda al escribir** por razón social, RTN, correo, teléfono o contacto; **filtro** «también es cliente» y papelera; paginación alfabética.
+- **Búsqueda al escribir** por razón social, RTN, correo, teléfono o contacto; papelera con «Ver eliminados»; paginación alfabética.
 - **Rutas web** (`auth`): `/proveedores` (CRUD), `POST /proveedores/{id}/restaurar`, `POST /proveedores/{id}/contactos`, `DELETE /proveedores/{id}/contactos/{contacto}`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/proveedores`.
 
 ## Módulo Compras
@@ -206,7 +206,8 @@ CRUD sobre las migraciones `empleados`, `personas` y `users`. Cardinalidades: Em
 - **Cuenta opcional**: usuario, correo de acceso, contraseña (mín. 8, letras y números, guardada con bcrypt) y rol. Al editar, la contraseña vacía se conserva; si se cambia la de otra persona, sus tokens y sesiones se cierran.
 - **El acceso sigue al empleado**: `users` no tiene papelera ni auditoría, así que la cuenta nunca se borra (su id sigue siendo válido en `created_by`). Dar de baja al empleado revoca tokens, cierra sesiones y el middleware `acceso` bloquea cualquier sesión o token que quede; restaurarlo devuelve el acceso.
 - Nadie puede darse de baja ni quitarse el rol de administrador a sí mismo: siempre queda al menos un administrador.
-- Si el DNI ya es de una persona registrada (por ejemplo, un cliente), se reutiliza esa persona.
+- Si el DNI ya es de una persona registrada (por ejemplo, un cliente), se muestra su nombre y hay que confirmarlo (en la API, repitiendo el DNI en `confirmar_dni`). Se reutiliza la persona **sin cambiar sus datos**.
+- La **fecha de contratación** se registra al crear y no se edita. Nombres y apellidos no admiten números (igual en clientes y contactos).
 - **Búsqueda al escribir** por nombre, DNI, correo o usuario; **filtros** por cargo, rol, con/sin cuenta y papelera; paginación por apellido.
 - **Rutas web** (`auth`, `acceso`, `permiso`): `/empleados` (CRUD), `POST /empleados/{id}/restaurar`. **API**: las mismas bajo `/api/empleados`.
 
@@ -222,10 +223,10 @@ CRUD sobre la migración `2026_12_12_200025_create_clientes_table.php`: un clien
 | Escrituras | `app/Services/ClienteService.php` (cliente + persona/empresa en una transacción) |
 | Web / API | `Web/ClienteController`, vistas `resources/views/clientes/*`; `Api/ClienteController`, `ClienteResource` |
 
-- **Búsqueda al escribir** por palabras en nombre, apellido, razón social, DNI, RTN y correo; **filtros** por tipo (natural/jurídico) y papelera; paginación 10/15/25/50.
+- **Búsqueda al escribir** por palabras en nombre, apellido, razón social, DNI, RTN y correo; **filtros** por tipo (natural/jurídico) y papelera; 15 por página (en la API, `per_page`: 10/15/25/50).
 - **Rutas web** (`auth`): `/clientes` (CRUD) y `POST /clientes/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/clientes`, `GET|PUT|DELETE /api/clientes/{id}`, `POST /api/clientes/{id}/restaurar`.
 - El tipo se elige al crear y no cambia. Al eliminar un cliente su persona o empresa se conserva (puede ser empleado, contacto o proveedor).
-- **Teléfonos** (`telefonos[]`, hasta 5): se guardan en la persona o la empresa con `TelefonoService` (el mismo que usa Proveedores), así que un cliente jurídico que también es proveedor comparte los números. El listado los muestra y la búsqueda los encuentra.
+- **Teléfonos** (`telefonos[]`, de 1 a 5): deben tener 8 dígitos y se guardan como `9999-1111`, aunque se escriban con espacios o `+504`. Además, se guardan en la persona o la empresa con `TelefonoService` (el mismo que usa Proveedores), así que un cliente jurídico que también es proveedor comparte los números. El listado los muestra y la búsqueda los encuentra.
 
 ## Módulo Direcciones de clientes
 
@@ -239,7 +240,7 @@ CRUD sobre la migración `2026_12_12_200026_create_direcciones_cliente_table.php
 | Escrituras | `app/Services/DireccionService.php` |
 | Web / API | `Web/DireccionController`, vistas `resources/views/direcciones/*`; `Api/DireccionController`, `DireccionResource` |
 
-- **Búsqueda al escribir** por palabras en dirección, referencia, ciudad y nombre/DNI/RTN del cliente; **filtros** por ciudad, cliente (`cliente_id`) y papelera; paginación 10/15/25/50.
+- **Búsqueda al escribir** por palabras en dirección, referencia, ciudad y nombre/DNI/RTN del cliente; **filtros** por ciudad, cliente (`cliente_id`) y papelera; 15 por página (en la API, `per_page`: 10/15/25/50).
 - Desde el detalle del cliente: «+ Agregar dirección», editar y eliminar vuelven a ese cliente. La ciudad sugiere las ya registradas (Choluteca por defecto).
 - El cliente de una dirección no cambia al editarla. Restaurar exige que el cliente esté activo.
 - **Rutas web** (`auth`): `/direcciones` (CRUD) y `POST /direcciones/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/direcciones`, `GET|PUT|DELETE /api/direcciones/{id}`, `POST /api/direcciones/{id}/restaurar`.
@@ -259,7 +260,7 @@ CRUD sobre las migraciones `vehiculos`, `modelos_vehiculo` y `marcas_vehiculo`. 
 - **Marca y modelo** se escriben en el formulario, con sugerencias de los que ya usa algún vehículo. Si existen se reutilizan sin distinguir mayúsculas; si no, se crean al guardar. No tienen pantalla propia.
 - **Placa** única (también frente a la papelera), de 5 a 10 letras y números; se guarda en mayúsculas, sin espacios ni guiones: `haa-1234` y `HAA 1234` son `HAA1234`.
 - Año (desde 1950 hasta el próximo) y color son opcionales. Restaurar exige que el tipo, el modelo y la marca estén activos.
-- **Búsqueda al escribir** por placa, marca, modelo o color; **filtros** por tipo, marca y papelera; paginación 10/15/25/50.
+- **Búsqueda al escribir** por placa, marca, modelo o color; **filtros** por tipo, marca y papelera; 15 por página (en la API, `per_page`: 10/15/25/50).
 - **Rutas web** (`auth`): `/vehiculos` (CRUD) y `POST /vehiculos/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/vehiculos` y `GET /api/vehiculos/catalogos` (tipos, marcas y modelos).
 
 ## Módulo Rutas
@@ -280,7 +281,7 @@ CRUD sobre las migraciones `rutas` y `ruta_empleados`. Cardinalidades: Ruta → 
 - Solo se editan rutas programadas (fecha de hoy en adelante) y solo se eliminan programadas o canceladas. Restaurar exige vehículo y personal activos.
 - No se puede eliminar un vehículo ni dar de baja a un empleado con rutas programadas o en curso.
 - El código `RUT-000001` lo asigna el servidor.
-- **Búsqueda al escribir** por código, placa, personal u observación; **filtros** por estado, vehículo, fechas y papelera; paginación 10/15/25/50.
+- **Búsqueda al escribir** por código, placa, personal u observación; **filtros** por estado, vehículo, fechas y papelera; 15 por página (en la API, `per_page`: 10/15/25/50).
 - **Rutas web** (`auth`): `/rutas` (CRUD) y `POST /rutas/{id}/{iniciar|finalizar|cancelar|restaurar}`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/rutas` y `GET /api/rutas/catalogos`.
 
 ## Módulo Pedidos
@@ -302,8 +303,9 @@ CRUD sobre las migraciones `pedidos` y `detalle_pedido`. Lo usan los empleados p
 - **Inventario:** «Preparar» registra «Salida por pedido» y exige existencia; «Cancelar» después de preparar registra «Devolución por cancelación».
 - **Venta:** al entregar un pedido que se paga al recibir se generan su venta y su factura (si hay CAI vigente). El **costo de envío** se guarda en el pedido y se cobra aparte: no entra en la venta ni en la factura.
 - **Ruta:** solo a domicilio y solo rutas programadas. Cancelar o eliminar la ruta deja sus pedidos sin ruta.
+- La **entrega estimada** es obligatoria y no puede estar en el pasado; un pedido atrasado se puede editar sin cambiarla.
 - Solo se editan los recibidos y solo se eliminan recibidos o cancelados. No se puede anular una venta ni eliminar un cliente o una dirección con pedidos pendientes.
-- **Búsqueda al escribir** por código, cliente, DNI, RTN, dirección o ruta; **filtros** por estado, tipo de entrega, canal, fechas y papelera (en la API también `ruta_id` y `venta_id`); paginación 10/15/25/50.
+- **Búsqueda al escribir** por código, cliente, DNI, RTN, dirección o ruta; **filtros** por estado, tipo de entrega, canal, fechas y papelera (en la API también `ruta_id` y `venta_id`); 15 por página (en la API, `per_page`: 10/15/25/50).
 - **Rutas web** (`auth`): `/pedidos` (CRUD), `PUT /pedidos/{id}/ruta` y `POST /pedidos/{id}/{preparar|entregar|devolver|cancelar|restaurar}`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/pedidos` y `GET /api/pedidos/catalogos`.
 
 ## Módulo Cotizaciones
@@ -319,7 +321,7 @@ CRUD sobre las migraciones `cotizaciones` (encabezado) y `detalle_cotizacion` (l
 | Web / API | `Web/CotizacionController`, vistas `resources/views/cotizaciones/*`, `resources/js/cotizacion-lineas.js`; `Api/CotizacionController`, `CotizacionResource` |
 
 - El servidor asigna el **código** (`COT-000001`…), el **empleado** (el del usuario con sesión o token), el estado inicial **Pendiente** y la auditoría. El **total** no se guarda: es la suma de cantidad × precio de las líneas.
-- **Búsqueda al escribir** por código y datos del cliente; **filtros** por estado, rango de fechas y papelera; paginación 10/15/25/50, más recientes primero.
+- **Búsqueda al escribir** por código y datos del cliente; **filtros** por estado, rango de fechas y papelera; 15 por página (en la API, `per_page`: 10/15/25/50), más recientes primero.
 - Solo se editan las cotizaciones **Pendientes**; al editar, las líneas anteriores pasan a la papelera (borrado suave auditado) y se crean las nuevas. El estado **Convertida** lo asignará el módulo de Ventas: no se puede elegir ni eliminar.
 - El formulario funciona sin JavaScript (filas de reserva; las vacías se ignoran). Con JavaScript se agregan o quitan líneas, se propone el precio de venta y se calculan subtotales y total.
 - **Rutas web** (`auth`): `/cotizaciones` (CRUD) y `POST /cotizaciones/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/cotizaciones`, `GET|PUT|DELETE /api/cotizaciones/{id}`, `POST /api/cotizaciones/{id}/restaurar`.
@@ -339,10 +341,12 @@ CRUD sobre las migraciones `ventas` y `detalle_venta`, que además usa `facturas
 - **Precios e ISV**: el servidor cobra el precio de venta vigente (o el cotizado, si viene de una cotización) y suma el ISV (`config('ferreteria.isv')`, 15 %). Subtotal, impuesto y total quedan guardados.
 - **Inventario**: cada línea registra una «Salida por venta» y exige existencia suficiente, con los productos bloqueados (`lockForUpdate`) para que dos cajas no vendan lo mismo. **Anular** registra «Devolución por anulación».
 - **Factura**: si hay un CAI activo, de tipo 01 y no vencido, se emite con el siguiente correlativo (`000-001-01-00000025`); si no, la venta queda sin factura y se avisa. El CAI se administra en su propio módulo (ver abajo).
+- **Imprimir la factura**: botón «Ver factura» en el detalle de la venta. La hoja (tamaño carta) se imprime o se guarda como PDF desde el navegador, sin librerías extra; trae CAI, rango autorizado, fecha límite, ISV y total en letras (`app/Support/MontoEnLetras.php`). Si la venta está anulada, lo dice. Los datos salen de `app/Queries/FacturaQuery.php`.
+- **Datos del negocio en la factura**: RTN, dirección, teléfono y correo se escriben en `.env` (`NEGOCIO_RTN`, `NEGOCIO_DIRECCION`, `NEGOCIO_TELEFONO`, `NEGOCIO_CORREO`). Mientras falte alguno, la pantalla avisa.
 - **Cotización → venta**: botón «Convertir en venta» en el detalle de una cotización Pendiente o Aprobada; pasa a Convertida.
 - Editar solo cambia el método de pago; solo se eliminan (papelera) ventas anuladas. Con entregas pendientes no se puede anular.
 - **Búsqueda al escribir** por número de factura, n.º de venta, cotización o cliente; **filtros** por estado, método de pago, fechas y papelera.
-- **Rutas web** (`auth`): `/ventas` (CRUD), `POST /ventas/{id}/anular`, `POST /ventas/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/ventas`, `GET|PUT|DELETE /api/ventas/{id}`, `POST /api/ventas/{id}/anular`, `POST /api/ventas/{id}/restaurar`.
+- **Rutas web** (`auth`): `/ventas` (CRUD), `GET /ventas/{id}/factura`, `POST /ventas/{id}/anular`, `POST /ventas/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/ventas`, `GET|PUT|DELETE /api/ventas/{id}`, `GET /api/ventas/{id}/factura`, `POST /api/ventas/{id}/anular`, `POST /api/ventas/{id}/restaurar`.
 
 ## Módulo CAI
 
