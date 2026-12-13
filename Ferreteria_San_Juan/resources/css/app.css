@@ -13,7 +13,9 @@
 @source '../**/*.js';
 
 /*
- | Identidad visual: gris industrial + naranja de seguridad.
+ | Identidad visual tomada del logo (public/img/logo.webp): azul marino + naranja.
+ | El naranja del logo (#f7770f) no tiene contraste suficiente con texto blanco,
+ | por eso botones y enlaces usan un naranja más oscuro de la misma familia.
  | Cambiar un color aquí lo cambia en todo el sistema.
  */
 @theme {
@@ -22,11 +24,11 @@
 
     --color-marca: #c2410c; /* botones y enlaces: contraste 5.2:1 con blanco */
     --color-marca-oscura: #9a3412; /* al pasar el cursor */
-    --color-marca-viva: #f97316; /* acentos sobre fondo oscuro, nunca texto sobre blanco */
-    --color-acero: #1e293b; /* menú lateral */
-    --color-acero-claro: #334155;
+    --color-marca-viva: #f7770f; /* naranja del logo: acentos, nunca texto sobre blanco */
+    --color-acero: #0b2545; /* azul marino del logo: menú lateral */
+    --color-acero-claro: #1d3a63;
     --color-fondo: #f1f5f9;
-    --color-tinta: #0f172a; /* texto principal */
+    --color-tinta: #0b2545; /* texto principal (azul marino del logo) */
     --color-tinta-suave: #475569; /* texto secundario */
     --color-linea: #cbd5e1; /* bordes */
 }

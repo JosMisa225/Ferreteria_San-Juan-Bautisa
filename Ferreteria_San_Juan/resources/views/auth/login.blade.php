@@ -6,8 +6,8 @@
     <div class="mx-auto mt-6 max-w-sm overflow-hidden rounded-lg border border-slate-200 bg-white sm:mt-16">
         <div class="franja h-2" aria-hidden="true"></div>
         <div class="p-6">
-        <p class="text-tinta-suave">{{ config('ferreteria.nombre') }}</p>
-        <h1 class="titulo mb-6">Iniciar sesión</h1>
+        <img src="{{ asset('img/logo.webp') }}" alt="{{ config('ferreteria.nombre') }}" width="1254" height="1254" class="mx-auto -my-4 h-auto w-56">
+        <h1 class="titulo mb-6 text-center">Iniciar sesión</h1>
 
         <form method="POST" action="{{ route('login.attempt') }}" class="space-y-4" novalidate>
             @csrf
