@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Ruta\DisponibilidadRutaRequest;
 use App\Http\Requests\Ruta\IndexRutaRequest;
 use App\Http\Requests\Ruta\StoreRutaRequest;
 use App\Http\Requests\Ruta\UpdateRutaRequest;
 use App\Models\Ruta;
 use App\Queries\RutaQuery;
 use App\Services\RutaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -41,7 +43,13 @@ class RutaController extends Controller
 
     public function create(): View
     {
-        return view('rutas.create', ['ruta' => new Ruta(['fecha' => today()])] + $this->catalogos());
+        return view('rutas.create', ['ruta' => new Ruta(['fecha' => today()])]);
+    }
+
+    /** JSON para el formulario: qué vehículos y empleados están libres en la fecha elegida. */
+    public function disponibilidad(DisponibilidadRutaRequest $request): JsonResponse
+    {
+        return response()->json(['data' => $this->consulta->disponibilidad($request->fecha(), $request->rutaId())]);
     }
 
     public function store(StoreRutaRequest $request): RedirectResponse
@@ -66,7 +74,7 @@ class RutaController extends Controller
             return redirect()->route('rutas.show', $ruta->id)->withErrors(['ruta' => 'Solo se pueden editar rutas programadas.']);
         }
 
-        return view('rutas.edit', ['ruta' => $ruta] + $this->catalogos());
+        return view('rutas.edit', ['ruta' => $ruta]);
     }
 
     public function update(UpdateRutaRequest $request, int $ruta): RedirectResponse
@@ -114,15 +122,5 @@ class RutaController extends Controller
     private function alDetalle(int $id, string $mensaje): RedirectResponse
     {
         return redirect()->route('rutas.show', $id)->with('status', $mensaje);
-    }
-
-    /** @return array<string, mixed> */
-    private function catalogos(): array
-    {
-        return [
-            'vehiculos' => $this->consulta->vehiculos(),
-            'empleados' => $this->consulta->empleados(),
-            'roles' => $this->consulta->roles(),
-        ];
     }
 }

@@ -265,21 +265,22 @@ CRUD sobre la migración `2026_12_12_200026_create_direcciones_cliente_table.php
 
 ## Módulo Vehículos
 
-CRUD sobre las migraciones `vehiculos`, `modelos_vehiculo` y `marcas_vehiculo`. Cardinalidades: Vehículo → Tipo exactamente 1 (N:1); Vehículo → Modelo exactamente 1 (N:1); Modelo → Marca exactamente 1 (N:1, `unique(marca_vehiculo_id, nombre)`). La marca no se guarda en el vehículo: se obtiene de su modelo. Cada ruta de reparto usa un vehículo; no se elimina uno con rutas programadas o en curso.
+CRUD sobre las migraciones `vehiculos`, `modelos_vehiculo` y `marcas_vehiculo`. Cardinalidades: Vehículo → Modelo exactamente 1 (N:1); Modelo → Marca exactamente 1 (N:1, `unique(marca_vehiculo_id, nombre)`); Modelo → Tipo exactamente 1 (N:1). La marca y el tipo no se guardan en el vehículo: se obtienen de su modelo (una Hilux siempre es pickup), así la base queda en 3FN. Cada ruta de reparto usa un vehículo; no se elimina uno con rutas programadas o en curso.
 
 | Capa | Archivo |
 |---|---|
-| Modelos | `Vehiculo`, `ModeloVehiculo`, `MarcaVehiculo`; inversa en `TipoVehiculo` |
+| Modelos | `Vehiculo`, `ModeloVehiculo`, `MarcaVehiculo`, `TipoVehiculo` |
 | Validación | `app/Http/Requests/Vehiculo/{Index,Store,Update}VehiculoRequest.php` |
 | Listado | `app/Queries/VehiculoQuery.php` |
 | Escrituras | `app/Services/VehiculoService.php` (vehículo + marca y modelo en una transacción) |
 | Web / API | `Web/VehiculoController`, vistas `resources/views/vehiculos/*`; `Api/VehiculoController`, `VehiculoResource` |
 
-- **Marca y modelo** se escriben en el formulario, con sugerencias de los que ya usa algún vehículo. Si existen se reutilizan sin distinguir mayúsculas; si no, se crean al guardar. No tienen pantalla propia.
+- **Marca y modelo** se escriben en el formulario con sugerencias: la marca filtra los modelos (`resources/js/vehiculo-form.js`). `CatalogosSeeder` trae marcas y modelos comunes con su tipo. Si existen se reutilizan sin distinguir mayúsculas; si no, se crean al guardar. No tienen pantalla propia.
+- **Tipo**: lo define el modelo. Con un modelo ya registrado el tipo se completa solo y el que se envíe se ignora; `tipo_vehiculo_id` solo es obligatorio para un modelo nuevo.
 - **Placa** única (también frente a la papelera), de 5 a 10 letras y números; se guarda en mayúsculas, sin espacios ni guiones: `haa-1234` y `HAA 1234` son `HAA1234`.
-- Año (desde 1950 hasta el próximo) y color son opcionales. Restaurar exige que el tipo, el modelo y la marca estén activos.
+- **Año** (lista de 1990 al próximo año, `Vehiculo::ANIO_MINIMO`) y **color** (lista cerrada `Vehiculo::COLORES`) son opcionales. Restaurar exige que el tipo, el modelo y la marca estén activos.
 - **Búsqueda al escribir** por placa, marca, modelo o color; **filtros** por tipo, marca y papelera; 15 por página (en la API, `per_page`: 10/15/25/50).
-- **Rutas web** (`auth`): `/vehiculos` (CRUD) y `POST /vehiculos/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/vehiculos` y `GET /api/vehiculos/catalogos` (tipos, marcas y modelos).
+- **Rutas web** (`auth`): `/vehiculos` (CRUD) y `POST /vehiculos/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/vehiculos` y `GET /api/vehiculos/catalogos` (tipos, marcas, modelos con su tipo, colores y rango de años).
 
 ## Módulo Rutas
 
@@ -295,7 +296,8 @@ CRUD sobre las migraciones `rutas` y `ruta_empleados`. Cardinalidades: Ruta → 
 
 - **Estados:** Programada → En curso → Finalizada, o Programada → Cancelada. Solo cambian con «Iniciar», «Finalizar» y «Cancelar»; el servidor registra las horas de salida y regreso.
 - **Iniciar** exige que sea el día programado y que ni el vehículo ni el personal estén en otra ruta en curso.
-- **Personal:** de 1 a 5 empleados sin repetir, con exactamente un conductor. Cualquier empleado activo puede conducir: el cargo no lo restringe.
+- **Personal:** un conductor (`conductor_id`) y hasta 4 ayudantes (`ayudantes`, lista de ids), en cajas separadas. El cargo decide quién puede ir en cada papel: por defecto conduce el cargo Conductor y ayudan Ayudante o Bodeguero (`config/ferreteria.php`, clave `rutas`).
+- **Disponibilidad por fecha:** un vehículo o empleado no puede ir en dos rutas programadas o en curso el mismo día. El formulario muestra lo ocupado ese día («ocupado en RUT-000003») y, al cambiar la fecha, lo vuelve a consultar (`GET /rutas/disponibilidad?fecha=`, `resources/js/ruta-form.js`). El servidor lo comprueba de nuevo al guardar (`RutaService`).
 - Solo se editan rutas programadas (fecha de hoy en adelante) y solo se eliminan programadas o canceladas. Restaurar exige vehículo y personal activos.
 - No se puede eliminar un vehículo ni dar de baja a un empleado con rutas programadas o en curso.
 - El código `RUT-000001` lo asigna el servidor.

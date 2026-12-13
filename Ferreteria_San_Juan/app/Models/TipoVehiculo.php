@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Catálogo: tipos de vehículo.
- * TipoVehiculo 1 → Vehiculo 0..N
+ * TipoVehiculo 1 → ModeloVehiculo 0..N (y por ellos, sus vehículos)
  */
 class TipoVehiculo extends ModelBase
 {
@@ -14,8 +14,8 @@ class TipoVehiculo extends ModelBase
 
     protected $fillable = ['nombre'];
 
-    public function vehiculos(): HasMany
+    public function modelos(): HasMany
     {
-        return $this->hasMany(Vehiculo::class, 'tipo_vehiculo_id');
+        return $this->hasMany(ModeloVehiculo::class, 'tipo_vehiculo_id');
     }
 }

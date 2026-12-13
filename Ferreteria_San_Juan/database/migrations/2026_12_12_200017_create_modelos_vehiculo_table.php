@@ -13,6 +13,9 @@ return new class extends Migration
             // N:1 — una marca tiene muchos modelos
             $table->foreignId('marca_vehiculo_id')
                 ->constrained('marcas_vehiculo')->restrictOnDelete();
+            // N:1 — el modelo define el tipo (una Hilux siempre es pickup)
+            $table->foreignId('tipo_vehiculo_id')
+                ->constrained('tipos_vehiculo')->restrictOnDelete();
             $table->string('nombre', 50);
             $table->integer('created_by');
             $table->integer('deleted_by')->nullable();

@@ -107,7 +107,7 @@ trait ConPedidos
     {
         return $this->comoActor($this->usuario, function () use ($placa) {
             $tipo = TipoVehiculo::firstOrCreate(['nombre' => 'Camión']);
-            $conductor = RolRuta::firstOrCreate(['nombre' => 'Conductor']);
+            RolRuta::firstOrCreate(['nombre' => 'Conductor']);
             $vehiculo = app(VehiculoService::class)->crear([
                 'tipo_vehiculo_id' => $tipo->id, 'marca' => 'Isuzu', 'modelo' => 'NPR', 'placa' => $placa,
             ]);
@@ -115,7 +115,7 @@ trait ConPedidos
             return app(RutaService::class)->crear([
                 'vehiculo_id' => $vehiculo->id,
                 'fecha' => today()->toDateString(),
-                'personal' => [['empleado_id' => $this->usuario->empleado_id, 'rol_ruta_id' => $conductor->id]],
+                'conductor_id' => $this->usuario->empleado_id,
             ]);
         });
     }

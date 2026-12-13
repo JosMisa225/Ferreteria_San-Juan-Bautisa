@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\MarcaVehiculo;
 use App\Models\ModelBase;
 use App\Models\ModeloVehiculo;
-use App\Models\TipoVehiculo;
 use App\Models\Vehiculo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -17,10 +16,10 @@ use Illuminate\Validation\ValidationException;
  */
 class VehiculoService
 {
-    public const RELACIONES = ['tipo', 'modelo.marca'];
+    public const RELACIONES = ['modelo.marca', 'modelo.tipo'];
 
     /**
-     * @param  array{tipo_vehiculo_id:int,marca:string,modelo:string,placa:string,anio?:int|null,color?:string|null}  $datos
+     * @param  array{tipo_vehiculo_id?:int,marca:string,modelo:string,placa:string,anio?:int|null,color?:string|null}  $datos
      */
     public function crear(array $datos): Vehiculo
     {
@@ -30,7 +29,7 @@ class VehiculoService
     /**
      * Reemplazo completo: el año y el color omitidos quedan vacíos.
      *
-     * @param  array{tipo_vehiculo_id:int,marca:string,modelo:string,placa:string,anio?:int|null,color?:string|null}  $datos
+     * @param  array{tipo_vehiculo_id?:int,marca:string,modelo:string,placa:string,anio?:int|null,color?:string|null}  $datos
      */
     public function actualizar(int $id, array $datos): Vehiculo
     {
@@ -63,9 +62,9 @@ class VehiculoService
         return DB::transaction(function () use ($id) {
             $vehiculo = Vehiculo::onlyTrashed()->lockForUpdate()->findOrFail($id);
 
-            $activo = TipoVehiculo::whereKey($vehiculo->tipo_vehiculo_id)->exists()
-                && ModeloVehiculo::whereKey($vehiculo->modelo_vehiculo_id)
-                    ->whereHas('marca', fn ($m) => $m->whereNull('deleted_at'))->exists();
+            $activo = ModeloVehiculo::whereKey($vehiculo->modelo_vehiculo_id)
+                ->whereHas('marca', fn ($m) => $m->whereNull('deleted_at'))
+                ->whereHas('tipo', fn ($t) => $t->whereNull('deleted_at'))->exists();
             if (! $activo) {
                 throw ValidationException::withMessages([
                     'vehiculo' => 'No se puede restaurar: su tipo, modelo o marca está en la papelera.',
@@ -83,13 +82,17 @@ class VehiculoService
     private function campos(array $datos): array
     {
         $marca = $this->obtenerOCrear(MarcaVehiculo::query(), ['nombre' => $datos['marca']]);
-        $modelo = $this->obtenerOCrear(
-            ModeloVehiculo::where('marca_vehiculo_id', $marca->id),
-            ['marca_vehiculo_id' => $marca->id, 'nombre' => $datos['modelo']],
-        );
+        $modelos = ModeloVehiculo::where('marca_vehiculo_id', $marca->id);
+        // Un modelo nuevo necesita su tipo; uno registrado conserva el suyo.
+        if (empty($datos['tipo_vehiculo_id']) && ! (clone $modelos)->withTrashed()
+            ->whereRaw('LOWER(nombre) = ?', [mb_strtolower($datos['modelo'])])->exists()) {
+            throw ValidationException::withMessages(['tipo_vehiculo_id' => 'El modelo es nuevo: elija su tipo de vehículo.']);
+        }
+        $modelo = $this->obtenerOCrear($modelos, [
+            'marca_vehiculo_id' => $marca->id, 'tipo_vehiculo_id' => $datos['tipo_vehiculo_id'] ?? null, 'nombre' => $datos['modelo'],
+        ]);
 
         return [
-            'tipo_vehiculo_id' => $datos['tipo_vehiculo_id'],
             'modelo_vehiculo_id' => $modelo->id,
             'placa' => $datos['placa'],
             'anio' => $datos['anio'] ?? null,

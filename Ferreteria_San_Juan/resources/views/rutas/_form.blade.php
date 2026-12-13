@@ -1,69 +1,87 @@
-{{-- Campos de la ruta (crear y editar). Siempre 5 filas de personal; las vacías se ignoran (funciona sin JavaScript). --}}
+{{--
+    Campos de la ruta (crear y editar). Vehículo, conductor y ayudantes se
+    muestran según la fecha: lo que ya va en otra ruta programada o en curso ese
+    día aparece como ocupado y no se puede elegir. Al cambiar la fecha,
+    resources/js/ruta-form.js pide de nuevo la disponibilidad al servidor.
+--}}
 @php
-    $maximo = \App\Http\Requests\Ruta\StoreRutaRequest::MAX_PERSONAL;
-    $personal = old('personal', $ruta->personal->map->only(['empleado_id', 'rol_ruta_id'])->all());
-    $personal = array_pad(array_slice(array_values($personal), 0, $maximo), $maximo, []);
+    $maximo = \App\Http\Requests\Ruta\StoreRutaRequest::MAX_AYUDANTES;
+    $fecha = old('fecha', $ruta->fecha?->toDateString());
+    $fechaValida = is_string($fecha) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) ? $fecha : null;
+    $libres = app(\App\Queries\RutaQuery::class)->disponibilidad($fechaValida, $ruta->id);
+    $conductorActual = $ruta->conductor()?->empleado_id;
+    $vehiculoElegido = (string) old('vehiculo_id', $ruta->vehiculo_id);
+    $conductorElegido = (string) old('conductor_id', $conductorActual);
+    $ayudantesElegidos = array_map('strval', (array) old('ayudantes', $ruta->personal->pluck('empleado_id')->reject(fn ($id) => $id === $conductorActual)->all()));
+    // Lo ya elegido queda habilitado aunque esté ocupado: el servidor explica el choque al guardar.
+    $etiqueta = fn ($item) => $item['texto'].($item['ocupado'] ? " — ocupado en {$item['ocupado']}" : '');
 @endphp
 
-<div class="grid gap-4 sm:grid-cols-3">
+<div class="grid gap-4 sm:grid-cols-3" data-ruta-campos data-url="{{ route('rutas.disponibilidad') }}" data-ruta="{{ $ruta->id }}">
+    <div>
+        <label for="fecha" class="etiqueta">Fecha <span class="text-red-600" aria-hidden="true">*</span></label>
+        <input id="fecha" name="fecha" type="date" required min="{{ today()->toDateString() }}"
+               value="{{ $fecha }}" class="campo"
+               @error('fecha') aria-invalid="true" aria-describedby="fecha-error" @enderror>
+        @error('fecha')<p id="fecha-error" class="campo-error">{{ $message }}</p>@enderror
+    </div>
     <div class="sm:col-span-2">
         <label for="vehiculo_id" class="etiqueta">Vehículo <span class="text-red-600" aria-hidden="true">*</span></label>
-        <select id="vehiculo_id" name="vehiculo_id" required class="campo"
+        <select id="vehiculo_id" name="vehiculo_id" required class="campo" data-lista="vehiculos"
                 @error('vehiculo_id') aria-invalid="true" aria-describedby="vehiculo_id-error" @enderror>
             <option value="">— Seleccione —</option>
-            @foreach ($vehiculos as $vehiculo)
-                <option value="{{ $vehiculo->id }}" @selected(old('vehiculo_id', $ruta->vehiculo_id) == $vehiculo->id)>{{ $vehiculo->descripcion() }}</option>
+            @foreach ($libres['vehiculos'] as $vehiculo)
+                <option value="{{ $vehiculo['id'] }}" @selected($vehiculoElegido === (string) $vehiculo['id'])
+                        @disabled($vehiculo['ocupado'] && $vehiculoElegido !== (string) $vehiculo['id'])>{{ $etiqueta(['texto' => "{$vehiculo['texto']} ({$vehiculo['detalle']})"] + $vehiculo) }}</option>
             @endforeach
         </select>
         @error('vehiculo_id')<p id="vehiculo_id-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
-    <div>
-        <label for="fecha" class="etiqueta">Fecha <span class="text-red-600" aria-hidden="true">*</span></label>
-        <input id="fecha" name="fecha" type="date" required min="{{ today()->toDateString() }}"
-               value="{{ old('fecha', $ruta->fecha?->toDateString()) }}" class="campo"
-               @error('fecha') aria-invalid="true" aria-describedby="fecha-error" @enderror>
-        @error('fecha')<p id="fecha-error" class="campo-error">{{ $message }}</p>@enderror
-    </div>
 </div>
+<p class="-mt-3 text-sm text-tinta-suave" data-ruta-estado aria-live="polite">
+    Se muestra lo libre para el {{ $fechaValida ? \Illuminate\Support\Carbon::parse($fechaValida)->format('d/m/Y') : 'día elegido' }}.
+</p>
 
-<fieldset>
-    <legend class="mb-1 text-lg font-medium">Personal</legend>
-    <p class="mb-3 text-sm text-tinta-suave">Un conductor y hasta {{ $maximo - 1 }} ayudantes. Deje sin empleado las filas que no use.</p>
-    @error('personal')<p class="mb-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
-    <div class="space-y-5 sm:space-y-3">
-        @foreach ($personal as $i => $fila)
-            @php
-                // Propone conductor en la primera fila y ayudante en las demás.
-                $rolElegido = $fila['rol_ruta_id'] ?? $roles->get($i === 0 ? 0 : 1)?->id;
-            @endphp
-            <div class="grid gap-1 sm:grid-cols-3 sm:gap-3">
-                <div class="sm:col-span-2">
-                    <label for="personal-{{ $i }}-empleado" class="sr-only">Empleado {{ $i + 1 }}</label>
-                    <select id="personal-{{ $i }}-empleado" name="personal[{{ $i }}][empleado_id]" class="campo"
-                            @error("personal.$i.empleado_id") aria-invalid="true" aria-describedby="personal-{{ $i }}-empleado-error" @enderror>
-                        <option value="">— Sin asignar —</option>
-                        @foreach ($empleados as $empleado)
-                            <option value="{{ $empleado->id }}" @selected(($fila['empleado_id'] ?? null) == $empleado->id)>
-                                {{ $empleado->persona?->nombre }} {{ $empleado->persona?->apellido }} · {{ $empleado->cargo?->nombre }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error("personal.$i.empleado_id")<p id="personal-{{ $i }}-empleado-error" class="campo-error">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label for="personal-{{ $i }}-rol" class="sr-only">Rol del empleado {{ $i + 1 }}</label>
-                    <select id="personal-{{ $i }}-rol" name="personal[{{ $i }}][rol_ruta_id]" class="campo"
-                            @error("personal.$i.rol_ruta_id") aria-invalid="true" aria-describedby="personal-{{ $i }}-rol-error" @enderror>
-                        @foreach ($roles as $rol)
-                            <option value="{{ $rol->id }}" @selected($rolElegido == $rol->id)>{{ $rol->nombre }}</option>
-                        @endforeach
-                    </select>
-                    @error("personal.$i.rol_ruta_id")<p id="personal-{{ $i }}-rol-error" class="campo-error">{{ $message }}</p>@enderror
-                </div>
-            </div>
+<div class="grid gap-4 lg:grid-cols-2">
+    <fieldset class="rounded-lg border border-slate-200 p-4">
+        <legend class="px-1 text-lg font-medium">Conductor <span class="text-red-600" aria-hidden="true">*</span></legend>
+        <label for="conductor_id" class="sr-only">Conductor</label>
+        <select id="conductor_id" name="conductor_id" required class="campo" data-lista="conductores"
+                @error('conductor_id') aria-invalid="true" aria-describedby="conductor_id-error" @enderror>
+            <option value="">— Seleccione —</option>
+            @foreach ($libres['conductores'] as $empleado)
+                <option value="{{ $empleado['id'] }}" @selected($conductorElegido === (string) $empleado['id'])
+                        @disabled($empleado['ocupado'] && $conductorElegido !== (string) $empleado['id'])>{{ $etiqueta($empleado) }}</option>
+            @endforeach
+        </select>
+        @error('conductor_id')<p id="conductor_id-error" class="campo-error">{{ $message }}</p>@enderror
+        <p class="mt-2 text-sm text-tinta-suave">Empleados con cargo {{ implode(' o ', config('ferreteria.rutas.cargos_conductor')) }}.</p>
+    </fieldset>
+
+    <fieldset class="rounded-lg border border-slate-200 p-4" aria-describedby="ayudantes-ayuda">
+        <legend class="px-1 text-lg font-medium">Ayudantes</legend>
+        <p id="ayudantes-ayuda" class="mb-2 text-sm text-tinta-suave">
+            Hasta {{ $maximo }}. Empleados con cargo {{ implode(' o ', config('ferreteria.rutas.cargos_ayudante')) }}.
+        </p>
+        @error('ayudantes')<p class="mb-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
+        @foreach ($errors->get('ayudantes.*') as $mensajes)
+            <p class="mb-2 text-sm text-red-600" role="alert">{{ $mensajes[0] }}</p>
         @endforeach
-    </div>
-</fieldset>
+        <div class="space-y-1" data-lista="ayudantes" data-maximo="{{ $maximo }}">
+            @forelse ($libres['ayudantes'] as $empleado)
+                @php($marcado = in_array((string) $empleado['id'], $ayudantesElegidos, true))
+                <label class="flex min-h-11 items-center gap-3 rounded px-2 hover:bg-slate-50 @if ($empleado['ocupado'] && ! $marcado) text-tinta-suave @endif">
+                    <input type="checkbox" name="ayudantes[]" value="{{ $empleado['id'] }}" class="size-5" @checked($marcado)
+                           @if ($empleado['ocupado']) data-ocupado="{{ $empleado['ocupado'] }}" @endif
+                           @disabled($empleado['ocupado'] && ! $marcado)>
+                    <span>{{ $etiqueta($empleado) }} <span class="text-xs text-tinta-suave">· {{ $empleado['detalle'] }}</span></span>
+                </label>
+            @empty
+                <p class="text-sm text-tinta-suave">No hay empleados con esos cargos.</p>
+            @endforelse
+        </div>
+    </fieldset>
+</div>
 
 <div>
     <label for="observacion" class="etiqueta">Observación</label>

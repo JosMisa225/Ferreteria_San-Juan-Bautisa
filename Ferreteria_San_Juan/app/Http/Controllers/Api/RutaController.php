@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Ruta\DisponibilidadRutaRequest;
 use App\Http\Requests\Ruta\IndexRutaRequest;
 use App\Http\Requests\Ruta\StoreRutaRequest;
 use App\Http\Requests\Ruta\UpdateRutaRequest;
@@ -30,19 +31,17 @@ class RutaController extends Controller
         return RutaResource::collection($this->consulta->paginar($request->filtros()));
     }
 
-    /** GET /api/rutas/catalogos — estados, roles, vehículos y empleados para llenar un formulario. */
-    public function catalogos(): JsonResponse
+    /**
+     * GET /api/rutas/catalogos?fecha=AAAA-MM-DD&ruta_id= — estados, y vehículos,
+     * conductores y ayudantes con «ocupado»: el código de la ruta abierta en que
+     * ya van esa fecha (null si están libres). Sin fecha, la de hoy.
+     */
+    public function catalogos(DisponibilidadRutaRequest $request): JsonResponse
     {
         return response()->json(['data' => [
+            'fecha' => $request->fecha(),
             'estados' => $this->consulta->estados()->map->only(['id', 'nombre']),
-            'roles' => $this->consulta->roles()->map->only(['id', 'nombre']),
-            'vehiculos' => $this->consulta->vehiculos()->map(fn ($v) => ['id' => $v->id, 'descripcion' => $v->descripcion()]),
-            'empleados' => $this->consulta->empleados()->map(fn ($e) => [
-                'id' => $e->id,
-                'nombre' => trim("{$e->persona?->nombre} {$e->persona?->apellido}"),
-                'cargo' => $e->cargo?->nombre,
-            ]),
-        ]]);
+        ] + $this->consulta->disponibilidad($request->fecha(), $request->rutaId())]);
     }
 
     /** GET /api/rutas/{id} */

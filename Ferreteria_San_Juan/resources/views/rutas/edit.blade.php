@@ -9,7 +9,7 @@
         <div class="aviso-error" role="alert">{{ $message }}</div>
     @enderror
 
-    <form method="POST" action="{{ route('rutas.update', $ruta->id) }}" class="tarjeta space-y-6" novalidate>
+    <form method="POST" action="{{ route('rutas.update', $ruta->id) }}" class="tarjeta space-y-6" data-form-ruta novalidate>
         @csrf
         @method('PUT')
         @include('rutas._form')

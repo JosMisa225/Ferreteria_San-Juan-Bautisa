@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Rutas;
 
+use App\Models\Cargo;
 use App\Models\Empleado;
 use App\Models\EstadoRuta;
 use App\Models\RolRuta;
@@ -24,6 +25,8 @@ trait ConRutas
 
     private Empleado $kevin;
 
+    private Empleado $marvin;
+
     private RolRuta $conductor;
 
     private RolRuta $ayudante;
@@ -34,8 +37,15 @@ trait ConRutas
         $this->usuario = $this->crearUsuario();
         $this->rosa = $this->crearUsuario()->empleado;
         $this->kevin = $this->crearUsuario()->empleado;
+        $this->marvin = $this->crearUsuario()->empleado;
 
         $this->comoActor(function () {
+            // Rosa y Marvin manejan; Kevin es ayudante (config/ferreteria.php: cargos por papel).
+            $conductor = Cargo::firstOrCreate(['nombre' => 'Conductor']);
+            $this->rosa->update(['cargo_id' => $conductor->id]);
+            $this->marvin->update(['cargo_id' => $conductor->id]);
+            $this->kevin->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Ayudante'])->id]);
+
             foreach (['Programada', 'En curso', 'Finalizada', 'Cancelada'] as $nombre) {
                 EstadoRuta::create(['nombre' => $nombre]);
             }
@@ -64,10 +74,8 @@ trait ConRutas
             'vehiculo_id' => $this->camion->id,
             'fecha' => today()->toDateString(),
             'observacion' => 'Zona norte',
-            'personal' => [
-                ['empleado_id' => $this->rosa->id, 'rol_ruta_id' => $this->conductor->id],
-                ['empleado_id' => $this->kevin->id, 'rol_ruta_id' => $this->ayudante->id],
-            ],
+            'conductor_id' => $this->rosa->id,
+            'ayudantes' => [$this->kevin->id],
         ], $cambios);
     }
 }

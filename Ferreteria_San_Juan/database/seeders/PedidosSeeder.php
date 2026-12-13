@@ -8,7 +8,6 @@ use App\Models\Empleado;
 use App\Models\MetodoPago;
 use App\Models\Pedido;
 use App\Models\Producto;
-use App\Models\RolRuta;
 use App\Models\Ruta;
 use App\Models\TipoEntrega;
 use App\Models\User;
@@ -159,17 +158,20 @@ class PedidosSeeder extends Seeder
         ], $lineas);
     }
 
-    /** Kevin en el vehículo HAA0002: ninguno está en la ruta en curso de RutasSeeder. */
+    private function empleadoPorDni(string $dni): int
+    {
+        return Empleado::whereHas('persona', fn ($p) => $p->where('dni', $dni))->firstOrFail()->id;
+    }
+
+    /** Marvin (conductor) y Kevin en el vehículo HAA0002: ninguno va en la ruta en curso de hoy de RutasSeeder. */
     private function rutaDeHoy(): Ruta
     {
         return $this->rutas->crear([
             'vehiculo_id' => Vehiculo::where('placa', 'HAA0002')->firstOrFail()->id,
             'fecha' => today()->toDateString(),
             'observacion' => self::RUTA_HOY,
-            'personal' => [[
-                'empleado_id' => Empleado::whereHas('persona', fn ($p) => $p->where('dni', '0601200100805'))->firstOrFail()->id,
-                'rol_ruta_id' => RolRuta::where('nombre', RolRuta::CONDUCTOR)->firstOrFail()->id,
-            ]],
+            'conductor_id' => $this->empleadoPorDni('0601199300806'),
+            'ayudantes' => [$this->empleadoPorDni('0601200100805')],
         ]);
     }
 }

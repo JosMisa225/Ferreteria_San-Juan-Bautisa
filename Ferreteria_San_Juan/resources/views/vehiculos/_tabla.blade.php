@@ -28,7 +28,7 @@
                 @foreach ($vehiculos as $vehiculo)
                     <tr>
                         <td><span class="placa">{{ $vehiculo->placa }}</span></td>
-                        <td>{{ $vehiculo->tipo?->nombre }}</td>
+                        <td>{{ $vehiculo->tipoNombre() }}</td>
                         <td>{{ $vehiculo->modelo?->marca?->nombre }} {{ $vehiculo->modelo?->nombre }}</td>
                         <td>{{ $vehiculo->anio ?? '—' }}</td>
                         <td>{{ $vehiculo->color ?? '—' }}</td>

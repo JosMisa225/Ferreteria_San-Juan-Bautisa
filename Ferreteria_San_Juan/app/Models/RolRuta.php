@@ -13,6 +13,9 @@ class RolRuta extends ModelBase
     /** Toda ruta lleva exactamente un empleado con este rol. */
     public const CONDUCTOR = 'Conductor';
 
+    /** Rol de los demás empleados de la ruta. */
+    public const AYUDANTE = 'Ayudante de carga';
+
     protected $table = 'roles_ruta';
 
     protected $fillable = ['nombre'];

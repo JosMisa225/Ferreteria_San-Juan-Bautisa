@@ -22,16 +22,16 @@ class EmpleadosSeederTest extends TestCase
         ]]);
     }
 
-    public function test_crea_5_empleados_sin_cuenta(): void
+    public function test_crea_6_empleados_sin_cuenta(): void
     {
         $this->seed();
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
-        $this->assertSame(6, Empleado::count()); // administrador + 5 de prueba
+        $this->assertSame(7, Empleado::count()); // administrador + 6 de prueba
         $this->assertSame(1, User::count()); // ninguna cuenta nueva
-        $this->assertSame(5, Empleado::doesntHave('usuario')->count());
+        $this->assertSame(6, Empleado::doesntHave('usuario')->count());
         $this->assertSame(
-            ['Ayudante', 'Bodeguero', 'Cajero', 'Conductor', 'Vendedor'],
+            ['Ayudante', 'Bodeguero', 'Cajero', 'Conductor', 'Conductor', 'Vendedor'],
             Empleado::doesntHave('usuario')->with('cargo')->get()->pluck('cargo.nombre')->sort()->values()->all(),
         );
         $this->assertSame(0, Empleado::doesntHave('usuario')->where('created_by', '!=', $admin->id)->count());
@@ -44,6 +44,6 @@ class EmpleadosSeederTest extends TestCase
 
         $this->seed(EmpleadosSeeder::class);
 
-        $this->assertSame(6, Empleado::count());
+        $this->assertSame(7, Empleado::count());
     }
 }

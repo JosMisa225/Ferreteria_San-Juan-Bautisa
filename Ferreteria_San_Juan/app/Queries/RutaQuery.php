@@ -2,9 +2,9 @@
 
 namespace App\Queries;
 
+use App\Models\Cargo;
 use App\Models\Empleado;
 use App\Models\EstadoRuta;
-use App\Models\RolRuta;
 use App\Models\Ruta;
 use App\Models\Vehiculo;
 use App\Services\RutaService;
@@ -70,21 +70,51 @@ class RutaQuery
             ->whereHas('rutas', fn ($r) => $r->withTrashed())->orderBy('placa')->get();
     }
 
-    /** Vehículos activos, para el formulario. */
-    public function vehiculos(): Collection
+    /** IDs de los cargos que pueden ir como conductor o como ayudante (config/ferreteria.php). */
+    public function cargos(string $rol): Collection
     {
-        return Vehiculo::with('modelo.marca')->orderBy('placa')->get();
+        return Cargo::whereIn('nombre', config("ferreteria.rutas.cargos_$rol", []))->pluck('id');
     }
 
-    /** Empleados activos, para el formulario. */
-    public function empleados(): Collection
+    /**
+     * Qué vehículos, conductores y ayudantes están libres en una fecha. Un
+     * vehículo o empleado está ocupado si ya va en otra ruta programada o en
+     * curso ese día; $rutaId es la ruta que se edita (no se cuenta a sí misma).
+     *
+     * @return array{vehiculos: Collection, conductores: Collection, ayudantes: Collection}
+     */
+    public function disponibilidad(?string $fecha, ?int $rutaId = null): array
     {
-        return Empleado::with(['persona', 'cargo'])->get()
-            ->sortBy(fn ($e) => "{$e->persona?->nombre} {$e->persona?->apellido}")->values();
-    }
+        $rutas = $fecha === null ? collect() : Ruta::abiertas()->with('personal')
+            ->whereDate('fecha', $fecha)
+            ->when($rutaId, fn ($q) => $q->whereKeyNot($rutaId))
+            ->orderBy('id')->get();
+        $vehiculoOcupado = $rutas->mapWithKeys(fn ($r) => [$r->vehiculo_id => $r->codigo]);
+        $empleadoOcupado = [];
+        foreach ($rutas as $r) {
+            foreach ($r->personal as $p) {
+                $empleadoOcupado[$p->empleado_id] ??= $r->codigo;
+            }
+        }
 
-    public function roles(): Collection
-    {
-        return RolRuta::orderBy('id')->get();
+        $empleados = fn (string $rol) => Empleado::with(['persona', 'cargo'])->whereIn('cargo_id', $this->cargos($rol))->get()
+            ->sortBy(fn ($e) => "{$e->persona?->nombre} {$e->persona?->apellido}")->values()
+            ->map(fn ($e) => [
+                'id' => $e->id,
+                'texto' => trim("{$e->persona?->nombre} {$e->persona?->apellido}"),
+                'detalle' => $e->cargo?->nombre,
+                'ocupado' => $empleadoOcupado[$e->id] ?? null,
+            ]);
+
+        return [
+            'vehiculos' => Vehiculo::with(['modelo.marca', 'modelo.tipo'])->orderBy('placa')->get()->map(fn ($v) => [
+                'id' => $v->id,
+                'texto' => $v->descripcion(),
+                'detalle' => $v->tipoNombre(),
+                'ocupado' => $vehiculoOcupado[$v->id] ?? null,
+            ]),
+            'conductores' => $empleados('conductor'),
+            'ayudantes' => $empleados('ayudante'),
+        ];
     }
 }

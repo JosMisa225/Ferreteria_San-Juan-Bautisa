@@ -31,6 +31,15 @@ return [
         'dni' => env('ADMIN_DNI'),
     ],
 
+    /*
+    | Quién puede ir en una ruta, según su cargo (nombres de la tabla cargos).
+    | Para que un bodeguero también pueda manejar, agréguelo a cargos_conductor.
+    */
+    'rutas' => [
+        'cargos_conductor' => ['Conductor'],
+        'cargos_ayudante' => ['Ayudante', 'Bodeguero'],
+    ],
+
     // Contraseña de las cuentas de prueba (solo local). Vacía: no se crean.
     'cuentas_prueba_password' => env('CUENTAS_PRUEBA_PASSWORD'),
 ];

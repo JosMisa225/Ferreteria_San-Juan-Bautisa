@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests\Vehiculo;
 
+use App\Models\ModeloVehiculo;
+use App\Models\Vehiculo;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
  * Registrar un vehículo (web y API). La marca y el modelo se envían por
- * nombre: el servicio reutiliza los existentes o los crea.
+ * nombre: el servicio reutiliza los existentes o los crea. El tipo lo define
+ * el modelo: solo se pide (tipo_vehiculo_id) cuando el modelo es nuevo.
  */
 class StoreVehiculoRequest extends FormRequest
 {
@@ -22,6 +25,21 @@ class StoreVehiculoRequest extends FormRequest
         $id = $this->route('vehiculo');
 
         return $id === null ? null : (int) $id;
+    }
+
+    /** ¿El modelo escrito ya existe en esa marca? (sin distinguir mayúsculas, papelera incluida) */
+    public function modeloRegistrado(): bool
+    {
+        $marca = $this->input('marca');
+        $modelo = $this->input('modelo');
+        if (! is_string($marca) || ! is_string($modelo)) {
+            return false;
+        }
+
+        return ModeloVehiculo::withTrashed()
+            ->whereRaw('LOWER(nombre) = ?', [mb_strtolower($modelo)])
+            ->whereHas('marca', fn ($m) => $m->withTrashed()->whereRaw('LOWER(nombre) = ?', [mb_strtolower($marca)]))
+            ->exists();
     }
 
     protected function prepareForValidation(): void
@@ -45,13 +63,16 @@ class StoreVehiculoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tipo_vehiculo_id' => ['required', 'integer', Rule::exists('tipos_vehiculo', 'id')->whereNull('deleted_at')],
+            // El tipo de un modelo ya registrado no se cambia desde aquí.
+            'tipo_vehiculo_id' => $this->modeloRegistrado()
+                ? ['exclude']
+                : ['required', 'integer', Rule::exists('tipos_vehiculo', 'id')->whereNull('deleted_at')],
             'marca' => ['required', 'string', 'min:2', 'max:50'],
             'modelo' => ['required', 'string', 'max:50'],
             // unique también considera vehículos en la papelera.
             'placa' => ['required', 'string', 'regex:/^[A-Z0-9]{5,10}$/', Rule::unique('vehiculos', 'placa')->ignore($this->vehiculoId())],
-            'anio' => ['nullable', 'integer', 'min:1950', 'max:'.(now()->year + 1)],
-            'color' => ['nullable', 'string', 'max:30'],
+            'anio' => ['nullable', 'integer', 'between:'.Vehiculo::ANIO_MINIMO.','.(now()->year + 1)],
+            'color' => ['nullable', 'string', Rule::in(Vehiculo::COLORES)],
         ];
     }
 
@@ -78,6 +99,8 @@ class StoreVehiculoRequest extends FormRequest
         return [
             'placa.regex' => 'La placa debe tener de 5 a 10 letras y números (ej. HAA1234).',
             'placa.unique' => 'Ya existe un vehículo con esta placa (revise también la papelera).',
+            'tipo_vehiculo_id.required' => 'El modelo es nuevo: elija su tipo de vehículo.',
+            'color.in' => 'Elija un color de la lista.',
         ];
     }
 }

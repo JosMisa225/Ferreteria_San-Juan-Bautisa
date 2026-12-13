@@ -10,9 +10,7 @@ return new class extends Migration
     {
         Schema::create('vehiculos', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('tipo_vehiculo_id')
-                ->constrained('tipos_vehiculo')->restrictOnDelete();
-            // la marca se obtiene del modelo
+            // la marca y el tipo se obtienen del modelo
             $table->foreignId('modelo_vehiculo_id')
                 ->constrained('modelos_vehiculo')->restrictOnDelete();
             $table->string('placa', 15)->unique();

@@ -23,17 +23,24 @@ class RutaWebTest extends TestCase
 
     public function test_ciclo_completo_en_pantalla(): void
     {
-        $this->actingAs($this->usuario)->get(route('rutas.create'))->assertOk()->assertSee('HAA1111');
+        // Conductor y ayudantes en cajas separadas, filtrados por cargo.
+        $this->actingAs($this->usuario)->get(route('rutas.create'))->assertOk()->assertSee('HAA1111')
+            ->assertSee('name="conductor_id"', false)->assertSee('name="ayudantes[]" value="'.$this->kevin->id.'"', false)
+            ->assertDontSee('name="ayudantes[]" value="'.$this->rosa->id.'"', false);
 
-        // Las filas de reserva llegan con rol pero sin empleado: se ignoran.
+        // Una casilla vacía se ignora.
         $datos = $this->datos();
-        $datos['personal'][] = ['empleado_id' => '', 'rol_ruta_id' => $this->ayudante->id];
+        $datos['ayudantes'][] = '';
         $this->post(route('rutas.store'), $datos)->assertSessionHasNoErrors();
         $ruta = Ruta::sole();
         $this->assertSame(2, $ruta->personal()->count());
 
         $this->get(route('rutas.show', $ruta->id))->assertOk()->assertSee('Iniciar ruta')->assertSee('RUT-000001');
-        $this->get(route('rutas.edit', $ruta->id))->assertOk()->assertSee('Zona norte');
+        // Al editar, su propia ruta no la marca como ocupada; en otra nueva del mismo día sí.
+        $this->get(route('rutas.edit', $ruta->id))->assertOk()->assertSee('Zona norte')->assertDontSee('ocupado en');
+        $this->get(route('rutas.create'))->assertSee('ocupado en RUT-000001');
+        $this->getJson(route('rutas.disponibilidad', ['fecha' => today()->addDay()->toDateString()]))->assertOk()
+            ->assertJsonPath('data.vehiculos.0.ocupado', null);
         $this->put(route('rutas.update', $ruta->id), $this->datos(['observacion' => 'Zona este']))
             ->assertRedirect(route('rutas.show', $ruta->id));
 
@@ -50,7 +57,7 @@ class RutaWebTest extends TestCase
     public function test_errores_cancelar_eliminar_y_restaurar(): void
     {
         $this->actingAs($this->usuario)->from(route('rutas.create'))->post(route('rutas.store'), [])
-            ->assertSessionHasErrors(['vehiculo_id' => 'El campo vehículo es obligatorio.', 'fecha', 'personal' => 'Asigne al menos un conductor.']);
+            ->assertSessionHasErrors(['vehiculo_id' => 'El campo vehículo es obligatorio.', 'fecha', 'conductor_id' => 'El campo conductor es obligatorio.']);
 
         $this->post(route('rutas.store'), $this->datos());
         $ruta = Ruta::sole();

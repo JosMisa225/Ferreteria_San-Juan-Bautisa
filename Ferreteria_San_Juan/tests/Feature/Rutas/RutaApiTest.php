@@ -47,30 +47,31 @@ class RutaApiTest extends TestCase
             ->assertJsonCount(2, 'data.personal');
 
         $this->assertSame(2, RutaEmpleado::where('created_by', $this->usuario->id)->count());
-        $this->postJson('/api/rutas', $this->datos())->assertJsonPath('data.codigo', 'RUT-000002');
+        $this->postJson('/api/rutas', $this->datos(['fecha' => today()->addDay()->toDateString()]))->assertJsonPath('data.codigo', 'RUT-000002');
     }
 
-    public function test_valida_personal_y_fecha(): void
+    public function test_valida_conductor_ayudantes_por_cargo_y_fecha(): void
     {
         Sanctum::actingAs($this->usuario);
-        $fila = fn ($empleado, $rol) => ['empleado_id' => $empleado->id, 'rol_ruta_id' => $rol->id];
 
         $casos = [
             'vehiculo_id' => ['vehiculo_id' => 999],
             'fecha' => ['fecha' => today()->subDay()->toDateString()],
-            'personal' => ['personal' => []],
-            'personal.0.empleado_id' => ['personal' => [['rol_ruta_id' => $this->conductor->id]]],
-            'personal.1.empleado_id' => ['personal' => [$fila($this->rosa, $this->conductor), $fila($this->rosa, $this->ayudante)]],
+            'conductor_id' => ['conductor_id' => null],
+            'ayudantes' => ['ayudantes' => array_fill(0, 5, $this->kevin->id)],
+            'ayudantes.1' => ['ayudantes' => [$this->kevin->id, $this->kevin->id]],
         ];
         foreach ($casos as $campo => $cambios) {
             $this->postJson('/api/rutas', $this->datos($cambios))->assertStatus(422)->assertJsonValidationErrors($campo);
         }
 
-        // Ni cero ni dos conductores.
-        foreach ([[$this->ayudante, $this->ayudante], [$this->conductor, $this->conductor]] as [$a, $b]) {
-            $this->postJson('/api/rutas', $this->datos(['personal' => [$fila($this->rosa, $a), $fila($this->kevin, $b)]]))
-                ->assertStatus(422)->assertJsonValidationErrors(['personal' => 'exactamente un conductor']);
-        }
+        // El cargo decide el papel: Kevin (ayudante) no maneja y Marvin (conductor) no va de ayudante.
+        $this->postJson('/api/rutas', $this->datos(['conductor_id' => $this->kevin->id]))
+            ->assertStatus(422)->assertJsonValidationErrors(['conductor_id' => 'cargo Conductor']);
+        $this->postJson('/api/rutas', $this->datos(['ayudantes' => [$this->marvin->id]]))
+            ->assertStatus(422)->assertJsonValidationErrors(['ayudantes.0' => 'cargo Ayudante']);
+        $this->postJson('/api/rutas', $this->datos(['conductor_id' => $this->rosa->id, 'ayudantes' => [$this->rosa->id]]))
+            ->assertStatus(422)->assertJsonValidationErrors('ayudantes.0');
         $this->assertSame(0, Ruta::count());
     }
 
@@ -78,17 +79,16 @@ class RutaApiTest extends TestCase
     {
         Sanctum::actingAs($this->usuario);
         $id = $this->crear();
-        $soloRosa = ['personal' => [['empleado_id' => $this->rosa->id, 'rol_ruta_id' => $this->conductor->id]]];
 
-        $this->putJson("/api/rutas/$id", $this->datos($soloRosa + ['vehiculo_id' => $this->pickup->id]))
+        $this->putJson("/api/rutas/$id", $this->datos(['ayudantes' => [], 'vehiculo_id' => $this->pickup->id]))
             ->assertOk()->assertJsonCount(1, 'data.personal')->assertJsonPath('data.vehiculo.placa', 'HAA2222');
         $this->assertSame($this->usuario->id, RutaEmpleado::onlyTrashed()->sole()->deleted_by);
 
-        // unique(ruta_id, empleado_id) incluye la papelera: Kevin regresa como conductor sin duplicarse.
-        $this->putJson("/api/rutas/$id", $this->datos(['personal' => [
-            ['empleado_id' => $this->kevin->id, 'rol_ruta_id' => $this->conductor->id],
-            ['empleado_id' => $this->rosa->id, 'rol_ruta_id' => $this->ayudante->id],
-        ]]))->assertOk()->assertJsonPath('data.personal.0.empleado_id', $this->kevin->id)->assertJsonCount(2, 'data.personal');
+        // unique(ruta_id, empleado_id) incluye la papelera: Kevin regresa sin duplicarse.
+        // Guardar la misma ruta no choca consigo misma en la revisión de disponibilidad.
+        $this->putJson("/api/rutas/$id", $this->datos())->assertOk()
+            ->assertJsonPath('data.personal.0.rol.nombre', 'Conductor')
+            ->assertJsonPath('data.personal.1.empleado_id', $this->kevin->id)->assertJsonCount(2, 'data.personal');
         $this->assertSame(2, RutaEmpleado::withTrashed()->count());
         $this->assertNull(RutaEmpleado::where('empleado_id', $this->kevin->id)->sole()->deleted_by);
     }
@@ -113,22 +113,33 @@ class RutaApiTest extends TestCase
         $this->deleteJson("/api/rutas/$id")->assertStatus(422);
     }
 
-    public function test_no_inicia_otro_dia_ni_con_vehiculo_o_empleado_ocupado(): void
+    public function test_vehiculo_y_personal_no_van_en_dos_rutas_abiertas_el_mismo_dia(): void
     {
         Sanctum::actingAs($this->usuario);
         $futura = $this->crear(['fecha' => today()->addDay()->toDateString()]);
         $this->postJson("/api/rutas/$futura/iniciar")->assertStatus(422)->assertJsonValidationErrors(['ruta' => 'Cambie la fecha']);
 
-        $primera = $this->crear(['personal' => [['empleado_id' => $this->rosa->id, 'rol_ruta_id' => $this->conductor->id]]]);
-        $mismoVehiculo = $this->crear(['personal' => [['empleado_id' => $this->kevin->id, 'rol_ruta_id' => $this->conductor->id]]]);
-        $mismoEmpleado = $this->crear(['vehiculo_id' => $this->pickup->id]);
+        $primera = $this->crear(); // hoy: camión, Rosa y Kevin
+        $this->postJson('/api/rutas', $this->datos(['conductor_id' => $this->marvin->id, 'ayudantes' => []]))
+            ->assertStatus(422)->assertJsonValidationErrors(['vehiculo_id' => 'RUT-000002']);
+        $this->postJson('/api/rutas', $this->datos(['vehiculo_id' => $this->pickup->id, 'ayudantes' => []]))
+            ->assertStatus(422)->assertJsonValidationErrors(['conductor_id' => 'ya va en la ruta RUT-000002']);
+        $this->postJson('/api/rutas', $this->datos(['vehiculo_id' => $this->pickup->id, 'conductor_id' => $this->marvin->id]))
+            ->assertStatus(422)->assertJsonValidationErrors(['ayudantes' => 'Ya van en otra ruta']);
 
-        $this->postJson("/api/rutas/$primera/iniciar")->assertOk();
-        $this->postJson("/api/rutas/$mismoVehiculo/iniciar")->assertStatus(422)->assertJsonValidationErrors(['ruta' => 'el vehículo ya está']);
-        $this->postJson("/api/rutas/$mismoEmpleado/iniciar")->assertStatus(422)->assertJsonValidationErrors(['ruta' => 'ya está en otra ruta']);
+        // La disponibilidad del día lo muestra; la ruta que se edita no cuenta.
+        $this->getJson('/api/rutas/catalogos?fecha='.today()->toDateString())->assertOk()
+            ->assertJsonPath('data.vehiculos.0.ocupado', 'RUT-000002')
+            ->assertJsonPath('data.conductores', fn ($c) => collect($c)->firstWhere('id', $this->rosa->id)['ocupado'] === 'RUT-000002')
+            ->assertJsonPath('data.ayudantes.0.ocupado', 'RUT-000002');
+        $this->getJson('/api/rutas/catalogos?fecha='.today()->toDateString()."&ruta_id=$primera")
+            ->assertJsonPath('data.vehiculos.0.ocupado', null);
 
-        $this->postJson("/api/rutas/$primera/finalizar")->assertOk();
-        $this->postJson("/api/rutas/$mismoVehiculo/iniciar")->assertOk();
+        $this->crear(['vehiculo_id' => $this->pickup->id, 'conductor_id' => $this->marvin->id, 'ayudantes' => []]);
+
+        // Cancelada, la ruta ya no ocupa a nadie.
+        $this->postJson("/api/rutas/$primera/cancelar")->assertOk();
+        $this->crear(['ayudantes' => []]);
     }
 
     public function test_vehiculo_y_empleado_con_ruta_abierta_no_se_eliminan(): void
@@ -166,7 +177,7 @@ class RutaApiTest extends TestCase
         Sanctum::actingAs($this->usuario);
         $this->crear();
         $this->crear(['vehiculo_id' => $this->pickup->id, 'observacion' => 'Zona sur', 'fecha' => today()->addDays(5)->toDateString(),
-            'personal' => [['empleado_id' => $this->kevin->id, 'rol_ruta_id' => $this->conductor->id]]]);
+            'conductor_id' => $this->marvin->id, 'ayudantes' => []]);
         $total = fn (array $filtros) => $this->getJson('/api/rutas?'.http_build_query($filtros))->assertOk()->json('meta.total');
 
         $this->assertSame(2, $total([]));

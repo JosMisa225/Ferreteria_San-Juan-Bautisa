@@ -3005,7 +3005,7 @@
                 "catalogos"
               ]
             },
-            "description": "Tipos activos y las marcas y modelos en uso."
+            "description": "Tipos, marcas y modelos activos (cada modelo con su tipo_vehiculo_id), los colores permitidos y el rango de años."
           },
           "response": []
         },
@@ -3059,7 +3059,7 @@
               "mode": "raw",
               "raw": "{\n    \"tipo_vehiculo_id\": 2,\n    \"marca\": \"Toyota\",\n    \"modelo\": \"Hilux\",\n    \"placa\": \"HAA1234\",\n    \"anio\": 2020,\n    \"color\": \"Blanco\"\n}"
             },
-            "description": "201. La marca y el modelo se envían por nombre: se reutilizan si existen (sin distinguir mayúsculas) o se crean. La placa se guarda en mayúsculas, sin espacios ni guiones."
+            "description": "201. La marca y el modelo se envían por nombre: se reutilizan si existen (sin distinguir mayúsculas) o se crean. El tipo lo define el modelo: tipo_vehiculo_id solo es obligatorio si el modelo es nuevo (con uno registrado se ignora). color: uno de la lista de /vehiculos/catalogos; anio: de 1990 al próximo año. La placa se guarda en mayúsculas, sin espacios ni guiones."
           },
           "response": [
             {
@@ -3257,7 +3257,7 @@
           "response": []
         },
         {
-          "name": "Catálogos para el formulario",
+          "name": "Disponibilidad y catálogos para el formulario",
           "request": {
             "method": "GET",
             "header": [
@@ -3267,16 +3267,28 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/rutas/catalogos",
+              "raw": "{{base_url}}/rutas/catalogos?fecha={{fecha_ruta}}&ruta_id=",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "rutas",
                 "catalogos"
+              ],
+              "query": [
+                {
+                  "key": "fecha",
+                  "value": "{{fecha_ruta}}",
+                  "description": "AAAA-MM-DD; sin ella, hoy"
+                },
+                {
+                  "key": "ruta_id",
+                  "value": "",
+                  "description": "Ruta que se edita (no cuenta como ocupación)"
+                }
               ]
             },
-            "description": "Estados, roles, vehículos y empleados activos: use sus id en las demás peticiones."
+            "description": "Estados, y vehículos, conductores y ayudantes (filtrados por cargo, ver config/ferreteria.php) con «ocupado»: el código de la ruta programada o en curso en que ya van esa fecha, o null si están libres."
           },
           "response": []
         },
@@ -3328,13 +3340,13 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona norte\",\n    \"personal\": [\n        {\n            \"empleado_id\": 5,\n            \"rol_ruta_id\": 1\n        },\n        {\n            \"empleado_id\": 6,\n            \"rol_ruta_id\": 2\n        }\n    ]\n}"
+              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona norte\",\n    \"conductor_id\": 5,\n    \"ayudantes\": [\n        6\n    ]\n}"
             },
-            "description": "201. Código, estado y horas los asigna el servidor. La fecha no puede ser anterior a hoy. De 1 a 5 empleados, sin repetir y con exactamente un conductor."
+            "description": "201. Código, estado y horas los asigna el servidor. La fecha no puede ser anterior a hoy. Un conductor (cargo Conductor) y hasta 4 ayudantes (cargo Ayudante o Bodeguero), sin repetir. Ni el vehículo ni el personal pueden ir en otra ruta programada o en curso ese día."
           },
           "response": [
             {
-              "name": "422 sin conductor",
+              "name": "422 ocupado ese día",
               "status": "Unprocessable Content",
               "code": 422,
               "header": [
@@ -3343,7 +3355,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n    \"message\": \"La ruta debe llevar exactamente un conductor.\",\n    \"errors\": {\n        \"personal\": [\n            \"La ruta debe llevar exactamente un conductor.\"\n        ]\n    }\n}"
+              "body": "{\n    \"message\": \"El vehículo ya va en la ruta RUT-000003 ese día. (y 1 error más)\",\n    \"errors\": {\n        \"vehiculo_id\": [\n            \"El vehículo ya va en la ruta RUT-000003 ese día.\"\n        ],\n        \"conductor_id\": [\n            \"Rosa Valladares ya va en la ruta RUT-000003 ese día.\"\n        ]\n    }\n}"
             }
           ]
         },
@@ -3373,9 +3385,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona sur\",\n    \"personal\": [\n        {\n            \"empleado_id\": 5,\n            \"rol_ruta_id\": 1\n        },\n        {\n            \"empleado_id\": 6,\n            \"rol_ruta_id\": 2\n        }\n    ]\n}"
+              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona sur\",\n    \"conductor_id\": 5,\n    \"ayudantes\": [\n        6\n    ]\n}"
             },
-            "description": "Reemplazo completo, personal incluido. Solo rutas programadas."
+            "description": "Reemplazo completo, personal incluido. Solo rutas programadas. La propia ruta no cuenta como ocupación."
           },
           "response": []
         },
@@ -4276,7 +4288,8 @@
         "exec": [
           "// Entrega estimada de los pedidos: dentro de 2 días (no puede estar en el pasado).",
           "const dia = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);",
-          "pm.collectionVariables.set('fecha_entrega', dia + 'T10:00');"
+          "pm.collectionVariables.set('fecha_entrega', dia + 'T10:00');",
+          "pm.collectionVariables.set('fecha_ruta', dia); // rutas: solo la fecha"
         ]
       }
     }

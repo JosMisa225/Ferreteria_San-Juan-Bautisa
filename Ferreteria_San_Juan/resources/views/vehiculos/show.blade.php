@@ -22,7 +22,7 @@
 
     <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-3">
         @foreach ([
-            'Tipo' => $vehiculo->tipo?->nombre,
+            'Tipo' => $vehiculo->tipoNombre(),
             'Marca' => $vehiculo->modelo?->marca?->nombre,
             'Modelo' => $vehiculo->modelo?->nombre,
             'Año' => $vehiculo->anio ?? '—',

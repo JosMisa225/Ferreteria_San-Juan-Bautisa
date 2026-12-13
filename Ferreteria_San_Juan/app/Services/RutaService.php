@@ -6,9 +6,11 @@ use App\Models\Empleado;
 use App\Models\EstadoPedido;
 use App\Models\EstadoRuta;
 use App\Models\Pedido;
+use App\Models\RolRuta;
 use App\Models\Ruta;
 use App\Models\RutaEmpleado;
 use App\Models\Vehiculo;
+use App\Queries\RutaQuery;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,7 +21,8 @@ use Illuminate\Validation\ValidationException;
  *
  * Reglas:
  * - Solo se editan rutas programadas.
- * - Un vehículo o empleado no puede estar en dos rutas en curso a la vez.
+ * - Un vehículo o empleado no puede estar en dos rutas abiertas (programadas o
+ *   en curso) el mismo día, ni en dos rutas en curso a la vez.
  * - Al iniciar, sus pedidos pasan a «En ruta»; para finalizar, cada uno debe estar
  *   entregado o devuelto a la tienda. Al cancelar o eliminar la ruta quedan sin ruta.
  * - La hora de salida y la de regreso las pone el servidor.
@@ -29,11 +32,12 @@ class RutaService
     public const RELACIONES = ['vehiculo.modelo.marca', 'estado', 'personal.rol', 'personal.empleado.persona'];
 
     /**
-     * @param  array{vehiculo_id:int,fecha:string,observacion?:string|null,personal:list<array{empleado_id:int,rol_ruta_id:int}>}  $datos
+     * @param  array{vehiculo_id:int,fecha:string,observacion?:string|null,conductor_id:int,ayudantes?:list<int>}  $datos
      */
     public function crear(array $datos): Ruta
     {
         return DB::transaction(function () use ($datos) {
+            $this->exigirDisponibles($datos);
             $ruta = Ruta::create([
                 'codigo' => $this->siguienteCodigo(),
                 'vehiculo_id' => $datos['vehiculo_id'],
@@ -41,7 +45,7 @@ class RutaService
                 'fecha' => $datos['fecha'],
                 'observacion' => $datos['observacion'] ?? null,
             ]);
-            $this->sincronizarPersonal($ruta, $datos['personal']);
+            $this->sincronizarPersonal($ruta, $this->personal($datos));
 
             return $ruta->load(self::RELACIONES);
         });
@@ -50,20 +54,21 @@ class RutaService
     /**
      * Reemplazo completo, personal incluido. Solo rutas programadas.
      *
-     * @param  array{vehiculo_id:int,fecha:string,observacion?:string|null,personal:list<array{empleado_id:int,rol_ruta_id:int}>}  $datos
+     * @param  array{vehiculo_id:int,fecha:string,observacion?:string|null,conductor_id:int,ayudantes?:list<int>}  $datos
      */
     public function actualizar(int $id, array $datos): Ruta
     {
         return DB::transaction(function () use ($id, $datos) {
             $ruta = $this->bloquear($id);
             $this->exigirEstado($ruta, 'Solo se pueden editar rutas programadas.', Ruta::PROGRAMADA);
+            $this->exigirDisponibles($datos, $ruta->id);
 
             $ruta->update([
                 'vehiculo_id' => $datos['vehiculo_id'],
                 'fecha' => $datos['fecha'],
                 'observacion' => $datos['observacion'] ?? null,
             ]);
-            $this->sincronizarPersonal($ruta, $datos['personal']);
+            $this->sincronizarPersonal($ruta, $this->personal($datos));
 
             return $ruta->load(self::RELACIONES);
         });
@@ -204,6 +209,55 @@ class RutaService
             if (! $sobrante->trashed()) {
                 $sobrante->delete();
             }
+        }
+    }
+
+    /**
+     * Conductor y ayudantes como filas de ruta_empleados, con su rol.
+     *
+     * @return list<array{empleado_id:int,rol_ruta_id:int}>
+     */
+    private function personal(array $datos): array
+    {
+        $rol = fn (string $nombre) => RolRuta::where('nombre', $nombre)->firstOrFail()->id;
+        $ayudantes = $datos['ayudantes'] ?? [];
+        $ayudante = $ayudantes ? $rol(RolRuta::AYUDANTE) : null;
+
+        return [
+            ['empleado_id' => (int) $datos['conductor_id'], 'rol_ruta_id' => $rol(RolRuta::CONDUCTOR)],
+            ...array_map(fn ($id) => ['empleado_id' => (int) $id, 'rol_ruta_id' => $ayudante], $ayudantes),
+        ];
+    }
+
+    /**
+     * El vehículo y el personal no pueden ir en otra ruta programada o en curso
+     * ese día. Se bloquean sus filas para que dos rutas guardadas a la vez no
+     * tomen al mismo empleado.
+     */
+    private function exigirDisponibles(array $datos, ?int $rutaId = null): void
+    {
+        $empleados = [(int) $datos['conductor_id'], ...array_map('intval', $datos['ayudantes'] ?? [])];
+        Vehiculo::whereKey($datos['vehiculo_id'])->lockForUpdate()->first();
+        Empleado::whereKey($empleados)->orderBy('id')->lockForUpdate()->get();
+
+        $disponibilidad = app(RutaQuery::class)->disponibilidad($datos['fecha'], $rutaId);
+        $ocupado = fn (string $lista, int $id) => $disponibilidad[$lista]->firstWhere('id', $id);
+        $errores = [];
+
+        if (($vehiculo = $ocupado('vehiculos', (int) $datos['vehiculo_id'])) && $vehiculo['ocupado']) {
+            $errores['vehiculo_id'] = "El vehículo ya va en la ruta {$vehiculo['ocupado']} ese día.";
+        }
+        if (($conductor = $ocupado('conductores', (int) $datos['conductor_id'])) && $conductor['ocupado']) {
+            $errores['conductor_id'] = "{$conductor['texto']} ya va en la ruta {$conductor['ocupado']} ese día.";
+        }
+        $ocupados = collect($datos['ayudantes'] ?? [])->map(fn ($id) => $ocupado('ayudantes', (int) $id))
+            ->filter(fn ($a) => $a && $a['ocupado'])->map(fn ($a) => "{$a['texto']} ({$a['ocupado']})");
+        if ($ocupados->isNotEmpty()) {
+            $errores['ayudantes'] = 'Ya van en otra ruta ese día: '.$ocupados->join(', ', ' y ').'.';
+        }
+
+        if ($errores) {
+            throw ValidationException::withMessages($errores);
         }
     }
 

@@ -124,6 +124,7 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     foreach (['iniciar', 'finalizar', 'cancelar'] as $accion) {
         Route::post("/rutas/{ruta}/$accion", [RutaController::class, $accion])->whereNumber('ruta')->name("rutas.$accion");
     }
+    Route::get('/rutas/disponibilidad', [RutaController::class, 'disponibilidad'])->name('rutas.disponibilidad');
     Route::post('/rutas/{ruta}/restaurar', [RutaController::class, 'restore'])
         ->whereNumber('ruta')->name('rutas.restore');
     Route::resource('rutas', RutaController::class)

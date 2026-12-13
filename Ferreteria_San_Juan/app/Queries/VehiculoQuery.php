@@ -40,7 +40,7 @@ class VehiculoQuery
         }
 
         if (! empty($filtros['tipo_vehiculo_id'])) {
-            $consulta->where('tipo_vehiculo_id', $filtros['tipo_vehiculo_id']);
+            $consulta->whereHas('modelo', fn ($m) => $m->withTrashed()->where('tipo_vehiculo_id', $filtros['tipo_vehiculo_id']));
         }
         if (! empty($filtros['marca_vehiculo_id'])) {
             $consulta->whereHas('modelo', fn ($m) => $m->withTrashed()->where('marca_vehiculo_id', $filtros['marca_vehiculo_id']));
@@ -59,15 +59,15 @@ class VehiculoQuery
         return TipoVehiculo::orderBy('id')->get();
     }
 
-    /** Marcas con algún vehículo (también en la papelera), para el filtro y las sugerencias. */
+    /** Marcas activas, para el filtro y las sugerencias. */
     public function marcas(): Collection
     {
-        return MarcaVehiculo::whereHas('modelos.vehiculos', fn ($v) => $v->withTrashed())->orderBy('nombre')->get();
+        return MarcaVehiculo::orderBy('nombre')->get();
     }
 
-    /** Modelos con algún vehículo, para las sugerencias del formulario. */
+    /** Modelos activos con su marca y su tipo, para el formulario (la marca filtra los modelos). */
     public function modelos(): Collection
     {
-        return ModeloVehiculo::with('marca')->whereHas('vehiculos', fn ($v) => $v->withTrashed())->orderBy('nombre')->get();
+        return ModeloVehiculo::with(['marca', 'tipo'])->whereHas('marca')->orderBy('nombre')->get();
     }
 }

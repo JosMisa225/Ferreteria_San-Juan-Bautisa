@@ -3,6 +3,7 @@
 namespace Tests\Feature\Vehiculos;
 
 use App\Models\MarcaVehiculo;
+use App\Models\ModeloVehiculo;
 use App\Models\User;
 use App\Models\Vehiculo;
 use Database\Seeders\VehiculosSeeder;
@@ -24,8 +25,9 @@ class VehiculosSeederTest extends TestCase
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
         $this->assertSame(5, Vehiculo::count());
-        $this->assertSame(5, MarcaVehiculo::count());
-        $this->assertSame(3, Vehiculo::distinct()->count('tipo_vehiculo_id'));
+        $this->assertSame(9, MarcaVehiculo::count()); // las del catálogo de CatalogosSeeder
+        $this->assertSame(14, ModeloVehiculo::count());
+        $this->assertSame(3, Vehiculo::with('modelo')->get()->pluck('modelo.tipo_vehiculo_id')->unique()->count());
         $this->assertSame(0, Vehiculo::where('created_by', '!=', $admin->id)->count());
         $this->assertFalse(Auth::check());
 

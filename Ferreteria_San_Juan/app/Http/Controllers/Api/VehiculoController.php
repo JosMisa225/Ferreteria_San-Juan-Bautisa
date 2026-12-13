@@ -31,14 +31,16 @@ class VehiculoController extends Controller
     }
 
     /**
-     * GET /api/vehiculos/catalogos — tipos, marcas y modelos para llenar un formulario.
+     * GET /api/vehiculos/catalogos — tipos, marcas, modelos (con su tipo) y colores para llenar un formulario.
      */
     public function catalogos(): JsonResponse
     {
         return response()->json(['data' => [
             'tipos' => $this->consulta->tipos()->map->only(['id', 'nombre']),
             'marcas' => $this->consulta->marcas()->map->only(['id', 'nombre']),
-            'modelos' => $this->consulta->modelos()->map->only(['id', 'marca_vehiculo_id', 'nombre']),
+            'modelos' => $this->consulta->modelos()->map->only(['id', 'marca_vehiculo_id', 'tipo_vehiculo_id', 'nombre']),
+            'colores' => Vehiculo::COLORES,
+            'anio' => ['minimo' => Vehiculo::ANIO_MINIMO, 'maximo' => now()->year + 1],
         ]]);
     }
 

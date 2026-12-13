@@ -163,11 +163,13 @@ class VehiculoApiTest extends TestCase
         $id = $this->postJson('/api/vehiculos', $this->datos(['marca' => 'Toyotta']))->json('data.id');
         $this->putJson("/api/vehiculos/$id", $this->datos())->assertOk();
 
-        // La marca mal escrita ya no la usa ningún vehículo: no se sugiere.
+        // Marcas y modelos registrados (cada modelo con su tipo), colores y rango de años.
         $this->getJson('/api/vehiculos/catalogos')->assertOk()
             ->assertJsonPath('data.tipos.0.nombre', 'Pickup')
-            ->assertJsonCount(1, 'data.marcas')->assertJsonPath('data.marcas.0.nombre', 'Toyota')
-            ->assertJsonCount(1, 'data.modelos');
+            ->assertJsonPath('data.marcas.0.nombre', 'Toyota')
+            ->assertJsonPath('data.modelos.0.tipo_vehiculo_id', $this->pickup->id)
+            ->assertJsonPath('data.colores.0', 'Blanco')
+            ->assertJsonPath('data.anio.minimo', 1990);
     }
 
     public function test_actualiza_como_reemplazo_y_registra_editor(): void
@@ -210,5 +212,27 @@ class VehiculoApiTest extends TestCase
             ->assertJsonPath('data.deleted_at', null)
             ->assertJsonPath('data.deleted_by', null)
             ->assertJsonPath('data.updated_by', $this->b->id);
+    }
+
+    public function test_el_modelo_define_el_tipo_y_el_color_y_anio_salen_de_listas(): void
+    {
+        Sanctum::actingAs($this->a);
+        $this->postJson('/api/vehiculos', $this->datos())->assertCreated()->assertJsonPath('data.tipo.nombre', 'Pickup');
+
+        // Modelo ya registrado: el tipo enviado se ignora y no hace falta enviarlo.
+        $this->postJson('/api/vehiculos', $this->datos(['placa' => 'HAA9999', 'tipo_vehiculo_id' => $this->camion->id]))
+            ->assertCreated()->assertJsonPath('data.tipo.nombre', 'Pickup');
+        $sinTipo = $this->datos(['placa' => 'HAA8888', 'modelo' => 'hilux']);
+        unset($sinTipo['tipo_vehiculo_id']);
+        $this->postJson('/api/vehiculos', $sinTipo)->assertCreated()->assertJsonPath('data.modelo.nombre', 'Hilux');
+
+        // Modelo nuevo: el tipo es obligatorio.
+        $nuevo = $this->datos(['placa' => 'HAA7777', 'modelo' => 'Land Cruiser']);
+        unset($nuevo['tipo_vehiculo_id']);
+        $this->postJson('/api/vehiculos', $nuevo)->assertUnprocessable()
+            ->assertJsonValidationErrors(['tipo_vehiculo_id' => 'El modelo es nuevo']);
+
+        $this->postJson('/api/vehiculos', $this->datos(['placa' => 'HAA6666', 'color' => 'Fucsia', 'anio' => 1985]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['color' => 'Elija un color de la lista.', 'anio']);
     }
 }

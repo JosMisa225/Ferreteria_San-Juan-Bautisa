@@ -1,5 +1,18 @@
-{{-- Campos del vehículo (crear y editar). Marca y modelo sugieren los ya registrados. --}}
-<div class="grid gap-4 sm:grid-cols-3">
+{{--
+    Campos del vehículo (crear y editar). La marca filtra los modelos sugeridos
+    y el modelo define el tipo: solo se elige tipo para un modelo nuevo
+    (resources/js/vehiculo-form.js). Sin JavaScript, el servidor ignora el tipo
+    de un modelo ya registrado.
+--}}
+@php
+    $catalogoModelos = $modelos->map(fn ($m) => [
+        'marca' => $m->marca?->nombre, 'modelo' => $m->nombre, 'tipo' => $m->tipo_vehiculo_id,
+    ])->values();
+    $tipoElegido = old('tipo_vehiculo_id', $vehiculo->modelo?->tipo_vehiculo_id);
+    $colorElegido = old('color', $vehiculo->color);
+    $anioElegido = old('anio', $vehiculo->anio);
+@endphp
+<div class="grid gap-4 sm:grid-cols-3" data-form-vehiculo data-modelos='@json($catalogoModelos)'>
     <div>
         <label for="placa" class="etiqueta">Placa <span class="text-red-600" aria-hidden="true">*</span></label>
         <input id="placa" name="placa" type="text" maxlength="15" required autocomplete="off"
@@ -9,28 +22,8 @@
         @error('placa')<p id="placa-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
     <div>
-        <label for="tipo_vehiculo_id" class="etiqueta">Tipo <span class="text-red-600" aria-hidden="true">*</span></label>
-        <select id="tipo_vehiculo_id" name="tipo_vehiculo_id" required
-                class="campo"
-                @error('tipo_vehiculo_id') aria-invalid="true" aria-describedby="tipo_vehiculo_id-error" @enderror>
-            <option value="">— Seleccione —</option>
-            @foreach ($tipos as $tipo)
-                <option value="{{ $tipo->id }}" @selected(old('tipo_vehiculo_id', $vehiculo->tipo_vehiculo_id) == $tipo->id)>{{ $tipo->nombre }}</option>
-            @endforeach
-        </select>
-        @error('tipo_vehiculo_id')<p id="tipo_vehiculo_id-error" class="campo-error">{{ $message }}</p>@enderror
-    </div>
-    <div>
-        <label for="anio" class="etiqueta">Año</label>
-        <input id="anio" name="anio" type="number" min="1950" max="{{ now()->year + 1 }}" step="1"
-               value="{{ old('anio', $vehiculo->anio) }}"
-               class="campo"
-               @error('anio') aria-invalid="true" aria-describedby="anio-error" @enderror>
-        @error('anio')<p id="anio-error" class="campo-error">{{ $message }}</p>@enderror
-    </div>
-    <div>
         <label for="marca" class="etiqueta">Marca <span class="text-red-600" aria-hidden="true">*</span></label>
-        <input id="marca" name="marca" type="text" maxlength="50" required list="marcas-registradas"
+        <input id="marca" name="marca" type="text" maxlength="50" required list="marcas-registradas" autocomplete="off"
                value="{{ old('marca', $vehiculo->modelo?->marca?->nombre) }}" placeholder="Ej.: Toyota"
                class="campo"
                @error('marca') aria-invalid="true" aria-describedby="marca-error" @enderror>
@@ -43,10 +36,11 @@
     </div>
     <div>
         <label for="modelo" class="etiqueta">Modelo <span class="text-red-600" aria-hidden="true">*</span></label>
-        <input id="modelo" name="modelo" type="text" maxlength="50" required list="modelos-registrados"
+        <input id="modelo" name="modelo" type="text" maxlength="50" required list="modelos-registrados" autocomplete="off"
                value="{{ old('modelo', $vehiculo->modelo?->nombre) }}" placeholder="Ej.: Hilux"
                class="campo"
                @error('modelo') aria-invalid="true" aria-describedby="modelo-error" @enderror>
+        {{-- Sin JavaScript sugiere todos; con JavaScript, solo los de la marca escrita. --}}
         <datalist id="modelos-registrados">
             @foreach ($modelos as $modelo)
                 <option value="{{ $modelo->nombre }}">{{ $modelo->marca?->nombre }}</option>
@@ -55,11 +49,40 @@
         @error('modelo')<p id="modelo-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
     <div>
+        <label for="tipo_vehiculo_id" class="etiqueta">Tipo <span class="text-red-600" aria-hidden="true">*</span></label>
+        <select id="tipo_vehiculo_id" name="tipo_vehiculo_id" class="campo" aria-describedby="tipo-ayuda"
+                @error('tipo_vehiculo_id') aria-invalid="true" @enderror>
+            <option value="">— Seleccione —</option>
+            @foreach ($tipos as $tipo)
+                <option value="{{ $tipo->id }}" @selected($tipoElegido == $tipo->id)>{{ $tipo->nombre }}</option>
+            @endforeach
+        </select>
+        <p id="tipo-ayuda" data-tipo-ayuda class="mt-1 text-xs text-tinta-suave">Lo define el modelo; elíjalo solo si el modelo es nuevo.</p>
+        @error('tipo_vehiculo_id')<p id="tipo_vehiculo_id-error" class="campo-error">{{ $message }}</p>@enderror
+    </div>
+    <div>
+        <label for="anio" class="etiqueta">Año</label>
+        <select id="anio" name="anio" class="campo"
+                @error('anio') aria-invalid="true" aria-describedby="anio-error" @enderror>
+            <option value="">Sin especificar</option>
+            @for ($anio = now()->year + 1; $anio >= \App\Models\Vehiculo::ANIO_MINIMO; $anio--)
+                <option value="{{ $anio }}" @selected($anioElegido == $anio)>{{ $anio }}</option>
+            @endfor
+        </select>
+        @error('anio')<p id="anio-error" class="campo-error">{{ $message }}</p>@enderror
+    </div>
+    <div>
         <label for="color" class="etiqueta">Color</label>
-        <input id="color" name="color" type="text" maxlength="30"
-               value="{{ old('color', $vehiculo->color) }}"
-               class="campo"
-               @error('color') aria-invalid="true" aria-describedby="color-error" @enderror>
+        <select id="color" name="color" class="campo"
+                @error('color') aria-invalid="true" aria-describedby="color-error" @enderror>
+            <option value="">Sin especificar</option>
+            @foreach (\App\Models\Vehiculo::COLORES as $color)
+                <option value="{{ $color }}" @selected($colorElegido === $color)>{{ $color }}</option>
+            @endforeach
+            @if ($colorElegido && ! in_array($colorElegido, \App\Models\Vehiculo::COLORES, true))
+                <option value="{{ $colorElegido }}" selected>{{ $colorElegido }} (anterior, elija otro)</option>
+            @endif
+        </select>
         @error('color')<p id="color-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
 </div>

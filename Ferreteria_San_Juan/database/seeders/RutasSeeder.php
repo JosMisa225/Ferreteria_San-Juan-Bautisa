@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Empleado;
-use App\Models\RolRuta;
 use App\Models\Ruta;
 use App\Models\User;
 use App\Models\Vehiculo;
@@ -28,8 +27,8 @@ class RutasSeeder extends Seeder
     /** [días desde hoy, estado final, placa, DNI del conductor, DNI de ayudantes, observación] */
     private const RUTAS = [
         [-3, Ruta::FINALIZADA, 'HAA0001', self::ROSA, [self::KEVIN], '[Prueba 1] Entrega de cemento y arena en Choluteca centro'],
-        [-1, Ruta::FINALIZADA, 'MAA0001', self::KEVIN, [], '[Prueba 2] Entrega rápida de accesorios eléctricos'],
-        [-1, Ruta::CANCELADA, 'HAA0002', self::JULIO, [self::KEVIN], '[Prueba 3] Cancelada por lluvia'],
+        [-1, Ruta::FINALIZADA, 'MAA0001', self::ROSA, [], '[Prueba 2] Entrega rápida de accesorios eléctricos'],
+        [-1, Ruta::CANCELADA, 'HAA0002', self::ROSA, [self::KEVIN], '[Prueba 3] Cancelada por lluvia'],
         [0, Ruta::EN_CURSO, 'HAA0003', self::ROSA, [self::JULIO], '[Prueba 4] Reparto de bloques y varillas'],
         [1, Ruta::PROGRAMADA, 'HAA0001', self::ROSA, [self::KEVIN, self::JULIO], '[Prueba 5] Entregas programadas para mañana'],
     ];
@@ -45,25 +44,18 @@ class RutasSeeder extends Seeder
         try {
             Auth::setUser($admin);
 
-            $conductor = RolRuta::where('nombre', RolRuta::CONDUCTOR)->firstOrFail()->id;
-            $ayudante = RolRuta::where('nombre', 'Ayudante de carga')->firstOrFail()->id;
-
             foreach (self::RUTAS as [$dias, $estado, $placa, $dniConductor, $dniAyudantes, $observacion]) {
                 if (Ruta::withTrashed()->where('observacion', $observacion)->exists()) {
                     continue;
                 }
 
                 $fecha = today()->addDays($dias);
-                $personal = [['empleado_id' => $this->empleado($dniConductor), 'rol_ruta_id' => $conductor]];
-                foreach ($dniAyudantes as $dni) {
-                    $personal[] = ['empleado_id' => $this->empleado($dni), 'rol_ruta_id' => $ayudante];
-                }
-
                 $ruta = $servicio->crear([
                     'vehiculo_id' => Vehiculo::where('placa', $placa)->firstOrFail()->id,
                     'fecha' => $fecha->toDateString(),
                     'observacion' => $observacion,
-                    'personal' => $personal,
+                    'conductor_id' => $this->empleado($dniConductor),
+                    'ayudantes' => array_map(fn ($dni) => $this->empleado($dni), $dniAyudantes),
                 ]);
 
                 match ($estado) {

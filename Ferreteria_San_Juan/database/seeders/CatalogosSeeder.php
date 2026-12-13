@@ -10,7 +10,9 @@ use App\Models\EstadoPedido;
 use App\Models\EstadoProducto;
 use App\Models\EstadoRuta;
 use App\Models\EstadoVenta;
+use App\Models\MarcaVehiculo;
 use App\Models\MetodoPago;
+use App\Models\ModeloVehiculo;
 use App\Models\RolRuta;
 use App\Models\TipoEntrega;
 use App\Models\TipoMovimiento;
@@ -61,6 +63,23 @@ class CatalogosSeeder extends Seeder
         'Ajuste negativo' => 'salida',
     ];
 
+    /**
+     * Marcas y modelos de vehículos de reparto comunes en Honduras, con su tipo.
+     * El formulario de vehículos los sugiere; se pueden registrar otros.
+     * marca => [modelo => tipo]
+     */
+    private const MODELOS_VEHICULO = [
+        'Honda' => ['CG 125' => 'Motocicleta', 'XR 150L' => 'Motocicleta'],
+        'Yamaha' => ['YBR 125' => 'Motocicleta', 'XTZ 150' => 'Motocicleta'],
+        'Suzuki' => ['GN 125' => 'Motocicleta'],
+        'Bajaj' => ['Boxer 150' => 'Motocicleta'],
+        'Toyota' => ['Hilux' => 'Pickup', 'Dyna' => 'Camión'],
+        'Nissan' => ['Frontier' => 'Pickup'],
+        'Mitsubishi' => ['L200' => 'Pickup', 'Canter' => 'Camión'],
+        'Isuzu' => ['D-Max' => 'Pickup', 'NPR' => 'Camión'],
+        'Hino' => ['Serie 300' => 'Camión'],
+    ];
+
     public function run(): void
     {
         // Actor real y explícito para la auditoría (solo durante el seeder).
@@ -80,6 +99,15 @@ class CatalogosSeeder extends Seeder
                 }
                 foreach (self::TIPOS_MOVIMIENTO as $nombre => $naturaleza) {
                     TipoMovimiento::firstOrCreate(['nombre' => $nombre], ['naturaleza' => $naturaleza]);
+                }
+                foreach (self::MODELOS_VEHICULO as $marca => $modelos) {
+                    $marca = MarcaVehiculo::firstOrCreate(['nombre' => $marca]);
+                    foreach ($modelos as $modelo => $tipo) {
+                        ModeloVehiculo::firstOrCreate(
+                            ['marca_vehiculo_id' => $marca->id, 'nombre' => $modelo],
+                            ['tipo_vehiculo_id' => TipoVehiculo::where('nombre', $tipo)->firstOrFail()->id],
+                        );
+                    }
                 }
             });
         } finally {

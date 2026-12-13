@@ -19,7 +19,7 @@ class VehiculoResource extends JsonResource
         return [
             'id' => $this->id,
             'placa' => $this->placa,
-            'tipo' => ['id' => $this->tipo_vehiculo_id, 'nombre' => $this->tipo?->nombre],
+            'tipo' => ['id' => $this->modelo?->tipo_vehiculo_id, 'nombre' => $this->tipoNombre()],
             'marca' => ['id' => $this->modelo?->marca_vehiculo_id, 'nombre' => $this->modelo?->marca?->nombre],
             'modelo' => ['id' => $this->modelo_vehiculo_id, 'nombre' => $this->modelo?->nombre],
             'anio' => $this->anio,
