@@ -100,9 +100,12 @@ trait ConPedidos
 
     protected function crearRuta(string $placa = 'HAA1111'): Ruta
     {
-        return $this->comoActor($this->usuario, function () use ($placa) {
+        $repartidor = $this->repartidor()->empleado_id; // marca las entregas: debe ir en la ruta
+
+        return $this->comoActor($this->usuario, function () use ($placa, $repartidor) {
             $tipo = TipoVehiculo::firstOrCreate(['nombre' => 'Camión']);
             RolRuta::firstOrCreate(['nombre' => 'Conductor']);
+            RolRuta::firstOrCreate(['nombre' => 'Repartidor']);
             $vehiculo = app(VehiculoService::class)->crear([
                 'tipo_vehiculo_id' => $tipo->id, 'marca' => 'Isuzu', 'modelo' => 'NPR', 'placa' => $placa,
             ]);
@@ -111,6 +114,7 @@ trait ConPedidos
                 'vehiculo_id' => $vehiculo->id,
                 'fecha' => today()->toDateString(),
                 'conductor_id' => $this->usuario->empleado_id,
+                'repartidores' => [$repartidor],
             ]);
         });
     }

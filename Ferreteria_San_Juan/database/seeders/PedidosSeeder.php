@@ -7,6 +7,7 @@ use App\Models\Empleado;
 use App\Models\MetodoPago;
 use App\Models\Pedido;
 use App\Models\Producto;
+use App\Models\Rol;
 use App\Models\Ruta;
 use App\Models\TipoEntrega;
 use App\Models\User;
@@ -100,7 +101,7 @@ class PedidosSeeder extends Seeder
             $this->pedidos->asignarRuta($pedido->id, $hoy->id);
         }
         $this->rutas->iniciar($hoy->id);
-        $this->pedidos->entregar($obra->id);
+        $this->comoRepartidor($hoy, fn () => $this->pedidos->entregar($obra->id));
 
         // 11. Hoy, ruta [Prueba 4]: ya se entregó todo y viene de regreso (falta que bodega la finalice).
         $deRegreso = $this->rutaDePrueba(4);
@@ -183,11 +184,37 @@ class PedidosSeeder extends Seeder
         if ($dia) {
             Carbon::setTestNow($dia->copy()->setTime(10, 0));
         }
-        $entregado
+        $this->comoRepartidor($ruta, fn () => $entregado
             ? $this->pedidos->entregar($pedido->id)
-            : $this->pedidos->noRecibido($pedido->id, 'Nadie en casa; el vecino no quiso recibirlo.');
+            : $this->pedidos->noRecibido($pedido->id, 'Nadie en casa; el vecino no quiso recibirlo.'));
         if ($finalizar) {
             $this->rutas->finalizar($ruta->id, $dia?->copy()->setTime(11, 30));
+        }
+    }
+
+    /**
+     * Las entregas a domicilio las marca un repartidor, no el administrador:
+     * la cuenta de alguien que va en esa ruta (CuentasPruebaSeeder). Sin
+     * cuentas de prueba se marca en nombre del primero que va en la ruta, y la
+     * auditoría (created_by) queda a nombre del administrador que corre el seeder.
+     */
+    private function comoRepartidor(Ruta $ruta, \Closure $paso): void
+    {
+        $enRuta = $ruta->personal()->pluck('empleado_id');
+        $usuario = User::whereHas('rol', fn ($r) => $r->where('nombre', Rol::REPARTIDOR))->whereIn('empleado_id', $enRuta)->first()
+            ?? (new User)->forceFill([
+                'id' => Auth::id(),
+                'name' => 'seeder',
+                'empleado_id' => $enRuta->first(),
+                'rol_id' => Rol::where('nombre', Rol::REPARTIDOR)->value('id'),
+            ]);
+
+        $anterior = Auth::user();
+        Auth::setUser($usuario);
+        try {
+            $paso();
+        } finally {
+            Auth::setUser($anterior);
         }
     }
 

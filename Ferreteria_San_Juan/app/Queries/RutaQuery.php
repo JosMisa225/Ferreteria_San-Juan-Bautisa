@@ -117,4 +117,22 @@ class RutaQuery
             'repartidores' => $empleados('repartidor'),
         ];
     }
+
+    /**
+     * Por qué no se puede programar una ruta en esa fecha, o null si se puede:
+     * hace falta al menos un conductor y un repartidor que no vayan en otra ruta.
+     *
+     * @param  array{conductores: Collection, repartidores: Collection}|null  $disponibilidad
+     */
+    public function faltaPersonal(string $fecha, ?array $disponibilidad = null): ?string
+    {
+        $disponibilidad ??= $this->disponibilidad($fecha);
+        $libres = fn (string $lista) => $disponibilidad[$lista]->whereNull('ocupado')->count();
+
+        return match (true) {
+            $libres('conductores') === 0 => 'No hay conductores disponibles: sin conductor no se puede programar el viaje.',
+            $libres('repartidores') === 0 => 'No hay repartidores disponibles: el conductor no puede salir solo.',
+            default => null,
+        };
+    }
 }

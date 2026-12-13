@@ -5,14 +5,15 @@ namespace Tests\Feature\Rutas;
 use App\Models\Cargo;
 use App\Models\Cliente;
 use App\Models\DireccionCliente;
+use App\Models\Empleado;
 use App\Models\EntregaRuta;
 use App\Models\EstadoPedido;
+use App\Models\EstadoRuta;
 use App\Models\Pedido;
 use App\Models\Persona;
-use App\Models\TipoEntrega;
-use App\Models\Empleado;
-use App\Models\EstadoRuta;
+use App\Models\Rol;
 use App\Models\RolRuta;
+use App\Models\TipoEntrega;
 use App\Models\TipoVehiculo;
 use App\Models\User;
 use App\Models\Vehiculo;
@@ -34,9 +35,22 @@ trait ConRutas
 
     private Empleado $marvin;
 
+    private Empleado $elvin;
+
     private RolRuta $conductor;
 
     private RolRuta $repartidor;
+
+    /** Kevin reparte en las rutas de prueba: su cuenta es la que marca las entregas. */
+    protected function repartidor(): User
+    {
+        $kevin = User::where('empleado_id', $this->kevin->id)->firstOrFail();
+        if ($kevin->rol?->nombre !== Rol::REPARTIDOR) {
+            $this->comoActor(fn () => $kevin->update(['rol_id' => Rol::firstOrCreate(['nombre' => Rol::REPARTIDOR])->id]));
+        }
+
+        return $kevin->fresh();
+    }
 
     private function prepararRutas(): void
     {
@@ -45,13 +59,16 @@ trait ConRutas
         $this->rosa = $this->crearUsuario()->empleado;
         $this->kevin = $this->crearUsuario()->empleado;
         $this->marvin = $this->crearUsuario()->empleado;
+        $this->elvin = $this->crearUsuario()->empleado;
 
         $this->comoActor(function () {
-            // Rosa y Marvin manejan; Kevin es repartidor (config/ferreteria.php: cargos por papel).
+            // Rosa y Marvin manejan; Kevin y Elvin reparten (config/ferreteria.php: cargos por papel).
             $conductor = Cargo::firstOrCreate(['nombre' => 'Conductor']);
             $this->rosa->update(['cargo_id' => $conductor->id]);
             $this->marvin->update(['cargo_id' => $conductor->id]);
-            $this->kevin->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Repartidor'])->id]);
+            $repartidor = Cargo::firstOrCreate(['nombre' => 'Repartidor']);
+            $this->kevin->update(['cargo_id' => $repartidor->id]);
+            $this->elvin->update(['cargo_id' => $repartidor->id]);
 
             foreach (['Programada', 'En curso', 'De regreso', 'Finalizada', 'Cancelada'] as $nombre) {
                 EstadoRuta::create(['nombre' => $nombre]);

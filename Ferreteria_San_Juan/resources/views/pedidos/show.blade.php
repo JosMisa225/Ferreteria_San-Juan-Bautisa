@@ -70,7 +70,7 @@
             @if ($pedido->tieneEstado('Recibido', 'Preparando', 'No recibido'))
                 @can('usar', 'pedidos.cancelar')
                     <form method="POST" action="{{ route('pedidos.cancelar', $pedido->id) }}"
-                          onsubmit="return confirm('¿Cancelar este pedido? No se podrá reactivar.')">
+                          onsubmit="return confirm('¿Cancelar este pedido? Úselo cuando el cliente ya no lo quiere: queda en el historial como «Cancelado»{{ $pedido->tieneEstado('Preparando', 'No recibido') && ! $mostrador ? ' y los productos regresan al inventario' : '' }}. No se podrá reactivar.')">
                         @csrf
                         <button type="submit" class="btn btn-peligro">Cancelar pedido</button>
                     </form>
@@ -79,7 +79,7 @@
             @if ($pedido->tieneEstado('Recibido', 'Cancelado'))
                 @can('usar', 'pedidos.destroy')
                     <form method="POST" action="{{ route('pedidos.destroy', $pedido->id) }}"
-                          onsubmit="return confirm('¿Enviar este pedido a la papelera?')">
+                          onsubmit="return confirm('¿Enviar este pedido a la papelera? Úselo si se registró por error: deja de aparecer en el listado y se puede restaurar desde «Ver eliminados».')">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-peligro">Eliminar</button>
@@ -222,7 +222,7 @@
                         @error('vehiculo_id')<p id="ruta-vehiculo-error" class="campo-error">{{ $message }}</p>@enderror
                     </div>
                     <button type="submit" class="btn btn-primario">Crear y asignar</button>
-                    <p class="text-sm text-tinta-suave sm:col-span-3">El conductor y los repartidores se asignan después en Rutas; sin conductor la ruta no se puede iniciar.</p>
+                    <p class="text-sm text-tinta-suave sm:col-span-3">Solo se crea si ese día hay un conductor y un repartidor libres; se asignan después en Rutas, antes de iniciarla.</p>
                 </form>
             </details>
         @endcan

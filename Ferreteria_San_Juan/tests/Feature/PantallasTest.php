@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use App\Queries\RutaQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -24,7 +26,7 @@ class PantallasTest extends TestCase
             ],
         ]);
         $this->seed();
-        $this->actingAs(\App\Models\User::where('email', 'admin@ferreteria.test')->firstOrFail());
+        $this->actingAs(User::where('email', 'admin@ferreteria.test')->firstOrFail());
 
         $probadas = 0;
         foreach (Route::getRoutes() as $ruta) {
@@ -34,7 +36,13 @@ class PantallasTest extends TestCase
                 || str_contains($uri, 'siguiente-codigo') || str_contains($uri, 'catalogos') || str_contains($uri, 'disponibilidad')) {
                 continue;
             }
-            $this->get('/'.$uri)->assertOk();
+            $respuesta = $this->get('/'.$uri);
+            // Con todo el personal de reparto ocupado hoy (datos de prueba), Nueva ruta regresa al listado.
+            if ($uri === 'rutas/create' && app(RutaQuery::class)->faltaPersonal(today()->toDateString())) {
+                $respuesta->assertRedirect(route('rutas.index'))->assertSessionHasErrors('ruta');
+            } else {
+                $respuesta->assertOk();
+            }
             $probadas++;
         }
 

@@ -46,9 +46,12 @@ class PedidoWebTest extends TestCase
         $this->get(route('inventario.index'))->assertOk()->assertSee($ver);
 
         $this->post(route('rutas.iniciar', $ruta->id))->assertSessionHasNoErrors();
-        $this->get($ver)->assertOk()->assertSee('Marcar entregado')->assertSee('No recibido');
+        // Solo el repartidor marca la entrega; el administrador ya no ve los botones.
+        $this->get($ver)->assertOk()->assertDontSee('Marcar entregado');
+        $this->post(route('pedidos.entregar', $pedido->id))->assertForbidden();
+        $this->actingAs($this->repartidor())->get($ver)->assertOk()->assertSee('Marcar entregado')->assertSee('No recibido');
         $this->post(route('pedidos.entregar', $pedido->id))->assertRedirect($ver)->assertSessionHas('status');
-        $this->get(route('rutas.show', $ruta->id))->assertOk()->assertSee('De regreso')->assertSee('Finalizar ruta');
+        $this->actingAs($this->usuario)->get(route('rutas.show', $ruta->id))->assertOk()->assertSee('De regreso')->assertSee('Finalizar ruta');
         $venta = $pedido->fresh()->venta_id;
         $this->get($ver)->assertOk()->assertSee('Cobrado al entregar')->assertDontSee('Marcar entregado');
         $this->get(route('ventas.show', $venta))->assertOk()->assertSee('PED-000001')->assertDontSee('Programar entrega');

@@ -150,8 +150,9 @@ class Pedido extends ModelBase
      * ¿Este usuario puede hacer este paso con el pedido? Además del permiso de
      * la ruta (config/permisos.php), depende del tipo de entrega:
      * - preparar / regresar: bodega; el cajero solo en retiro en tienda.
-     * - entregar: a domicilio, quien va en la ruta; en tienda, cajero o bodeguero.
-     * - no-recibido: solo a domicilio, quien va en la ruta.
+     * - entregar: a domicilio, solo el repartidor (tampoco el administrador);
+     *   en tienda, cajero o bodeguero.
+     * - no-recibido: solo a domicilio y solo el repartidor.
      * - ruta (asignar): bodega, nunca el cajero.
      */
     public function rolPuede(?User $usuario, string $accion): bool
@@ -159,11 +160,15 @@ class Pedido extends ModelBase
         if (! $usuario?->puedeUsar('pedidos.'.$accion)) {
             return false;
         }
+        $rol = $usuario->rol?->nombre;
+        $domicilio = $this->esADomicilio();
+        // Las entregas a domicilio las marca solo quien reparte, ni siquiera el administrador.
+        if ($domicilio && in_array($accion, ['entregar', 'no-recibido'], true)) {
+            return $rol === Rol::REPARTIDOR;
+        }
         if ($usuario->esAdministrador()) {
             return true;
         }
-        $rol = $usuario->rol?->nombre;
-        $domicilio = $this->esADomicilio();
 
         return match ($accion) {
             'preparar', 'regresar' => $rol === Rol::BODEGUERO || ($rol === Rol::CAJERO && ! $domicilio),

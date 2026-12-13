@@ -8,7 +8,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 
 /**
- * Programar una ruta (web y API): vehículo, fecha, un conductor y hasta
+ * Programar una ruta (web y API): vehículo, fecha, un conductor y de uno a
  * MAX_REPARTIDORES repartidores, cada uno con un cargo permitido para ese papel
  * (config/ferreteria.php). El código, el estado y las horas los asigna el
  * servidor; RutaService comprueba que nadie esté en otra ruta ese día.
@@ -46,8 +46,8 @@ class StoreRutaRequest extends FormRequest
             'vehiculo_id' => ['required', 'integer', Rule::exists('vehiculos', 'id')->whereNull('deleted_at')],
             'fecha' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'observacion' => ['nullable', 'string', 'max:2000'],
-            'conductor_id' => ['nullable', 'integer', $this->empleadoCon('conductor')], // obligatorio para iniciar
-            'repartidores' => ['nullable', 'array', 'max:'.self::MAX_REPARTIDORES],
+            'conductor_id' => ['required', 'integer', $this->empleadoCon('conductor')],
+            'repartidores' => ['required', 'array', 'min:1', 'max:'.self::MAX_REPARTIDORES],
             'repartidores.*' => ['integer', 'distinct', 'different:conductor_id', $this->empleadoCon('repartidor')],
         ];
     }
@@ -76,6 +76,9 @@ class StoreRutaRequest extends FormRequest
 
         return [
             'fecha.after_or_equal' => 'La fecha no puede ser anterior a hoy.',
+            'conductor_id.required' => 'Elija el conductor: sin conductor no hay viaje.',
+            'repartidores.required' => 'Elija al menos un repartidor: el conductor no sale solo.',
+            'repartidores.min' => 'Elija al menos un repartidor: el conductor no sale solo.',
             'conductor_id.exists' => 'Elija un empleado activo con cargo '.$cargos('conductor').'.',
             'repartidores.*.exists' => 'Cada repartidor debe ser un empleado activo con cargo '.$cargos('repartidor').'.',
             'repartidores.*.distinct' => 'Un repartidor está repetido.',

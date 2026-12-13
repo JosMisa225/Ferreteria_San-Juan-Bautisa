@@ -75,6 +75,29 @@ class ReporteQuery
                 ->map(fn ($f) => ['estado' => $f->estado, 'cantidad' => (int) $f->cantidad])->all(),
             'entregas_por_empleado' => $this->entregasPorEmpleado($inicio, $fin),
             'existencia_baja' => $this->existenciaBaja(),
+            'hay_datos' => $cantidad > 0 || (int) $resumenAnuladas->cantidad > 0 || (int) (clone $compras)->count() > 0,
+            'registros' => $this->registros(),
+        ];
+    }
+
+    /**
+     * Primera y última fecha con ventas o compras registradas, para orientar
+     * cuando el rango elegido no tiene movimientos.
+     *
+     * @return array{desde: ?string, hasta: ?string}
+     */
+    private function registros(): array
+    {
+        $fechas = collect([
+            DB::table('ventas')->whereNull('deleted_at')->selectRaw('MIN(fecha) AS desde, MAX(fecha) AS hasta')->first(),
+            DB::table('compras')->whereNull('deleted_at')->selectRaw('MIN(fecha) AS desde, MAX(fecha) AS hasta')->first(),
+        ]);
+        $desde = $fechas->pluck('desde')->filter()->min();
+        $hasta = $fechas->pluck('hasta')->filter()->max();
+
+        return [
+            'desde' => $desde ? substr((string) $desde, 0, 10) : null,
+            'hasta' => $hasta ? substr((string) $hasta, 0, 10) : null,
         ];
     }
 

@@ -49,9 +49,10 @@ class RutaWebTest extends TestCase
         $this->post(route('rutas.iniciar', $ruta->id))->assertRedirect(route('rutas.show', $ruta->id));
         $this->get(route('rutas.edit', $ruta->id))->assertRedirect(route('rutas.show', $ruta->id));
         $this->get(route('rutas.show', $ruta->id))->assertDontSee('Finalizar ruta')->assertDontSee('Cancelar ruta')->assertSee('20:00')
-            ->assertSee('0 de 1 entregas')->assertSee('Marcar no recibido');
-        $this->post(route('pedidos.no-recibido', $pedido->id), ['volver' => 'ruta'])->assertRedirect(route('rutas.show', $ruta->id));
-        $this->get(route('rutas.show', $ruta->id))->assertSee('De regreso')->assertSee('Finalizar ruta');
+            ->assertSee('0 de 1 entregas')->assertDontSee('Marcar no recibido');
+        $this->actingAs($this->repartidor())->post(route('pedidos.no-recibido', $pedido->id), ['volver' => 'ruta'])
+            ->assertRedirect(route('rutas.show', $ruta->id));
+        $this->actingAs($this->usuario)->get(route('rutas.show', $ruta->id))->assertSee('De regreso')->assertSee('Finalizar ruta');
         $this->post(route('rutas.finalizar', $ruta->id))->assertSessionHasNoErrors();
 
         $this->get(route('rutas.index', ['q' => 'este']), ['X-Requested-With' => 'XMLHttpRequest'])
@@ -59,11 +60,32 @@ class RutaWebTest extends TestCase
         $this->get(route('rutas.index', ['q' => 'zzz']))->assertSee('No se encontraron rutas');
     }
 
+    public function test_personal_del_dia_y_sin_personal_libre_no_se_programa(): void
+    {
+        $this->actingAs($this->usuario)->get(route('rutas.index'))->assertOk()
+            ->assertSee('Conductores hoy')->assertSee('2 de 2 disponibles')->assertSee('href="'.route('rutas.create').'"', false);
+
+        // Rosa sale con Kevin y Elvin: Marvin queda libre, pero solo, sin repartidor.
+        $this->post(route('rutas.store'), $this->datos(['repartidores' => [$this->kevin->id, $this->elvin->id]]));
+        $this->get(route('rutas.index'))->assertSee('No hay repartidores disponibles')->assertSee('En RUT-000001')
+            ->assertSee('1 de 2 disponibles')->assertSee('0 de 2 disponibles')
+            ->assertDontSee('href="'.route('rutas.create').'"', false);
+        $this->get(route('rutas.create'))->assertRedirect(route('rutas.index'))->assertSessionHasErrors(['ruta' => 'No hay repartidores disponibles: el conductor no puede salir solo.']);
+
+        // Con Marvin también ocupado, falta conductor.
+        $this->post(route('rutas.update', Ruta::sole()->id), ['_method' => 'PUT'] + $this->datos(['repartidores' => [$this->kevin->id]]));
+        $this->post(route('rutas.store'), $this->datos(['vehiculo_id' => $this->pickup->id, 'conductor_id' => $this->marvin->id, 'repartidores' => [$this->elvin->id]]));
+        $this->get(route('rutas.index'))->assertSee('No hay conductores disponibles');
+
+        // Al cancelar una, su personal vuelve a estar libre.
+        $this->post(route('rutas.cancelar', Ruta::where('codigo', 'RUT-000002')->value('id')));
+        $this->get(route('rutas.create'))->assertOk();
+    }
+
     public function test_errores_cancelar_eliminar_y_restaurar(): void
     {
         $this->actingAs($this->usuario)->from(route('rutas.create'))->post(route('rutas.store'), [])
-            ->assertSessionHasErrors(['vehiculo_id' => 'El campo vehículo es obligatorio.', 'fecha'])
-            ->assertSessionDoesntHaveErrors('conductor_id'); // el conductor se puede asignar después
+            ->assertSessionHasErrors(['vehiculo_id' => 'El campo vehículo es obligatorio.', 'fecha', 'conductor_id', 'repartidores']);
 
         $this->post(route('rutas.store'), $this->datos());
         $ruta = Ruta::sole();

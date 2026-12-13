@@ -38,7 +38,7 @@
 
     {{-- Rango de fechas. --}}
     <section class="tarjeta mb-6 print:hidden" aria-label="Rango de fechas">
-        <form method="GET" action="{{ route('reportes.index') }}" class="flex flex-wrap items-end gap-3" novalidate>
+        <form method="GET" action="{{ route('reportes.index') }}" class="flex flex-wrap items-end gap-3" novalidate data-form-reporte>
             <div>
                 <label for="desde" class="etiqueta">Desde</label>
                 <input id="desde" name="desde" type="date" value="{{ old('desde', $r['desde']) }}" max="{{ $hoy->toDateString() }}" class="campo"
@@ -49,7 +49,14 @@
                 <input id="hasta" name="hasta" type="date" value="{{ old('hasta', $r['hasta']) }}" max="{{ $hoy->toDateString() }}" class="campo"
                        @error('hasta') aria-invalid="true" aria-describedby="hasta-error" @enderror>
             </div>
-            <button type="submit" class="btn btn-primario">Generar</button>
+            <button type="submit" class="btn btn-primario" data-ver-reporte>
+                <svg data-cargando class="hidden size-5 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3" />
+                    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                </svg>
+                <span data-texto>Ver reporte</span>
+            </button>
+            <p class="w-full text-sm text-tinta-suave">El reporte se actualiza al cambiar una fecha.</p>
             @error('desde')<p id="desde-error" class="campo-error w-full">{{ $message }}</p>@enderror
             @error('hasta')<p id="hasta-error" class="campo-error w-full">{{ $message }}</p>@enderror
         </form>
@@ -64,6 +71,15 @@
             @endforeach
         </div>
     </section>
+
+    @unless ($r['hay_datos'])
+        <div class="aviso-atencion mb-6" role="status">
+            No hay ventas ni compras del {{ $fecha($r['desde']) }} al {{ $fecha($r['hasta']) }}.
+            @if ($r['registros']['desde'])
+                Los movimientos registrados van del {{ $fecha($r['registros']['desde']) }} al {{ $fecha($r['registros']['hasta']) }}.
+            @endif
+        </div>
+    @endunless
 
     {{-- Resumen. --}}
     <ul class="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4" aria-label="Resumen del periodo">

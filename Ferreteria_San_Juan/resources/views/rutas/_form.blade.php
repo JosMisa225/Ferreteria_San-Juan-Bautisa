@@ -46,22 +46,22 @@
     <fieldset class="rounded-lg border border-slate-200 p-4">
         <legend class="px-1 text-lg font-medium">Conductor</legend>
         <label for="conductor_id" class="sr-only">Conductor</label>
-        <select id="conductor_id" name="conductor_id" class="campo" data-lista="conductores" data-vacio="— Asignar después —"
+        <select id="conductor_id" name="conductor_id" class="campo" data-lista="conductores" data-vacio="— Seleccione —" required
                 @error('conductor_id') aria-invalid="true" aria-describedby="conductor_id-error" @enderror>
-            <option value="">— Asignar después —</option>
+            <option value="">— Seleccione —</option>
             @foreach ($libres['conductores'] as $empleado)
                 <option value="{{ $empleado['id'] }}" @selected($conductorElegido === (string) $empleado['id'])
                         @disabled($empleado['ocupado'] && $conductorElegido !== (string) $empleado['id'])>{{ $etiqueta($empleado) }}</option>
             @endforeach
         </select>
         @error('conductor_id')<p id="conductor_id-error" class="campo-error">{{ $message }}</p>@enderror
-        <p class="mt-2 text-sm text-tinta-suave">Empleados con cargo {{ implode(' o ', config('ferreteria.rutas.cargos_conductor')) }}. Puede asignarse después, pero es obligatorio para iniciar la ruta.</p>
+        <p class="mt-2 text-sm text-tinta-suave">Empleados con cargo {{ implode(' o ', config('ferreteria.rutas.cargos_conductor')) }}. Obligatorio: sin conductor no hay viaje.</p>
     </fieldset>
 
     <fieldset class="rounded-lg border border-slate-200 p-4" aria-describedby="repartidores-ayuda">
         <legend class="px-1 text-lg font-medium">Repartidores y ayudantes</legend>
         <p id="repartidores-ayuda" class="mb-2 text-sm text-tinta-suave">
-            Hasta {{ $maximo }}. Empleados con cargo {{ implode(' o ', config('ferreteria.rutas.cargos_repartidor')) }}; el ayudante va a cargar y descargar, sin acceso al sistema.
+            Al menos uno y hasta {{ $maximo }}. Empleados con cargo {{ implode(' o ', config('ferreteria.rutas.cargos_repartidor')) }}; el ayudante va a cargar y descargar, sin acceso al sistema.
         </p>
         @error('repartidores')<p class="mb-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
         @foreach ($errors->get('repartidores.*') as $mensajes)

@@ -53,7 +53,7 @@ class PanelTest extends TestCase
         $this->comoActor($this->usuario, fn () => app(VentaService::class)->anular($anulada->id, 'Error de digitación'));
 
         $ruta = $this->crearRuta();
-        $this->comoActor($this->usuario, function () use ($ruta) {
+        $sinFecha = $this->comoActor($this->usuario, function () use ($ruta) {
             $pedidos = app(PedidoService::class);
             $linea = ['detalles' => [['producto_id' => $this->martillo->id, 'cantidad' => '1']]];
             $sinFecha = $pedidos->crear($this->datos($linea));
@@ -65,9 +65,11 @@ class PanelTest extends TestCase
                 $pedidos->asignarRuta($pedido->id, $ruta->id);
             }
             app(RutaService::class)->iniciar($ruta->id);
-            $pedidos->entregar($sinFecha->id); // genera una venta de L 213.33
-            $pedidos->crear($this->datos($linea));
+
+            return $sinFecha;
         });
+        $this->comoActor($this->repartidor(), fn () => app(PedidoService::class)->entregar($sinFecha->id)); // genera una venta de L 213.33
+        $this->comoActor($this->usuario, fn () => app(PedidoService::class)->crear($this->datos(['detalles' => [['producto_id' => $this->martillo->id, 'cantidad' => '1']]])));
 
         // Existencias: martillo 10-2-2-1-1 = 4 y llave 5-1.5-1.5 = 2; ambos con mínimo 5.
         Sanctum::actingAs($this->usuario);

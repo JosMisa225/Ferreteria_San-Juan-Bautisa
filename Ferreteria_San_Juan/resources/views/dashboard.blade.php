@@ -149,28 +149,4 @@
             @endforelse
         </section>
     </div>
-
-    {{-- Accesos a los módulos del sistema, en el orden del planteamiento, con sus pestañas. --}}
-    <section class="mt-8" aria-labelledby="titulo-modulos">
-        <h2 id="titulo-modulos" class="titulo mb-4 text-xl sm:text-2xl">Módulos</h2>
-        <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            @foreach (\App\Support\Modulos::visibles(auth()->user()) as $modulo)
-                <li class="tarjeta group relative flex flex-col gap-3 overflow-hidden border-t-4 border-t-marca-viva">
-                    <div class="flex items-center gap-3">
-                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-acero text-marca-viva shadow-md transition-colors group-hover:bg-marca group-hover:text-white">
-                            <x-icono :nombre="$modulo['icono']" class="size-6" />
-                        </span>
-                        <div>
-                            <a href="{{ route($modulo['pestanas'][0][0].'.index') }}" class="text-lg font-semibold text-tinta after:absolute after:inset-0 hover:text-marca">{{ $modulo['nombre'] }}</a>
-                        </div>
-                    </div>
-                    <p class="flex flex-wrap gap-1.5">
-                        @foreach ($modulo['pestanas'] as [, $texto])
-                            <span class="insignia bg-acero/5 text-acero">{{ $texto }}</span>
-                        @endforeach
-                    </p>
-                </li>
-            @endforeach
-        </ul>
-    </section>
 @endsection

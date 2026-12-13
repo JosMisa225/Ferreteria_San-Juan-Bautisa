@@ -35,7 +35,7 @@ class RutasSeeder extends Seeder
     /** [días desde hoy, ¿se cancela?, placa, DNI del conductor, DNI de repartidores y ayudantes, observación] */
     private const RUTAS = [
         [-3, false, 'HAA0001', self::ROSA, [self::KEVIN], '[Prueba 1] Entrega de cemento y arena en Choluteca centro'],
-        [-1, false, 'MAA0001', self::ROSA, [], '[Prueba 2] Entrega rápida de accesorios eléctricos'],
+        [-1, false, 'MAA0001', self::ROSA, [self::ELVIN], '[Prueba 2] Entrega rápida de accesorios eléctricos'],
         [-1, true, 'HAA0002', self::MARVIN, [self::KEVIN], '[Prueba 3] Cancelada por lluvia'],
         [0, false, 'HAA0003', self::ROSA, [self::ELVIN], '[Prueba 4] Reparto de bloques y varillas'],
         [1, false, 'HAA0001', self::ROSA, [self::KEVIN, self::ELVIN], '[Prueba 5] Entregas programadas para mañana'],

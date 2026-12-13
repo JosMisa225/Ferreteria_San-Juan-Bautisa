@@ -17,6 +17,14 @@ abstract class TestCase extends BaseTestCase
     /**
      * Administrador inicial de pruebas (se crea una vez por prueba).
      */
+    private ?User $repartidorDePrueba = null;
+
+    /** Cuenta con rol Repartidor: la única que marca entregas a domicilio. */
+    protected function repartidor(): User
+    {
+        return $this->repartidorDePrueba ??= $this->crearUsuario(rol: Rol::REPARTIDOR);
+    }
+
     protected function administrador(): User
     {
         return User::where('email', 'admin@pruebas.test')->first()

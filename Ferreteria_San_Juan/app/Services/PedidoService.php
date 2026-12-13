@@ -11,6 +11,7 @@ use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\Ruta;
 use App\Models\Venta;
+use App\Queries\RutaQuery;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -180,6 +181,9 @@ class PedidoService
             $this->exigirEstado($pedido, 'La ruta solo se cambia antes de que el pedido salga.', ...self::PUEDE_CAMBIAR_RUTA);
             if (! $pedido->esADomicilio()) {
                 $this->rechazar('Un pedido para retirar en tienda no lleva ruta.', 'vehiculo_id');
+            }
+            if ($falta = app(RutaQuery::class)->faltaPersonal($datos['fecha'])) {
+                $this->rechazar($falta, 'fecha');
             }
 
             $ruta = app(RutaService::class)->crear([

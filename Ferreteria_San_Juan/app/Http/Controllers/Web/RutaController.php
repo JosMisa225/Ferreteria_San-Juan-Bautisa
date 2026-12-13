@@ -38,11 +38,17 @@ class RutaController extends Controller
             'filtros' => $filtros,
             'estados' => $this->consulta->estados(),
             'vehiculos' => $this->consulta->vehiculosConRutas(),
+            'personal' => $personal = $this->consulta->disponibilidad(today()->toDateString()),
+            'faltaPersonal' => $this->consulta->faltaPersonal(today()->toDateString(), $personal),
         ]);
     }
 
-    public function create(): View
+    public function create(): View|RedirectResponse
     {
+        if ($falta = $this->consulta->faltaPersonal(today()->toDateString())) {
+            return redirect()->route('rutas.index')->withErrors(['ruta' => $falta]);
+        }
+
         return view('rutas.create', ['ruta' => new Ruta(['fecha' => today()])]);
     }
 

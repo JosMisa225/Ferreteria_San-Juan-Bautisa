@@ -4553,7 +4553,7 @@
               "mode": "raw",
               "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona norte\",\n    \"conductor_id\": 5,\n    \"repartidores\": [\n        6\n    ]\n}"
             },
-            "description": "201. Código, estado y horas los asigna el servidor. La fecha no puede ser anterior a hoy. conductor_id es opcional (cargo Conductor; se puede asignar después, pero sin conductor la ruta no se inicia) y hasta 4 repartidores (cargo Repartidor o Bodeguero), sin repetir. Ni el vehículo ni el personal pueden ir en otra ruta programada o en curso ese día. Un usuario con rol Repartidor solo ve las rutas en las que participa."
+            "description": "201. Código, estado y horas los asigna el servidor. La fecha no puede ser anterior a hoy. conductor_id es obligatorio (cargo Conductor) y lleva de 1 a 4 repartidores (cargo Repartidor o Ayudante), sin repetir: sin conductor, o con el conductor solo, no hay viaje. Ni el vehículo ni el personal pueden ir en otra ruta programada o en curso ese día. Un usuario con rol Repartidor solo ve las rutas en las que participa."
           },
           "response": [
             {
@@ -5135,7 +5135,7 @@
               "mode": "raw",
               "raw": "{\n    \"fecha\": \"{{fecha_entrega}}\",\n    \"vehiculo_id\": 1\n}"
             },
-            "description": "201. Programa una ruta nueva (sin conductor ni repartidores) para la fecha y el vehículo, y le asigna el pedido. El conductor y los repartidores se asignan después en Rutas (PUT /rutas/{id}); sin conductor la ruta no se puede iniciar."
+            "description": "201. Programa una ruta nueva (sin conductor ni repartidores) para la fecha y el vehículo, y le asigna el pedido. 422 en fecha si ese día no queda un conductor y un repartidor libres. El conductor y los repartidores se asignan después en Rutas (PUT /rutas/{id}); sin conductor la ruta no se puede iniciar."
           },
           "response": []
         },
