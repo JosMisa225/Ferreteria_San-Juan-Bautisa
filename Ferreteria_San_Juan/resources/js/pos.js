@@ -1,12 +1,13 @@
 // Catálogo del punto de venta: tarjetas con foto que se cargan del servidor
 // (GET /buscar/catalogo), con búsqueda al escribir, filtro por categoría y
-// «Ver más». Al tocar una tarjeta se agrega el producto a la venta
-// (evento «agregar-producto», que atiende cotizacion-lineas.js).
+// «Ver más». Al tocar una tarjeta se agrega el producto a la venta o al
+// pedido (evento «agregar-producto», que atiende cotizacion-lineas.js).
 const lempiras = new Intl.NumberFormat('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function iniciarPos(panel) {
-    const form = document.querySelector('[data-form-venta]');
+    const form = panel.closest('form') ?? document.querySelector('[data-form-venta]');
     if (!form) return;
+    const destino = panel.dataset.destino === 'pedido' ? 'al pedido' : 'a la venta';
     const buscar = panel.querySelector('[data-pos-buscar]');
     const categoria = panel.querySelector('[data-pos-categoria]');
     const lista = panel.querySelector('[data-pos-lista]');
@@ -83,7 +84,7 @@ export function iniciarPos(panel) {
             lista.append(...data.map(tarjeta));
             siguiente = proxima;
             mas.classList.toggle('hidden', !proxima);
-            estado.textContent = lista.children.length ? 'Toque un producto para agregarlo a la venta.' : 'No se encontraron productos.';
+            estado.textContent = lista.children.length ? `Toque un producto para agregarlo ${destino}.` : 'No se encontraron productos.';
         } catch {
             if (actual === turno) estado.textContent = 'No se pudieron cargar los productos. Puede usar el buscador de cada línea.';
         } finally {

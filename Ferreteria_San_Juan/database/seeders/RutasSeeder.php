@@ -24,7 +24,7 @@ class RutasSeeder extends Seeder
 
     private const JULIO = '0601198700803';
 
-    /** [días desde hoy, estado final, placa, DNI del conductor, DNI de ayudantes, observación] */
+    /** [días desde hoy, estado final, placa, DNI del conductor, DNI de repartidores, observación] */
     private const RUTAS = [
         [-3, Ruta::FINALIZADA, 'HAA0001', self::ROSA, [self::KEVIN], '[Prueba 1] Entrega de cemento y arena en Choluteca centro'],
         [-1, Ruta::FINALIZADA, 'MAA0001', self::ROSA, [], '[Prueba 2] Entrega rápida de accesorios eléctricos'],
@@ -44,7 +44,7 @@ class RutasSeeder extends Seeder
         try {
             Auth::setUser($admin);
 
-            foreach (self::RUTAS as [$dias, $estado, $placa, $dniConductor, $dniAyudantes, $observacion]) {
+            foreach (self::RUTAS as [$dias, $estado, $placa, $dniConductor, $dniRepartidores, $observacion]) {
                 if (Ruta::withTrashed()->where('observacion', $observacion)->exists()) {
                     continue;
                 }
@@ -55,7 +55,7 @@ class RutasSeeder extends Seeder
                     'fecha' => $fecha->toDateString(),
                     'observacion' => $observacion,
                     'conductor_id' => $this->empleado($dniConductor),
-                    'ayudantes' => array_map(fn ($dni) => $this->empleado($dni), $dniAyudantes),
+                    'repartidores' => array_map(fn ($dni) => $this->empleado($dni), $dniRepartidores),
                 ]);
 
                 match ($estado) {

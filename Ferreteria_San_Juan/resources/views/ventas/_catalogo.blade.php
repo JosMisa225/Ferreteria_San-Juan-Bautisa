@@ -1,11 +1,17 @@
 {{--
     Catálogo del punto de venta: tarjetas de productos con foto. Al tocar una,
-    se agrega a la venta (o suma 1 si ya está). Lo maneja resources/js/pos.js
-    con GET /buscar/catalogo. Sin JavaScript, la venta se arma con los
-    buscadores de cada línea.
+    se agrega al formulario donde está (venta o pedido) o suma 1 si ya está.
+    Lo maneja resources/js/pos.js con GET /buscar/catalogo. Sin JavaScript se
+    usan los buscadores de cada línea.
+
+    $destino: «venta» (por defecto, tarjeta propia) o «pedido» (dentro del formulario).
 --}}
-<section class="tarjeta hidden space-y-4" data-pos data-url="{{ route('buscar.catalogo') }}" aria-labelledby="catalogo-titulo">
-    <h2 id="catalogo-titulo" class="text-lg font-semibold">Productos</h2>
+@php($destino ??= 'venta')
+<section class="{{ $destino === 'venta' ? 'tarjeta' : 'rounded-lg bg-slate-50 p-3' }} hidden space-y-4" data-pos data-destino="{{ $destino }}"
+         data-url="{{ route('buscar.catalogo') }}" aria-label="Catálogo de productos">
+    @if ($destino === 'venta')
+        <h2 class="text-lg font-semibold">Productos</h2>
+    @endif
     <div class="grid gap-3 sm:grid-cols-3">
         <div class="sm:col-span-2">
             <label for="pos-buscar" class="sr-only">Buscar producto</label>
@@ -26,6 +32,6 @@
         </div>
     </div>
     <p class="text-sm text-tinta-suave" data-pos-estado aria-live="polite">Cargando productos…</p>
-    <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4" data-pos-lista role="list"></ul>
+    <ul class="grid grid-cols-2 gap-3 {{ $destino === 'venta' ? 'sm:grid-cols-3 2xl:grid-cols-4' : 'sm:grid-cols-4 lg:grid-cols-6' }}" data-pos-lista role="list"></ul>
     <button type="button" class="btn btn-secundario hidden w-full" data-pos-mas>Ver más productos</button>
 </section>

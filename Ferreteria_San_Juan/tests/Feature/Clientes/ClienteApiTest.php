@@ -159,6 +159,7 @@ class ClienteApiTest extends TestCase
         foreach (range(1, 11) as $i) {
             $this->postJson('/api/clientes', $this->natural([
                 'dni' => sprintf('08011999%05d', $i), 'nombre' => 'Persona', 'correo' => "p{$i}@example.com",
+                'telefonos' => [sprintf('9999-%04d', $i)], // cada persona con su propio número
             ]))->assertCreated();
         }
         $this->postJson('/api/clientes', $this->juridico())->assertCreated();

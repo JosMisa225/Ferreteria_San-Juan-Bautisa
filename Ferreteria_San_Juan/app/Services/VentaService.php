@@ -124,7 +124,7 @@ class VentaService
             'subtotal' => $pedido->subtotal(),
             'impuesto' => $pedido->impuesto(),
             'total' => $total,
-            'monto_recibido' => $efectivo ? max((float) ($pedido->paga_con ?? 0), $total) : null,
+            'monto_recibido' => $efectivo ? $total : null, // el repartidor cobró el total
         ]);
         foreach ($pedido->detalles as $linea) {
             $venta->detalles()->create($linea->only(['producto_id', 'cantidad', 'precio_unitario']));
@@ -132,24 +132,6 @@ class VentaService
         $this->emitirFactura($venta);
 
         return $venta;
-    }
-
-    /**
-     * Solo se corrige el cobro (método, monto recibido o referencia): los
-     * montos y líneas de una venta facturada no se modifican (para eso se anula).
-     *
-     * @param  array{metodo_pago_id:int, monto_recibido?:float|string|null, referencia_pago?:string|null}  $datos
-     */
-    public function actualizar(int $id, array $datos): Venta
-    {
-        return DB::transaction(function () use ($id, $datos) {
-            $venta = Venta::with('estado')->lockForUpdate()->findOrFail($id);
-            $this->exigirPagada($venta, 'Solo se puede editar una venta pagada.');
-
-            $venta->update($this->cobro($datos, (float) $venta->total));
-
-            return $venta->load(self::RELACIONES);
-        });
     }
 
     /**

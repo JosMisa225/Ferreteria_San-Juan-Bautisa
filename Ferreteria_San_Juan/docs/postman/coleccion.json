@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Ferretería San Juan Bautista - API",
-    "description": "API protegida con Laravel Sanctum.\n\n1. Ajuste la variable base_url (por defecto http://localhost:8000/api).\n2. Ejecute Autenticación > Login con un usuario existente. El script de prueba guarda el token en la variable token.\n3. Las demás peticiones envían Authorization: Bearer {{token}}.\n\nEl token dura 2 horas. No guarde tokens reales ni contraseñas en esta colección.\n\nCada rol usa solo sus módulos: si no tiene permiso, la API responde 403 «Su rol no tiene permiso para esta acción.» El Administrador puede todo; la lista está en config/permisos.php.",
+    "description": "API protegida con Laravel Sanctum.\n\n1. Ajuste la variable base_url (por defecto http://localhost:8000/api).\n2. Ejecute Autenticación > Login con un usuario existente. El script de prueba guarda el token en la variable token.\n3. Las demás peticiones envían Authorization: Bearer {{token}}.\n\nEl token dura 2 horas. No guarde tokens reales ni contraseñas en esta colección.\n\nCada rol usa solo sus módulos: si no tiene permiso, la API responde 403 «Su rol no tiene permiso para esta acción.» El Administrador puede todo; la lista está en config/permisos.php. Roles: Administrador, Cajero/Vendedor, Bodeguero y Repartidor (solo ve sus rutas y los pedidos de ellas).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -1548,7 +1548,7 @@
                 "1"
               ]
             },
-            "description": "Con líneas, subtotales, empleado y total."
+            "description": "Además de total (subtotal sin ISV), la respuesta trae impuesto (ISV) y total_con_isv."
           },
           "response": []
         },
@@ -1574,6 +1574,31 @@
               ]
             },
             "description": "Todo lo que lleva la hoja impresa: emisor, cliente, líneas, subtotal, ISV que se sumará al venderla, total y total en letras. En la web: /cotizaciones/{id}/imprimir."
+          },
+          "response": []
+        },
+        {
+          "name": "Descargar cotización en PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/pdf"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cotizaciones/1/pdf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cotizaciones",
+                "1",
+                "pdf"
+              ]
+            },
+            "description": "Descarga la hoja de la cotización como PDF (Cotizacion-{codigo}.pdf), con subtotal, ISV y total. En Postman use «Send and Download»."
           },
           "response": []
         },
@@ -1830,7 +1855,7 @@
                 "1"
               ]
             },
-            "description": "Con líneas, vendedor, factura, subtotal, ISV y total."
+            "description": "Con líneas, vendedor, factura, subtotal, ISV y total. El cobro (método, monto recibido y referencia) no se edita: si hubo un error, anule la venta y regístrela de nuevo."
           },
           "response": []
         },
@@ -1856,6 +1881,32 @@
               ]
             },
             "description": "Datos completos para imprimir la factura. 404 si la venta no tiene factura."
+          },
+          "response": []
+        },
+        {
+          "name": "Descargar factura en PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/pdf"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ventas/1/factura/pdf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas",
+                "1",
+                "factura",
+                "pdf"
+              ]
+            },
+            "description": "Descarga la factura como archivo PDF (Factura-{numero}.pdf). 404 si la venta no tiene factura. En Postman use «Send and Download»."
           },
           "response": []
         },
@@ -1946,38 +1997,6 @@
               "body": "{\n    \"message\": \"Esta cotización ya se convirtió en venta.\",\n    \"errors\": {\"cotizacion_id\": [\"Esta cotización ya se convirtió en venta.\"]}\n}"
             }
           ]
-        },
-        {
-          "name": "Corregir el cobro",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n    \"metodo_pago_id\": 1,\n    \"monto_recibido\": \"1000.00\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/ventas/1",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "ventas",
-                "1"
-              ]
-            },
-            "description": "Solo ventas Pagadas; productos y montos no se modifican."
-          },
-          "response": []
         },
         {
           "name": "Anular venta",
@@ -2469,7 +2488,7 @@
                 "proveedores"
               ]
             },
-            "description": "categorias: ids de las categorías que surte (al menos una). Al registrar una compra solo se aceptan productos de esas categorías. contacto: nombre de quien atiende (opcional). El correo no puede ser de otra persona, empresa o cuenta."
+            "description": "categorias: ids de las categorías que surte (al menos una). Al registrar una compra solo se aceptan productos de esas categorías. contacto: nombre de quien atiende (opcional). El correo no puede ser de otra persona, empresa o cuenta. El teléfono y la razón social no pueden ser de otra empresa o persona, ni el RTN de una persona. Si el RTN ya es de un cliente jurídico, la respuesta 422 lo dice y pide confirmar_rtn: la empresa queda como cliente y proveedor con los mismos datos."
           },
           "response": [
             {
@@ -2708,7 +2727,7 @@
                 "compras"
               ]
             },
-            "description": "201. Suma la existencia."
+            "description": "201. Suma la existencia. numero_factura_proveedor con el formato de la SAR (000-001-01-00001234); 16 dígitos seguidos se guardan con sus guiones."
           },
           "response": [
             {
@@ -3496,7 +3515,7 @@
                 }
               ]
             },
-            "description": "Estados, y vehículos, conductores y ayudantes (filtrados por cargo, ver config/ferreteria.php) con «ocupado»: el código de la ruta programada o en curso en que ya van esa fecha, o null si están libres."
+            "description": "Estados, y vehículos, conductores y repartidores (filtrados por cargo, ver config/ferreteria.php) con «ocupado»: el código de la ruta programada o en curso en que ya van esa fecha, o null si están libres."
           },
           "response": []
         },
@@ -3548,9 +3567,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona norte\",\n    \"conductor_id\": 5,\n    \"ayudantes\": [\n        6\n    ]\n}"
+              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona norte\",\n    \"conductor_id\": 5,\n    \"repartidores\": [\n        6\n    ]\n}"
             },
-            "description": "201. Código, estado y horas los asigna el servidor. La fecha no puede ser anterior a hoy. Un conductor (cargo Conductor) y hasta 4 ayudantes (cargo Ayudante o Bodeguero), sin repetir. Ni el vehículo ni el personal pueden ir en otra ruta programada o en curso ese día."
+            "description": "201. Código, estado y horas los asigna el servidor. La fecha no puede ser anterior a hoy. conductor_id es opcional (cargo Conductor; se puede asignar después, pero sin conductor la ruta no se inicia) y hasta 4 repartidores (cargo Repartidor o Bodeguero), sin repetir. Ni el vehículo ni el personal pueden ir en otra ruta programada o en curso ese día. Un usuario con rol Repartidor solo ve las rutas en las que participa."
           },
           "response": [
             {
@@ -3593,7 +3612,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona sur\",\n    \"conductor_id\": 5,\n    \"ayudantes\": [\n        6\n    ]\n}"
+              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona sur\",\n    \"conductor_id\": 5,\n    \"repartidores\": [\n        6\n    ]\n}"
             },
             "description": "Reemplazo completo, personal incluido. Solo rutas programadas. La propia ruta no cuenta como ocupación."
           },
@@ -3918,9 +3937,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"cliente_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"observacion\": \"Llamar antes de llegar\",\n    \"paga_con\": \"1000.00\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
+              "raw": "{\n    \"cliente_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"observacion\": \"Llamar antes de llegar\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
             },
-            "description": "paga_con (opcional, solo efectivo): con cuánto pagará el cliente, para que el repartidor lleve cambio; debe alcanzar para el total a cobrar."
+            "description": "201. A domicilio exige la dirección del cliente; el costo de envío es opcional."
           },
           "response": [
             {
@@ -3964,7 +3983,7 @@
               "mode": "raw",
               "raw": "{\n    \"cliente_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 2,\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
             },
-            "description": "paga_con (opcional, solo efectivo): con cuánto pagará el cliente, para que el repartidor lleve cambio; debe alcanzar para el total a cobrar."
+            "description": "201. El cliente lo retira en la tienda: sin dirección ni costo de envío."
           },
           "response": []
         },
@@ -4038,9 +4057,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"cliente_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"observacion\": \"Llamar antes de llegar\",\n    \"paga_con\": \"1000.00\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
+              "raw": "{\n    \"cliente_id\": 1,\n    \"metodo_pago_id\": 1,\n    \"tipo_entrega_id\": 1,\n    \"direccion_cliente_id\": 1,\n    \"costo_envio\": \"80.00\",\n    \"fecha_entrega_estimada\": \"{{fecha_entrega}}\",\n    \"observacion\": \"Llamar antes de llegar\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        }\n    ]\n}"
             },
-            "description": "paga_con (opcional, solo efectivo): con cuánto pagará el cliente, para que el repartidor lleve cambio; debe alcanzar para el total a cobrar."
+            "description": "Solo pedidos en estado Recibido. Reemplaza los datos y las líneas."
           },
           "response": [
             {
@@ -4101,6 +4120,39 @@
               "body": "{\n    \"message\": \"Elija una ruta programada.\",\n    \"errors\": {\n        \"ruta_id\": [\n            \"Elija una ruta programada.\"\n        ]\n    }\n}"
             }
           ]
+        },
+        {
+          "name": "Crear ruta nueva para el pedido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pedidos/1/ruta-nueva",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pedidos",
+                "1",
+                "ruta-nueva"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"fecha\": \"{{fecha_entrega}}\",\n    \"vehiculo_id\": 1\n}"
+            },
+            "description": "201. Programa una ruta nueva (sin conductor ni repartidores) para la fecha y el vehículo, y le asigna el pedido. El conductor y los repartidores se asignan después en Rutas (PUT /rutas/{id}); sin conductor la ruta no se puede iniciar."
+          },
+          "response": []
         },
         {
           "name": "Preparar pedido (sale del inventario)",

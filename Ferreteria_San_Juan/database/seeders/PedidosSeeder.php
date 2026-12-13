@@ -169,7 +169,7 @@ class PedidosSeeder extends Seeder
             'fecha' => today()->toDateString(),
             'observacion' => self::RUTA_HOY,
             'conductor_id' => $this->empleadoPorDni('0601199300806'),
-            'ayudantes' => [$this->empleadoPorDni('0601200100805')],
+            'repartidores' => [$this->empleadoPorDni('0601200100805')],
         ]);
     }
 }

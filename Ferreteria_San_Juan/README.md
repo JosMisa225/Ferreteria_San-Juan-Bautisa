@@ -7,6 +7,7 @@ Proyecto final de Programación Web (ISC-305). Aplicación Laravel con pantallas
 - PHP 8.3 o superior (probado con PHP 8.5) y Composer
 - Node.js y npm (para compilar Tailwind con Vite)
 - MySQL (configuración actual de `.env`); las pruebas usan SQLite en memoria
+- Los PDF usan `barryvdh/laravel-dompdf` (se instala con `composer install`; configuración en `config/dompdf.php`)
 
 ## Puesta en marcha
 
@@ -70,20 +71,22 @@ Además de la sesión o el token, cada ruta comprueba el rol del usuario (ver «
 
 La lista está en un solo archivo, `config/permisos.php`, y vale igual para la web y la API. Usa los nombres de ruta: `ventas.*` es todo el módulo y `ventas.anular` una acción.
 
-| Módulo | Administrador | Cajero/Vendedor | Bodeguero |
-|---|---|---|---|
-| Empleados y CAI | Todo | — | — |
-| Ventas | Todo | Ver y crear | — |
-| Cotizaciones | Todo | Todo | — |
-| Clientes y direcciones | Todo | Todo | Ver |
-| Pedidos | Todo | Todo | Ver, preparar y asignar ruta |
-| Productos | Todo | Ver | Todo |
-| Compras, proveedores y kardex | Todo | — | Todo |
-| Rutas y vehículos | Todo | Ver | Todo |
+| Módulo | Administrador | Cajero/Vendedor | Bodeguero | Repartidor |
+|---|---|---|---|---|
+| Empleados y CAI | Todo | — | — | — |
+| Ventas | Todo | Ver, crear y descargar factura | — | — |
+| Cotizaciones | Todo | Todo | — | — |
+| Clientes y direcciones | Todo | Todo | Ver | — |
+| Pedidos | Todo | Todo | Ver, preparar, regresar y asignar o crear ruta | Ver los de sus rutas, entregar y devolver |
+| Productos | Todo | Ver | Ver | — |
+| Compras, proveedores y kardex | Todo | — | — | — |
+| Rutas y vehículos | Todo | Ver | Todo | Ver solo las rutas en las que va |
 
 - El middleware `permiso` (`PermisoPorRol`) responde 403 si el rol no puede usar la ruta. Lo que no está en la lista queda prohibido: al crear un módulo hay que agregarlo.
 - El menú, los botones y el panel ocultan lo que el rol no puede usar, con `@can('usar', 'ventas.anular')`. Ocultar es solo comodidad; quien protege es el middleware.
-- **Cuentas de prueba:** `CuentasPruebaSeeder` crea `laura@ferreteria.test` y `oscar@ferreteria.test` (Cajero/Vendedor) y `julio@ferreteria.test` (Bodeguero), con la contraseña de `CUENTAS_PRUEBA_PASSWORD` en `.env`. Si está vacía, no las crea.
+- **Repartidor:** un *global scope* en `Ruta` y `Pedido` (`booted()`) filtra solas las consultas: el usuario con rol Repartidor solo ve las rutas en las que va (como conductor o repartidor) y los pedidos de esas rutas, en la web y en la API.
+- **Rol según el cargo** (`roles_por_cargo` en `config/permisos.php`): Administrador → Administrador; Cajero o Vendedor → Cajero/Vendedor; Bodeguero → Bodeguero; Conductor o Repartidor → Repartidor. Otro cargo no puede tener cuenta. `StoreEmpleadoRequest` lo comprueba.
+- **Cuentas de prueba:** `CuentasPruebaSeeder` crea `laura@ferreteria.test` y `oscar@ferreteria.test` (Cajero/Vendedor), `julio@ferreteria.test` (Bodeguero) y `kevin@ferreteria.test` (Repartidor), con la contraseña de `CUENTAS_PRUEBA_PASSWORD` en `.env`. Si está vacía, no las crea.
 
 ## Buscador de los formularios
 
@@ -103,7 +106,7 @@ Las listas largas de los formularios (clientes, productos y proveedores en venta
 
 ## Diseño de las pantallas
 
-Gris industrial con naranja de seguridad, definido con la skill `ui-ux-pro-max`. Blade y Tailwind, sin librerías de componentes.
+Azul marino y naranja del logo (`#0b2545` y `#f7770f`), definido con la skill `ui-ux-pro-max`. Blade y Tailwind, sin librerías de componentes. Los botones usan un naranja más oscuro (`#c2410c`) para que el texto blanco tenga buen contraste.
 
 | Pieza | Archivo |
 |---|---|
@@ -111,11 +114,14 @@ Gris industrial con naranja de seguridad, definido con la skill `ui-ux-pro-max`.
 | Menú lateral (desplegable en celular) | `resources/views/layouts/{app,_menu,_cuenta}.blade.php`; los enlaces nuevos se agregan en `_menu` |
 | Iconos | `<x-icono nombre="camion" />` (`resources/views/components/icono.blade.php`, Heroicons) |
 | Nombre del negocio | `config('ferreteria.nombre')` |
+| Logo | `public/img/logo.webp` (login y pestaña del navegador); `<x-emblema />` recorta el hexágono para el menú (`resources/views/components/emblema.blade.php`) |
+| Montos y cantidades | Campos de texto con teclado numérico, sin flechas (`data-numero`, `data-positivo`; `resources/js/numeros.js`): solo aceptan números con hasta 2 decimales y avisan al salir si el valor no es válido o no es mayor a 0. El servidor valida igual |
 
 - Las fuentes Fira Sans y Fira Code vienen de npm (`@fontsource`): tras actualizar el proyecto ejecute `npm install` y `npm run build`.
 - Los formularios marcan un campo con error mediante `aria-invalid="true"`; la clase `campo` le pone el borde rojo.
 - Todos los módulos usan estas clases. En celular, las líneas de venta, compra y cotización se apilan para ver cantidad y total sin desplazarse de lado.
 - **Idioma:** los mensajes de validación, la paginación y los errores están en español (`lang/es` y `lang/es.json`); el idioma se fija en `config/app.php`.
+- **Quién registró y editó:** los detalles muestran «13/12/2026 08:30 por Ana López (ana)» con `registradoPor()` y `editadoPor()` de `ModelBase` (`User::etiqueta()`), en lugar del número de usuario.
 - **Hora:** el sistema usa la de Honduras (`America/Tegucigalpa`, en `config/app.php`). Los registros creados antes de este cambio conservan su hora en UTC (6 horas más).
 
 ## Panel de inicio
@@ -162,7 +168,8 @@ CRUD sobre la migración `proveedores`, junto con `empresas`, `telefonos` y la p
 | Escrituras | `app/Services/ProveedorService.php` |
 | Web / API | `Web/ProveedorController`, vistas `resources/views/proveedores/*`; `Api/ProveedorController`, `ProveedorResource` |
 
-- **Empresa compartida**: si el RTN ya es de un cliente jurídico, el formulario pide confirmarlo («Sí, es la misma empresa», campo `confirmar_rtn`). Confirmado, el proveedor usa esa misma empresa **sin cambiar sus datos** y solo se le agregan los teléfonos nuevos.
+- **Empresa compartida**: si el RTN ya es de un cliente jurídico, el aviso lo dice claro («ya está registrada como CLIENTE») y pide confirmarlo («Sí, es la misma empresa», campo `confirmar_rtn`). Confirmado, la empresa queda como cliente y proveedor a la vez: usa el mismo registro **sin cambiar sus datos** y solo se le agregan los teléfonos nuevos. Los detalles enlazan «también es cliente» / «también es proveedor».
+- **Sin datos de otro dueño** (`app/Rules`): un teléfono no puede ser de otra persona o empresa (`TelefonoDisponible`), la razón social no puede repetirse en otra empresa (`RazonSocialDisponible`) y el RTN de una persona no sirve para una empresa (`RtnDisponible`). Lo mismo vale para clientes.
 - **Teléfonos**: de 1 a 5 por empresa, de 8 dígitos; al editar se conservan los que siguen, los quitados van a la papelera y se crean los nuevos.
 - **Qué surte**: se marcan sus categorías (al menos una). Al registrar una compra, el buscador solo ofrece productos de esas categorías (`GET /buscar/productos?proveedor_id=`) y el servidor rechaza los demás.
 - **Persona de contacto**: solo el nombre de quien atiende (opcional), junto al teléfono y correo de la empresa. No se registran personas con DNI para esto.
@@ -182,6 +189,7 @@ CRUD sobre las migraciones `compras` y `detalle_compra`. Cardinalidades: Compra 
 | Escrituras | `app/Services/CompraService.php`, usa `InventarioService` |
 | Web / API | `Web/CompraController`, vistas `resources/views/compras/*`; `Api/CompraController`, `CompraResource` |
 
+- **Factura del proveedor** con el formato de la SAR, `000-001-01-00001234` (`StoreCompraRequest::REGEX_FACTURA`); si se escriben los 16 dígitos seguidos, se guardan con sus guiones. Textos como «HOLA» se rechazan.
 - **Registrar** suma la cantidad de cada línea a la existencia del producto («Entrada por compra», con la fecha de la compra). El empleado es el usuario autenticado y el total no se guarda: es la suma de cantidad × costo.
 - **Editar** solo cambia la factura del proveedor, la fecha y la observación; el proveedor y las líneas ya movieron el inventario.
 - **Eliminar** (papelera) resta la mercadería con un «Ajuste negativo» ligado a la compra; si ya se vendió y no alcanza la existencia, no se elimina. **Restaurar** la vuelve a sumar.
@@ -279,8 +287,8 @@ CRUD sobre las migraciones `vehiculos`, `modelos_vehiculo` y `marcas_vehiculo`. 
 | Escrituras | `app/Services/VehiculoService.php` (vehículo + marca y modelo en una transacción) |
 | Web / API | `Web/VehiculoController`, vistas `resources/views/vehiculos/*`; `Api/VehiculoController`, `VehiculoResource` |
 
-- **Marca y modelo** se escriben en el formulario con sugerencias: la marca filtra los modelos (`resources/js/vehiculo-form.js`). `CatalogosSeeder` trae marcas y modelos comunes con su tipo. Si existen se reutilizan sin distinguir mayúsculas; si no, se crean al guardar. No tienen pantalla propia.
-- **Tipo**: lo define el modelo. Con un modelo ya registrado el tipo se completa solo y el que se envíe se ignora; `tipo_vehiculo_id` solo es obligatorio para un modelo nuevo.
+- **Orden del formulario: tipo → marca → modelo.** El tipo filtra las marcas sugeridas y la marca filtra los modelos (`resources/js/vehiculo-form.js`). `CatalogosSeeder` trae marcas y modelos comunes con su tipo. Si existen se reutilizan sin distinguir mayúsculas; si no, se crean al guardar. No tienen pantalla propia.
+- **Tipo**: pertenece al modelo. Si se escribe un modelo ya registrado de otro tipo, el formulario lo avisa y usa el del modelo; el servidor ignora el tipo enviado para un modelo registrado y solo lo exige para un modelo nuevo.
 - **Placa** única (también frente a la papelera), de 5 a 10 letras y números; se guarda en mayúsculas, sin espacios ni guiones: `haa-1234` y `HAA 1234` son `HAA1234`.
 - **Año** (número de 4 dígitos, de 1950 al próximo año, `Vehiculo::ANIO_MINIMO`; se aceptan vehículos de segunda) y **color** (lista cerrada `Vehiculo::COLORES`) son opcionales. Restaurar exige que el tipo, el modelo y la marca estén activos.
 - **Búsqueda al escribir** por placa, marca, modelo o color; **filtros** por tipo, marca y papelera; 15 por página (en la API, `per_page`: 10/15/25/50).
@@ -299,8 +307,8 @@ CRUD sobre las migraciones `rutas` y `ruta_empleados`. Cardinalidades: Ruta → 
 | Web / API | `Web/RutaController`, vistas `resources/views/rutas/*`; `Api/RutaController`, `RutaResource` |
 
 - **Estados:** Programada → En curso → Finalizada, o Programada → Cancelada. Solo cambian con «Iniciar», «Finalizar» y «Cancelar»; el servidor registra las horas de salida y regreso.
-- **Iniciar** exige que sea el día programado y que ni el vehículo ni el personal estén en otra ruta en curso.
-- **Personal:** un conductor (`conductor_id`) y hasta 4 ayudantes (`ayudantes`, lista de ids), en cajas separadas. El cargo decide quién puede ir en cada papel: por defecto conduce el cargo Conductor y ayudan Ayudante o Bodeguero (`config/ferreteria.php`, clave `rutas`).
+- **Iniciar** exige que sea el día programado, que tenga conductor y que ni el vehículo ni el personal estén en otra ruta en curso.
+- **Personal:** un conductor (`conductor_id`, opcional al programar: «— Asignar después —») y hasta 4 repartidores (`repartidores`, lista de ids), en cajas separadas. El cargo decide quién puede ir en cada papel: por defecto conduce el cargo Conductor y ayudan Repartidor o Bodeguero (`config/ferreteria.php`, clave `rutas`).
 - **Disponibilidad por fecha:** un vehículo o empleado no puede ir en dos rutas programadas o en curso el mismo día. El formulario muestra lo ocupado ese día («ocupado en RUT-000003») y, al cambiar la fecha, lo vuelve a consultar (`GET /rutas/disponibilidad?fecha=`, `resources/js/ruta-form.js`). El servidor lo comprueba de nuevo al guardar (`RutaService`).
 - Solo se editan rutas programadas (fecha de hoy en adelante) y solo se eliminan programadas o canceladas. Restaurar exige vehículo y personal activos.
 - No se puede eliminar un vehículo ni dar de baja a un empleado con rutas programadas o en curso.
@@ -321,7 +329,7 @@ CRUD sobre las migraciones `pedidos` y `detalle_pedido`. Lo usan los empleados p
 | Web / API | `Web/PedidoController`, vistas `resources/views/pedidos/*`, `resources/js/pedido-form.js`; `Api/PedidoController`, `PedidoResource` |
 
 - **Dos formas de registrarlo:**
-  - *Encargo* por WhatsApp o llamada (se paga al recibir): usa el precio de venta vigente. Al editar, los productos que ya estaban conservan su precio. En efectivo se puede anotar **«Paga con»** (`paga_con`) para que el repartidor lleve el cambio; debe alcanzar para el total a cobrar.
+  - *Encargo* por WhatsApp o llamada (se paga al recibir): usa el precio de venta vigente. Al editar, los productos que ya estaban conservan su precio. Los productos se agregan tocando las tarjetas del catálogo, igual que en el punto de venta (`ventas/_catalogo.blade.php` con `destino = pedido`).
   - *Entrega de una venta*: desde una venta pagada, con «Programar entrega a domicilio». **Siempre es a domicilio**: si el cliente se lo lleva no hace falta pedido. Solo lleva productos de esa venta y hasta lo que falte por entregar; no mueve inventario porque ya salió con la venta.
   - No hay «canal»: el sistema guarda solo `desde_venta` (sí/no), que decide si el pedido mueve inventario.
 - **Estados:** Recibido → Preparando → En ruta → Entregado; si se retira en tienda, pasa de Preparando a Entregado. Recibido y Preparando pueden cancelarse. **«Volver a recibido»** deshace una preparación hecha por error. «No se entregó» lo regresa a Preparando, sin ruta. La ficha del pedido dice cuál es el siguiente paso.
@@ -331,7 +339,8 @@ CRUD sobre las migraciones `pedidos` y `detalle_pedido`. Lo usan los empleados p
 - La **entrega estimada** es obligatoria y no puede estar en el pasado; un pedido atrasado se puede editar sin cambiarla.
 - Solo se editan los recibidos y solo se eliminan recibidos o cancelados. No se puede anular una venta ni eliminar un cliente o una dirección con pedidos pendientes.
 - **Búsqueda al escribir** por código, cliente, DNI, RTN, dirección o ruta; **filtros** por estado, tipo de entrega, origen (encargo o venta), fechas y papelera (en la API también `ruta_id` y `venta_id`); 15 por página (en la API, `per_page`: 10/15/25/50).
-- **Rutas web** (`auth`): `/pedidos` (CRUD), `PUT /pedidos/{id}/ruta` y `POST /pedidos/{id}/{preparar|regresar|entregar|devolver|cancelar|restaurar}`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/pedidos` y `GET /api/pedidos/catalogos`.
+- **Ruta nueva desde el pedido**: en el detalle, «Crear una ruta nueva para este pedido» pide fecha y vehículo; la ruta queda programada sin conductor ni repartidores, que se asignan después en Rutas (`PedidoService::asignarRutaNueva`).
+- **Rutas web** (`auth`): `/pedidos` (CRUD), `PUT /pedidos/{id}/ruta`, `POST /pedidos/{id}/ruta-nueva` y `POST /pedidos/{id}/{preparar|regresar|entregar|devolver|cancelar|restaurar}`. **API** (`auth:sanctum`, 60/min): las mismas bajo `/api/pedidos` y `GET /api/pedidos/catalogos`.
 
 ## Módulo Cotizaciones
 
@@ -349,8 +358,11 @@ CRUD sobre las migraciones `cotizaciones` (encabezado) y `detalle_cotizacion` (l
 - **Búsqueda al escribir** por código y datos del cliente; **filtros** por estado, rango de fechas y papelera; 15 por página (en la API, `per_page`: 10/15/25/50), más recientes primero.
 - Solo se editan las cotizaciones **Pendientes**; al editar, las líneas anteriores pasan a la papelera (borrado suave auditado) y se crean las nuevas. El estado **Convertida** lo asignará el módulo de Ventas: no se puede elegir ni eliminar.
 - El formulario funciona sin JavaScript (filas de reserva; las vacías se ignoran). Con JavaScript se agregan o quitan líneas, se propone el precio de venta y se calculan subtotales y total.
+- **ISV**: la tabla, el detalle y el listado muestran subtotal, ISV (15 %) y total con ISV (`Cotizacion::impuestoDe()` y `conIsv()`); la API agrega `impuesto` y `total_con_isv`. En la base solo se guardan las líneas.
+- **Última edición**: cambiar solo las líneas también registra quién y cuándo (`ModelBase::marcarEditado()`).
+- **PDF**: «Descargar PDF» genera el archivo con `barryvdh/laravel-dompdf` (`resources/views/pdf/cotizacion.blade.php`, plantilla común `pdf/_documento.blade.php`).
 - **Imprimir**: botón «Imprimir» en el detalle. Hoja tamaño carta para imprimir, guardar como PDF o enviar al cliente: validez, líneas, subtotal, el ISV que se sumará al venderla, total y total en letras, con la nota «no es una factura». Avisa si está vencida, rechazada o convertida. Datos en `app/Queries/CotizacionImpresaQuery.php`.
-- **Rutas web** (`auth`): `/cotizaciones` (CRUD), `GET /cotizaciones/{id}/imprimir` y `POST /cotizaciones/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/cotizaciones`, `GET|PUT|DELETE /api/cotizaciones/{id}`, `GET /api/cotizaciones/{id}/imprimir`, `POST /api/cotizaciones/{id}/restaurar`.
+- **Rutas web** (`auth`): `/cotizaciones` (CRUD), `GET /cotizaciones/{id}/imprimir`, `GET /cotizaciones/{id}/pdf` y `POST /cotizaciones/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/cotizaciones`, `GET|PUT|DELETE /api/cotizaciones/{id}`, `GET /api/cotizaciones/{id}/imprimir`, `GET /api/cotizaciones/{id}/pdf`, `POST /api/cotizaciones/{id}/restaurar`.
 
 ## Módulo Ventas
 
@@ -359,7 +371,7 @@ CRUD sobre las migraciones `ventas` y `detalle_venta`, que además usa `facturas
 | Capa | Archivo |
 |---|---|
 | Modelos | `Venta`, `DetalleVenta`, `Factura`, `Cai`, `MovimientoInventario`; inversas en `Cliente`, `Empleado`, `Cotizacion`, `Producto`, `MetodoPago`, `EstadoVenta` |
-| Validación | `app/Http/Requests/Venta/{Index,Store,Update}VentaRequest.php` |
+| Validación | `app/Http/Requests/Venta/{Index,Store}VentaRequest.php` |
 | Listado | `app/Queries/VentaQuery.php` |
 | Escrituras | `app/Services/VentaService.php`; `app/Services/InventarioService.php` (único punto que cambia la existencia) |
 | Web / API | `Web/VentaController`, vistas `resources/views/ventas/*`; `Api/VentaController`, `VentaResource` |
@@ -369,12 +381,13 @@ CRUD sobre las migraciones `ventas` y `detalle_venta`, que además usa `facturas
 - **Precios e ISV**: el servidor cobra el precio de venta vigente (o el cotizado, si viene de una cotización) y suma el ISV (`config('ferreteria.isv')`, 15 %). Subtotal, impuesto y total quedan guardados.
 - **Inventario**: cada línea registra una «Salida por venta» y exige existencia suficiente, con los productos bloqueados (`lockForUpdate`) para que dos cajas no vendan lo mismo. **Anular** registra «Devolución por anulación».
 - **Factura**: si hay un CAI activo, de tipo 01 y no vencido, se emite con el siguiente correlativo (`000-001-01-00000025`); si no, la venta queda sin factura y se avisa. El CAI se administra en su propio módulo (ver abajo).
-- **Imprimir la factura**: botón «Ver factura» en el detalle de la venta. La hoja (tamaño carta) se imprime o se guarda como PDF desde el navegador, sin librerías extra; trae CAI, rango autorizado, fecha límite, ISV y total en letras (`app/Support/MontoEnLetras.php`). Si la venta está anulada, lo dice. Los datos salen de `app/Queries/FacturaQuery.php`.
+- **Imprimir la factura**: botón «Ver factura» en el detalle de la venta, con «Imprimir» y «Descargar PDF» (`resources/views/pdf/factura.blade.php`, dompdf). La hoja es tamaño carta y trae CAI, rango autorizado, fecha límite, ISV y total en letras (`app/Support/MontoEnLetras.php`). Si la venta está anulada, lo dice. Los datos salen de `app/Queries/FacturaQuery.php`.
 - **Datos del negocio en la factura**: RTN, dirección, teléfono y correo se escriben en `.env` (`NEGOCIO_RTN`, `NEGOCIO_DIRECCION`, `NEGOCIO_TELEFONO`, `NEGOCIO_CORREO`). Mientras falte alguno, la pantalla avisa.
 - **Cotización → venta**: botón «Convertir en venta» en el detalle de una cotización Pendiente o Aprobada; pasa a Convertida.
-- Editar solo corrige el cobro (método, monto recibido o referencia); solo se eliminan (papelera) ventas anuladas. Con entregas pendientes no se puede anular.
+- **El cobro no se edita**: no hay «Editar» ni `PUT /ventas/{id}`. Si hubo un error se anula y se registra de nuevo. Solo se eliminan (papelera) ventas anuladas. Con entregas pendientes no se puede anular.
+- **Entregas**: el detalle de la venta lista sus pedidos con los productos y cantidades de cada entrega.
 - **Búsqueda al escribir** por número de factura, n.º de venta, cotización o cliente; **filtros** por estado, método de pago, fechas y papelera.
-- **Rutas web** (`auth`): `/ventas` (CRUD), `GET /ventas/{id}/factura`, `POST /ventas/{id}/anular`, `POST /ventas/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/ventas`, `GET|PUT|DELETE /api/ventas/{id}`, `GET /api/ventas/{id}/factura`, `POST /api/ventas/{id}/anular`, `POST /api/ventas/{id}/restaurar`.
+- **Rutas web** (`auth`): `/ventas` (sin editar), `GET /ventas/{id}/factura`, `GET /ventas/{id}/factura/pdf`, `POST /ventas/{id}/anular`, `POST /ventas/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/ventas`, `GET|DELETE /api/ventas/{id}`, `GET /api/ventas/{id}/factura`, `GET /api/ventas/{id}/factura/pdf`, `POST /api/ventas/{id}/anular`, `POST /api/ventas/{id}/restaurar`.
 
 ## Módulo CAI
 

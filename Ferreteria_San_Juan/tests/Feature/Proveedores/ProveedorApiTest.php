@@ -139,7 +139,7 @@ class ProveedorApiTest extends TestCase
         $this->assertSame($editor->id, Telefono::onlyTrashed()->where('numero', '2552-0000')->value('deleted_by'));
 
         // El RTN no puede ser el de otra empresa.
-        $this->crear(['rtn' => '08019015555502', 'razon_social' => 'Otra']);
+        $this->crear(['rtn' => '08019015555502', 'razon_social' => 'Otra', 'telefonos' => ['2552-7777']]);
         $this->putJson("/api/proveedores/{$id}", $this->datos(['rtn' => '08019015555502']))
             ->assertUnprocessable()->assertJsonValidationErrors('rtn');
     }
@@ -184,7 +184,7 @@ class ProveedorApiTest extends TestCase
         $this->comoActor(fn () => app(ClienteService::class)->crear([
             'tipo' => 'juridico', 'razon_social' => 'Bloquera Central', 'rtn' => '08019015555505',
         ]));
-        $this->crear(['rtn' => '08019015555505', 'razon_social' => 'Bloquera Central', 'confirmar_rtn' => '08019015555505', 'contacto' => null]);
+        $this->crear(['rtn' => '08019015555505', 'razon_social' => 'Bloquera Central', 'confirmar_rtn' => '08019015555505', 'contacto' => null, 'telefonos' => ['2552-8888']]);
 
         $this->getJson('/api/proveedores?q=distribuidora')->assertJsonPath('meta.total', 1);
         $this->getJson('/api/proveedores?q=pedro')->assertJsonPath('meta.total', 1); // persona de contacto
@@ -211,5 +211,38 @@ class ProveedorApiTest extends TestCase
         $this->postJson('/api/proveedores', $this->datos(['rtn' => '08019015555509', 'razon_social' => 'Otra']))
             ->assertUnprocessable()->assertJsonValidationErrors(['correo' => 'Distribuidora Truper Honduras']);
         $this->putJson("/api/proveedores/{$id}", $this->datos())->assertOk();
+    }
+
+    public function test_no_repite_telefono_ni_nombre_de_otra_empresa_y_avisa_si_ya_es_cliente(): void
+    {
+        $this->crear(); // Distribuidora Truper Honduras, 2552-0000 y 9999-1111
+
+        // Otra empresa no puede usar su teléfono ni su razón social (sin importar mayúsculas).
+        $this->postJson('/api/proveedores', $this->datos([
+            'rtn' => '08019015555511', 'razon_social' => '  distribuidora   TRUPER honduras ', 'correo' => null, 'telefonos' => ['9999-1111'],
+        ]))->assertUnprocessable()->assertJsonValidationErrors([
+            'telefonos.0' => 'Distribuidora Truper Honduras',
+            'razon_social' => 'otra empresa',
+        ]);
+
+        // El RTN de una persona (cliente natural) no sirve para una empresa.
+        $this->comoActor(fn () => app(ClienteService::class)->crear([
+            'tipo' => 'natural', 'dni' => '0801199912345', 'rtn' => '08011999123456', 'nombre' => 'Luis', 'apellido' => 'Mejía', 'telefonos' => ['9800-0001'],
+        ]));
+        $this->postJson('/api/proveedores', $this->datos(['rtn' => '08011999123456', 'razon_social' => 'Luis S.A.', 'correo' => null, 'telefonos' => ['2552-0002']]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['rtn' => 'Luis Mejía']);
+
+        // Formatos: la razón social y el contacto llevan letras.
+        $this->postJson('/api/proveedores', $this->datos(['rtn' => '08019015555512', 'razon_social' => '12345', 'contacto' => 'Pedro 2', 'correo' => null, 'telefonos' => ['2552-0003']]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['razon_social', 'contacto']);
+
+        // La misma empresa como cliente y proveedor: se permite, pero con aviso claro.
+        $this->comoActor(fn () => app(ClienteService::class)->crear([
+            'tipo' => 'juridico', 'razon_social' => 'Bloquera Central', 'rtn' => '08019015555513', 'telefonos' => ['2552-0004'],
+        ]));
+        $this->postJson('/api/proveedores', $this->datos(['rtn' => '08019015555513', 'razon_social' => 'Bloquera Central', 'correo' => null, 'telefonos' => ['2552-0004']]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['rtn' => 'ya está registrada como CLIENTE', 'confirmar_rtn' => 'cliente y proveedor a la vez']);
+        $this->crear(['rtn' => '08019015555513', 'razon_social' => 'Bloquera Central', 'confirmar_rtn' => '08019015555513', 'correo' => null, 'telefonos' => ['2552-0004']]);
     }
 }

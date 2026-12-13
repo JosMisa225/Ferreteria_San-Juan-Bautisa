@@ -41,7 +41,7 @@ trait ConDatosDeCompra
     {
         return array_merge([
             'proveedor_id' => $this->provTruper->id,
-            'numero_factura_proveedor' => 'a-001',
+            'numero_factura_proveedor' => '0000010100000001',
             'fecha' => now()->subDay()->format('Y-m-d H:i'),
             'observacion' => 'Pedido semanal',
             'detalles' => [

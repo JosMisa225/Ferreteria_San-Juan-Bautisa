@@ -44,6 +44,16 @@ class CotizacionImpresaTest extends TestCase
             ->assertSee('Entrega en obra')->assertSee('no es una factura');
 
         $this->get('/cotizaciones/999/imprimir')->assertNotFound();
+
+        // El detalle ya muestra el ISV y el total que pagará el cliente.
+        $this->get(route('cotizaciones.show', $cotizacion->id))
+            ->assertSeeInOrder(['Subtotal', 'L 731.00', 'ISV (15 %)', 'L 109.65', 'Total', 'L 840.65'])
+            ->assertSee(route('cotizaciones.pdf', $cotizacion->id));
+
+        // PDF descargable (dompdf), no solo para imprimir.
+        $pdf = $this->get(route('cotizaciones.pdf', $cotizacion->id))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('Cotizacion-COT-000001.pdf', $pdf->headers->get('content-disposition'));
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
         auth()->logout();
         $this->get(route('cotizaciones.imprimir', $cotizacion->id))->assertRedirect(route('login'));
     }

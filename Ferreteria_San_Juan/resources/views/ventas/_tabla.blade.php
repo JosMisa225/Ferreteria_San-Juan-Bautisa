@@ -50,11 +50,7 @@
                                     @endcan
                                 @else
                                     <a href="{{ route('ventas.show', $venta->id) }}" class="tabla-accion text-marca">Ver</a>
-                                    @if ($venta->estaPagada())
-                                        @can('usar', 'ventas.edit')
-                                            <a href="{{ route('ventas.edit', $venta->id) }}" class="tabla-accion text-marca">Editar</a>
-                                        @endcan
-                                    @else
+                                    @unless ($venta->estaPagada())
                                         @can('usar', 'ventas.destroy')
                                             <form method="POST" action="{{ route('ventas.destroy', $venta->id) }}"
                                                   onsubmit="return confirm('¿Enviar la venta {{ $venta->id }} a la papelera?')">
@@ -63,7 +59,7 @@
                                                 <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
                                             </form>
                                         @endcan
-                                    @endif
+                                    @endunless
                                 @endif
                             </div>
                         </td>

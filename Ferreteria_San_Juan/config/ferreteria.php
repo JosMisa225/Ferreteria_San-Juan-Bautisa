@@ -37,7 +37,7 @@ return [
     */
     'rutas' => [
         'cargos_conductor' => ['Conductor'],
-        'cargos_ayudante' => ['Ayudante', 'Bodeguero'],
+        'cargos_repartidor' => ['Repartidor', 'Bodeguero'],
     ],
 
     /*

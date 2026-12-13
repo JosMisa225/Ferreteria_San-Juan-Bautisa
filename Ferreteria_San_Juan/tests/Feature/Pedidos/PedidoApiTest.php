@@ -6,6 +6,7 @@ use App\Models\DetallePedido;
 use App\Models\EstadoPedido;
 use App\Models\MovimientoInventario;
 use App\Models\Pedido;
+use App\Models\Ruta;
 use App\Models\Venta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -84,7 +85,6 @@ class PedidoApiTest extends TestCase
 
         $casos = [
             'cliente_id' => ['cliente_id' => null],
-            'paga_con' => ['paga_con' => '0'],
             'metodo_pago_id' => ['metodo_pago_id' => null],
             'direccion_cliente_id' => ['direccion_cliente_id' => null],
             'costo_envio' => ['costo_envio' => '-1'],
@@ -337,21 +337,6 @@ class PedidoApiTest extends TestCase
             ->assertJsonValidationErrors('fecha_entrega_estimada');
     }
 
-    public function test_paga_con_solo_en_efectivo_y_debe_alcanzar(): void
-    {
-        Sanctum::actingAs($this->usuario);
-        // A cobrar: L 840.65 de productos + L 80 de envío = L 920.65.
-        $this->postJson('/api/pedidos', $this->datos(['paga_con' => '900']))
-            ->assertUnprocessable()->assertJsonValidationErrors(['paga_con' => 'no alcanza']);
-        $id = $this->crear($this->datos(['paga_con' => '1000']));
-        $this->getJson("/api/pedidos/$id")->assertJsonPath('data.paga_con', '1000.00')
-            ->assertJsonPath('data.cambio_a_llevar', '79.35')->assertJsonPath('data.desde_venta', false);
-
-        // Con tarjeta no hay cambio que llevar: se descarta.
-        $this->putJson("/api/pedidos/$id", $this->datos(['metodo_pago_id' => $this->tarjeta->id, 'paga_con' => '1000']))
-            ->assertOk()->assertJsonPath('data.paga_con', null);
-    }
-
     public function test_volver_a_recibido_regresa_los_productos(): void
     {
         Sanctum::actingAs($this->usuario);
@@ -375,5 +360,24 @@ class PedidoApiTest extends TestCase
         Sanctum::actingAs($this->usuario);
         $this->postJson('/api/pedidos', $this->datosRetiro(['venta_id' => $venta->id]))
             ->assertUnprocessable()->assertJsonValidationErrors(['tipo_entrega_id' => 'no hace falta pedido']);
+    }
+
+    public function test_crea_una_ruta_nueva_desde_el_pedido_sin_personal(): void
+    {
+        $vehiculo = $this->crearRuta()->vehiculo_id; // ruta de hoy con ese vehículo
+        Sanctum::actingAs($this->usuario);
+        $id = $this->crear($this->datos());
+
+        // El vehículo ya va en una ruta hoy: se rechaza.
+        $this->postJson("/api/pedidos/$id/ruta-nueva", ['vehiculo_id' => $vehiculo, 'fecha' => today()->toDateString()])
+            ->assertUnprocessable()->assertJsonValidationErrors('vehiculo_id');
+        $this->postJson("/api/pedidos/$id/ruta-nueva", ['vehiculo_id' => $vehiculo, 'fecha' => today()->subDay()->toDateString()])
+            ->assertUnprocessable()->assertJsonValidationErrors('fecha');
+
+        $codigo = $this->postJson("/api/pedidos/$id/ruta-nueva", ['vehiculo_id' => $vehiculo, 'fecha' => today()->addDay()->toDateString()])
+            ->assertOk()->json('data.ruta.codigo');
+        $ruta = Ruta::where('codigo', $codigo)->firstOrFail();
+        $this->assertSame(0, $ruta->personal()->count());
+        $this->assertSame('Programada', $ruta->estado->nombre);
     }
 }

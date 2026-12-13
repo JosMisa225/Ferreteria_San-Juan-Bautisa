@@ -94,6 +94,9 @@ class CotizacionApiTest extends TestCase
         // Las líneas anteriores quedan en la papelera con su responsable.
         $this->assertSame(2, DetalleCotizacion::onlyTrashed()->where('deleted_by', $editor->id)->count());
 
+        $this->assertSame('103.50', $data['impuesto']);
+        $this->assertSame('793.50', $data['total_con_isv']);
+
         // Ya no está pendiente: no se puede editar.
         $this->putJson("/api/cotizaciones/{$id}", $this->datosCotizacion(['estado_cotizacion_id' => $this->estado('Pendiente')->id]))
             ->assertUnprocessable()->assertJsonValidationErrors('cotizacion');
@@ -146,5 +149,19 @@ class CotizacionApiTest extends TestCase
         $this->getJson('/api/cotizaciones?per_page=10&q=maría')
             ->assertJsonPath('meta.per_page', 10)
             ->assertJsonPath('data.0.codigo', 'COT-000003'); // más recientes primero
+    }
+
+    public function test_cambiar_solo_las_lineas_registra_la_ultima_edicion(): void
+    {
+        $creada = $this->crear();
+        $editor = $this->crearUsuario();
+        Sanctum::actingAs($editor);
+
+        // Mismos datos de encabezado; solo cambia la cantidad de una línea.
+        $datos = $this->datosCotizacion([
+            'estado_cotizacion_id' => $this->estado('Pendiente')->id,
+            'detalles' => [['producto_id' => $this->llave->id, 'cantidad' => '9', 'precio_unitario' => '230']],
+        ]);
+        $this->putJson("/api/cotizaciones/{$creada['id']}", $datos)->assertOk()->assertJsonPath('data.updated_by', $editor->id);
     }
 }

@@ -30,7 +30,6 @@ return new class extends Migration
             $table->foreignId('metodo_pago_id')->nullable()
                 ->constrained('metodos_pago')->restrictOnDelete();
             // en efectivo: con cuánto pagará, para que el repartidor lleve cambio
-            $table->decimal('paga_con', 12, 2)->nullable();
             // null si es retiro en tienda
             $table->foreignId('direccion_cliente_id')->nullable()
                 ->constrained('direcciones_cliente')->restrictOnDelete();

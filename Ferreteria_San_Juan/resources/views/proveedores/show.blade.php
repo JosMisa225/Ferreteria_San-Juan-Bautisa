@@ -35,7 +35,8 @@
             'Teléfonos' => $empresa->telefonos->pluck('numero')->join(', ') ?: '—',
             'Persona de contacto' => $proveedor->contacto ?? '—',
             'Surte' => $proveedor->categorias->pluck('nombre')->join(', ') ?: '—',
-            'Registrado' => $proveedor->created_at?->format('d/m/Y H:i').' por usuario #'.$proveedor->created_by,
+            'Registrado' => $proveedor->registradoPor(),
+            'Última edición' => $proveedor->editadoPor() ?? '—',
         ] as $etiqueta => $valor)
             <div>
                 <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>

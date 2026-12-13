@@ -47,8 +47,8 @@
             'Usados / disponibles' => number_format($cai->usados()).' / '.number_format($cai->disponibles()),
             'Último número emitido' => $cai->ultimoCorrelativo() ? $cai->numero($cai->ultimoCorrelativo()) : '—',
             'Siguiente número' => $cai->disponibles() > 0 ? $cai->numero(($cai->ultimoCorrelativo() ?? $cai->rango_inicial - 1) + 1) : '— (agotado)',
-            'Registrado' => $cai->created_at?->format('d/m/Y H:i').' por usuario #'.$cai->created_by,
-            'Última edición' => $cai->updated_by ? $cai->updated_at?->format('d/m/Y H:i').' por usuario #'.$cai->updated_by : '—',
+            'Registrado' => $cai->registradoPor(),
+            'Última edición' => $cai->editadoPor() ?? '—',
         ] as $etiqueta => $valor)
             <div>
                 <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>

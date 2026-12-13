@@ -19,7 +19,10 @@
     <div class="mx-auto max-w-4xl px-4 pt-6 print:hidden">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <a href="{{ route('ventas.show', $venta_id) }}" class="enlace inline-flex min-h-11 items-center">← Volver a la venta</a>
-            <button type="button" onclick="window.print()" class="btn btn-primario"><x-icono nombre="documento" /> Imprimir o guardar PDF</button>
+            <div class="flex flex-wrap gap-3">
+                <a href="{{ route('ventas.factura-pdf', $venta_id) }}" class="btn btn-secundario">Descargar PDF</a>
+                <button type="button" onclick="window.print()" class="btn btn-primario"><x-icono nombre="documento" /> Imprimir</button>
+            </div>
         </div>
         @if ($faltan)
             <p class="aviso-atencion mt-3" role="status">Faltan datos de la ferretería en la factura: {{ implode(', ', $faltan) }}. Se configuran en el archivo .env (variables NEGOCIO_).</p>

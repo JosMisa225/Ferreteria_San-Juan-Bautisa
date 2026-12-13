@@ -46,10 +46,16 @@ class PermisosTest extends TestCase
                     'productos.store', 'productos.edit', 'compras.index', 'proveedores.index', 'inventario.index', 'rutas.iniciar', 'vehiculos.store'],
             ],
             'bodeguero' => [self::BODEGUERO,
-                ['dashboard', 'productos.destroy', 'compras.store', 'proveedores.contactos.store', 'inventario.store', 'rutas.iniciar',
+                ['dashboard', 'productos.index', 'productos.show', 'rutas.iniciar',
                     'vehiculos.update', 'clientes.show', 'direcciones.index', 'pedidos.show', 'pedidos.preparar', 'pedidos.ruta'],
                 ['ventas.index', 'ventas.store', 'cotizaciones.index', 'cai.index', 'empleados.index', 'clientes.store',
-                    'direcciones.edit', 'pedidos.store', 'pedidos.entregar', 'pedidos.cancelar', 'pedidos.destroy'],
+                    'direcciones.edit', 'pedidos.store', 'pedidos.entregar', 'pedidos.cancelar', 'pedidos.destroy',
+                    'productos.store', 'productos.destroy', 'compras.index', 'compras.store', 'proveedores.index', 'inventario.index', 'inventario.store'],
+            ],
+            'repartidor' => ['Repartidor',
+                ['dashboard', 'rutas.index', 'rutas.show', 'pedidos.show', 'pedidos.entregar', 'pedidos.devolver'],
+                ['rutas.store', 'rutas.iniciar', 'pedidos.index', 'pedidos.store', 'pedidos.preparar', 'pedidos.cancelar',
+                    'productos.index', 'compras.index', 'proveedores.index', 'inventario.index', 'vehiculos.index', 'clientes.index', 'ventas.index'],
             ],
         ];
     }
@@ -172,9 +178,10 @@ class PermisosTest extends TestCase
         $this->sembrar();
         $this->seed(CuentasPruebaSeeder::class);
 
-        $this->assertSame(4, User::count()); // administrador + 3
+        $this->assertSame(5, User::count()); // administrador + 4
         $this->assertSame(self::BODEGUERO, User::where('name', 'julio')->first()->rol->nombre);
         $this->assertSame(self::VENDEDOR, User::where('name', 'laura')->first()->rol->nombre);
+        $this->assertSame('Repartidor', User::where('name', 'kevin')->first()->rol->nombre);
         $this->assertTrue(Hash::check('clave-de-prueba-1', User::where('name', 'oscar')->first()->password));
     }
 }

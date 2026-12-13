@@ -16,6 +16,9 @@
                 @can('usar', 'ventas.factura')
                     <a href="{{ route('ventas.factura', $venta->id) }}" class="btn btn-secundario"><x-icono nombre="documento" /> Ver factura</a>
                 @endcan
+                @can('usar', 'ventas.factura-pdf')
+                    <a href="{{ route('ventas.factura-pdf', $venta->id) }}" class="btn btn-secundario"><x-icono nombre="documento" /> Descargar PDF</a>
+                @endcan
             @endif
             @if ($porEntregar)
                 @can('usar', 'pedidos.create')
@@ -23,9 +26,6 @@
                 @endcan
             @endif
             @if ($venta->estaPagada())
-                @can('usar', 'ventas.edit')
-                    <a href="{{ route('ventas.edit', $venta->id) }}" class="btn btn-secundario">Editar pago</a>
-                @endcan
                 @can('usar', 'ventas.anular')
                     <form method="POST" action="{{ route('ventas.anular', $venta->id) }}"
                           onsubmit="return confirm('¿Anular la venta #{{ $venta->id }}? Los productos regresarán al inventario.')">
@@ -58,8 +58,8 @@
             'Cobro' => $venta->descripcionCobro(),
             'Cotización' => $venta->cotizacion?->codigo ?? '—',
             'CAI' => $venta->factura?->cai?->codigo ?? '—',
-            'Registrada' => $venta->created_at?->format('d/m/Y H:i').' por usuario #'.$venta->created_by,
-            'Última edición' => $venta->updated_by ? $venta->updated_at?->format('d/m/Y H:i').' por usuario #'.$venta->updated_by : '—',
+            'Registrada' => $venta->registradoPor(),
+            'Última edición' => $venta->editadoPor() ?? '—',
         ] as $etiqueta => $valor)
             <div>
                 <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>
@@ -99,7 +99,7 @@
         </table>
     </section>
 
-    @include('pedidos._resumen', ['pedidos' => $venta->pedidos, 'titulo' => 'Entregas'])
+    @include('pedidos._resumen', ['pedidos' => $venta->pedidos, 'titulo' => 'Entregas', 'conProductos' => true])
 
     <a href="{{ route('ventas.index') }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al listado</a>
 @endsection

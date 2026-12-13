@@ -11,7 +11,7 @@
     </td>
     <td class="py-1 pr-2 align-top">
         <label for="detalles-{{ $i }}-cantidad" class="sr-only">Cantidad</label>
-        <input id="detalles-{{ $i }}-cantidad" name="detalles[{{ $i }}][cantidad]" type="number" step="0.01" min="0.01"
+        <input id="detalles-{{ $i }}-cantidad" name="detalles[{{ $i }}][cantidad]" type="text" inputmode="decimal" data-numero data-positivo
                value="{{ $linea['cantidad'] ?? '' }}" data-cantidad
                class="campo campo-compacto text-right" @if ($err('cantidad')) aria-invalid="true" @endif>
         @if ($err('cantidad'))<p class="campo-error">{{ $err('cantidad') }}</p>@endif

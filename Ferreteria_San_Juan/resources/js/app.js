@@ -9,6 +9,7 @@ import { iniciarAjuste } from './ajuste-form';
 import { iniciarPago } from './pago';
 import { iniciarTelefonos } from './telefonos';
 import { iniciarDialogos } from './dialogos';
+import { iniciarNumeros } from './numeros';
 import './buscador';
 
 document.querySelectorAll('[data-list-form]').forEach(iniciarListado);
@@ -21,3 +22,4 @@ document.querySelectorAll('[data-form-ajuste]').forEach(iniciarAjuste);
 document.querySelectorAll('[data-pago]').forEach(iniciarPago);
 document.querySelectorAll('[data-telefonos]').forEach(iniciarTelefonos);
 iniciarDialogos();
+iniciarNumeros();

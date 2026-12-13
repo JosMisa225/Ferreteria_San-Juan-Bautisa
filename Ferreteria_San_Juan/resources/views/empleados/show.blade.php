@@ -35,7 +35,8 @@
             'Correo personal' => $persona?->correo ?? '—',
             'Sexo' => ['M' => 'Masculino', 'F' => 'Femenino'][$persona?->sexo] ?? 'Sin especificar',
             'Fecha de contratación' => $empleado->fecha_contratacion?->format('d/m/Y'),
-            'Registrado' => $empleado->created_at?->format('d/m/Y H:i').' por usuario #'.$empleado->created_by,
+            'Registrado' => $empleado->registradoPor(),
+            'Última edición' => $empleado->editadoPor() ?? '—',
         ] as $etiqueta => $valor)
             <div>
                 <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>

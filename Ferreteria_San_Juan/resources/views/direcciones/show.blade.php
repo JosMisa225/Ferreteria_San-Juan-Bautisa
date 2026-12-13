@@ -35,8 +35,8 @@
             'Dirección' => $direccion->direccion,
             'Ciudad' => $direccion->ciudad,
             'Referencia' => $direccion->referencia ?? '—',
-            'Registrada' => $direccion->created_at?->format('d/m/Y H:i').' por usuario #'.$direccion->created_by,
-            'Última edición' => $direccion->updated_by ? $direccion->updated_at?->format('d/m/Y H:i').' por usuario #'.$direccion->updated_by : '—',
+            'Registrada' => $direccion->registradoPor(),
+            'Última edición' => $direccion->editadoPor() ?? '—',
         ] as $etiqueta => $valor)
             <div>
                 <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>

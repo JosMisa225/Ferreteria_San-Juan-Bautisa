@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Venta\IndexVentaRequest;
 use App\Http\Requests\Venta\StoreVentaRequest;
-use App\Http\Requests\Venta\UpdateVentaRequest;
 use App\Http\Resources\VentaResource;
 use App\Models\Venta;
 use App\Queries\FacturaQuery;
 use App\Queries\VentaQuery;
 use App\Services\VentaService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -37,6 +37,14 @@ class VentaController extends Controller
         return new VentaResource(Venta::with(VentaService::RELACIONES)->findOrFail($venta));
     }
 
+    /** Descarga la factura en PDF (dompdf); 404 si la venta no tiene factura. */
+    public function facturaPdf(FacturaQuery $facturas, int $venta): Response
+    {
+        $datos = $facturas->deVenta($venta);
+
+        return Pdf::loadView('pdf.factura', $datos)->setPaper('letter')->download("Factura-{$datos['numero']}.pdf");
+    }
+
     /** GET /api/ventas/{venta}/factura — todo lo que se imprime; 404 si no tiene factura. */
     public function factura(FacturaQuery $facturas, int $venta): JsonResponse
     {
@@ -53,12 +61,6 @@ class VentaController extends Controller
         return (new VentaResource($this->servicio->crear($request->validated())))
             ->response()
             ->setStatusCode(201);
-    }
-
-    /** PUT /api/ventas/{id} — solo el método de pago. */
-    public function update(UpdateVentaRequest $request, int $venta): VentaResource
-    {
-        return new VentaResource($this->servicio->actualizar($venta, $request->validated()));
     }
 
     /** POST /api/ventas/{id}/anular — devuelve el inventario. */

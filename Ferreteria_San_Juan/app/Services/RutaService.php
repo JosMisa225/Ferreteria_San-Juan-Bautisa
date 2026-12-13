@@ -32,7 +32,7 @@ class RutaService
     public const RELACIONES = ['vehiculo.modelo.marca', 'estado', 'personal.rol', 'personal.empleado.persona'];
 
     /**
-     * @param  array{vehiculo_id:int,fecha:string,observacion?:string|null,conductor_id:int,ayudantes?:list<int>}  $datos
+     * @param  array{vehiculo_id:int,fecha:string,observacion?:string|null,conductor_id?:int|null,repartidores?:list<int>}  $datos
      */
     public function crear(array $datos): Ruta
     {
@@ -54,7 +54,7 @@ class RutaService
     /**
      * Reemplazo completo, personal incluido. Solo rutas programadas.
      *
-     * @param  array{vehiculo_id:int,fecha:string,observacion?:string|null,conductor_id:int,ayudantes?:list<int>}  $datos
+     * @param  array{vehiculo_id:int,fecha:string,observacion?:string|null,conductor_id:int,repartidores?:list<int>}  $datos
      */
     public function actualizar(int $id, array $datos): Ruta
     {
@@ -82,6 +82,9 @@ class RutaService
         return DB::transaction(function () use ($id, $hora) {
             $ruta = $this->bloquear($id);
             $this->exigirEstado($ruta, 'Solo se puede iniciar una ruta programada.', Ruta::PROGRAMADA);
+            if (! $ruta->load('personal.rol')->conductor()) {
+                $this->rechazar('Asigne el conductor (editar la ruta) antes de iniciarla.');
+            }
 
             if (! $ruta->fecha->isSameDay($hora)) {
                 $this->rechazar('La ruta está programada para el '.$ruta->fecha->format('d/m/Y').'. Cambie la fecha antes de iniciarla.');
@@ -213,19 +216,22 @@ class RutaService
     }
 
     /**
-     * Conductor y ayudantes como filas de ruta_empleados, con su rol.
+     * Conductor y repartidores como filas de ruta_empleados, con su rol.
      *
      * @return list<array{empleado_id:int,rol_ruta_id:int}>
      */
     private function personal(array $datos): array
     {
         $rol = fn (string $nombre) => RolRuta::where('nombre', $nombre)->firstOrFail()->id;
-        $ayudantes = $datos['ayudantes'] ?? [];
-        $ayudante = $ayudantes ? $rol(RolRuta::AYUDANTE) : null;
+        $repartidores = $datos['repartidores'] ?? [];
+        $repartidor = $repartidores ? $rol(RolRuta::REPARTIDOR) : null;
+
+        $conductor = empty($datos['conductor_id']) ? [] // se asigna después, antes de iniciar
+            : [['empleado_id' => (int) $datos['conductor_id'], 'rol_ruta_id' => $rol(RolRuta::CONDUCTOR)]];
 
         return [
-            ['empleado_id' => (int) $datos['conductor_id'], 'rol_ruta_id' => $rol(RolRuta::CONDUCTOR)],
-            ...array_map(fn ($id) => ['empleado_id' => (int) $id, 'rol_ruta_id' => $ayudante], $ayudantes),
+            ...$conductor,
+            ...array_map(fn ($id) => ['empleado_id' => (int) $id, 'rol_ruta_id' => $repartidor], $repartidores),
         ];
     }
 
@@ -236,7 +242,8 @@ class RutaService
      */
     private function exigirDisponibles(array $datos, ?int $rutaId = null): void
     {
-        $empleados = [(int) $datos['conductor_id'], ...array_map('intval', $datos['ayudantes'] ?? [])];
+        $conductorId = empty($datos['conductor_id']) ? null : (int) $datos['conductor_id'];
+        $empleados = array_filter([$conductorId, ...array_map('intval', $datos['repartidores'] ?? [])]);
         Vehiculo::whereKey($datos['vehiculo_id'])->lockForUpdate()->first();
         Empleado::whereKey($empleados)->orderBy('id')->lockForUpdate()->get();
 
@@ -247,13 +254,13 @@ class RutaService
         if (($vehiculo = $ocupado('vehiculos', (int) $datos['vehiculo_id'])) && $vehiculo['ocupado']) {
             $errores['vehiculo_id'] = "El vehículo ya va en la ruta {$vehiculo['ocupado']} ese día.";
         }
-        if (($conductor = $ocupado('conductores', (int) $datos['conductor_id'])) && $conductor['ocupado']) {
+        if ($conductorId && ($conductor = $ocupado('conductores', $conductorId)) && $conductor['ocupado']) {
             $errores['conductor_id'] = "{$conductor['texto']} ya va en la ruta {$conductor['ocupado']} ese día.";
         }
-        $ocupados = collect($datos['ayudantes'] ?? [])->map(fn ($id) => $ocupado('ayudantes', (int) $id))
+        $ocupados = collect($datos['repartidores'] ?? [])->map(fn ($id) => $ocupado('repartidores', (int) $id))
             ->filter(fn ($a) => $a && $a['ocupado'])->map(fn ($a) => "{$a['texto']} ({$a['ocupado']})");
         if ($ocupados->isNotEmpty()) {
-            $errores['ayudantes'] = 'Ya van en otra ruta ese día: '.$ocupados->join(', ', ' y ').'.';
+            $errores['repartidores'] = 'Ya van en otra ruta ese día: '.$ocupados->join(', ', ' y ').'.';
         }
 
         if ($errores) {

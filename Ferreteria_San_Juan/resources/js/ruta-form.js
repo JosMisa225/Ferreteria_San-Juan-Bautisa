@@ -1,14 +1,14 @@
 // Formulario de rutas: al cambiar la fecha pide al servidor qué vehículos y
 // empleados están libres ese día y vuelve a dibujar las listas, conservando lo
-// elegido. También limita los ayudantes al máximo. El servidor valida todo.
+// elegido. También limita los repartidores al máximo. El servidor valida todo.
 export function iniciarRuta(form) {
     const campos = form.querySelector('[data-ruta-campos]');
     const fecha = form.querySelector('#fecha');
     const estado = form.querySelector('[data-ruta-estado]');
     const vehiculo = form.querySelector('[data-lista="vehiculos"]');
     const conductor = form.querySelector('[data-lista="conductores"]');
-    const ayudantes = form.querySelector('[data-lista="ayudantes"]');
-    const maximo = Number(ayudantes.dataset.maximo);
+    const repartidores = form.querySelector('[data-lista="repartidores"]');
+    const maximo = Number(repartidores.dataset.maximo);
     let turno = 0;
 
     const etiqueta = item => item.texto + (item.ocupado ? ` — ocupado en ${item.ocupado}` : '');
@@ -22,20 +22,20 @@ export function iniciarRuta(form) {
             opcion.disabled = Boolean(item.ocupado);
             return opcion;
         });
-        select.replaceChildren(new Option('— Seleccione —', ''), ...opciones);
+        select.replaceChildren(new Option(select.dataset.vacio ?? '— Seleccione —', ''), ...opciones);
         const sigue = items.find(item => String(item.id) === elegido);
         select.value = sigue && !sigue.ocupado ? elegido : '';
         return sigue?.ocupado ? sigue.texto : null;
     }
 
-    function llenarAyudantes(items) {
-        const marcados = new Set([...ayudantes.querySelectorAll('input:checked')].map(c => c.value));
+    function llenarRepartidores(items) {
+        const marcados = new Set([...repartidores.querySelectorAll('input:checked')].map(c => c.value));
         const perdidos = [];
-        ayudantes.replaceChildren(...items.map(item => {
+        repartidores.replaceChildren(...items.map(item => {
             const fila = document.createElement('label');
             fila.className = 'flex min-h-11 items-center gap-3 rounded px-2 hover:bg-slate-50' + (item.ocupado ? ' text-tinta-suave' : '');
             const casilla = document.createElement('input');
-            Object.assign(casilla, { type: 'checkbox', name: 'ayudantes[]', value: item.id, className: 'size-5' });
+            Object.assign(casilla, { type: 'checkbox', name: 'repartidores[]', value: item.id, className: 'size-5' });
             casilla.disabled = Boolean(item.ocupado);
             if (item.ocupado) casilla.dataset.ocupado = item.ocupado;
             casilla.checked = marcados.has(String(item.id)) && !item.ocupado;
@@ -45,12 +45,12 @@ export function iniciarRuta(form) {
             fila.append(casilla, texto);
             return fila;
         }));
-        limitarAyudantes();
+        limitarRepartidores();
         return perdidos;
     }
 
-    function limitarAyudantes() {
-        const casillas = [...ayudantes.querySelectorAll('input[type=checkbox]')];
+    function limitarRepartidores() {
+        const casillas = [...repartidores.querySelectorAll('input[type=checkbox]')];
         const lleno = casillas.filter(c => c.checked).length >= maximo;
         casillas.forEach(c => {
             if (!c.checked) c.disabled = lleno || 'ocupado' in c.dataset;
@@ -72,7 +72,7 @@ export function iniciarRuta(form) {
             const perdidos = [
                 llenarSelect(vehiculo, data.vehiculos, true) && 'el vehículo',
                 llenarSelect(conductor, data.conductores),
-                ...llenarAyudantes(data.ayudantes),
+                ...llenarRepartidores(data.repartidores),
             ].filter(Boolean);
             const dia = fecha.value.split('-').reverse().join('/');
             estado.textContent = perdidos.length
@@ -84,6 +84,6 @@ export function iniciarRuta(form) {
     }
 
     fecha.addEventListener('change', actualizar);
-    ayudantes.addEventListener('change', limitarAyudantes);
-    limitarAyudantes();
+    repartidores.addEventListener('change', limitarRepartidores);
+    limitarRepartidores();
 }

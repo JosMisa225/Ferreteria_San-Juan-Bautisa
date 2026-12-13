@@ -48,6 +48,10 @@ class FacturaTest extends TestCase
             ->assertSee('CAI-PRUEBA-0001')->assertSee('000-001-01-00000002') // fin del rango
             ->assertSee(now()->addYear()->format('d/m/Y'))
             ->assertDontSee('ANULADA')->assertDontSee('Faltan datos');
+
+        $pdf = $this->get(route('ventas.factura-pdf', $venta->id))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('Factura-000-001-01-00000001.pdf', $pdf->headers->get('content-disposition'));
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
     }
 
     public function test_avisa_si_faltan_datos_del_negocio(): void

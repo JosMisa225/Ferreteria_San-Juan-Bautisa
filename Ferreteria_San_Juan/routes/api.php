@@ -72,6 +72,7 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::put('/cotizaciones/{cotizacion}', [CotizacionController::class, 'update'])->whereNumber('cotizacion')->name('api.cotizaciones.update');
     Route::delete('/cotizaciones/{cotizacion}', [CotizacionController::class, 'destroy'])->whereNumber('cotizacion')->name('api.cotizaciones.destroy');
     Route::get('/cotizaciones/{cotizacion}/imprimir', [CotizacionController::class, 'imprimir'])->whereNumber('cotizacion')->name('api.cotizaciones.imprimir');
+    Route::get('/cotizaciones/{cotizacion}/pdf', [CotizacionController::class, 'pdf'])->whereNumber('cotizacion')->name('api.cotizaciones.pdf');
     Route::post('/cotizaciones/{cotizacion}/restaurar', [CotizacionController::class, 'restore'])->whereNumber('cotizacion')->name('api.cotizaciones.restore');
 
     // Ventas. Papelera: GET /ventas?ver=eliminados.
@@ -79,7 +80,7 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::post('/ventas', [VentaController::class, 'store'])->name('api.ventas.store');
     Route::get('/ventas/{venta}', [VentaController::class, 'show'])->whereNumber('venta')->name('api.ventas.show');
     Route::get('/ventas/{venta}/factura', [VentaController::class, 'factura'])->whereNumber('venta')->name('api.ventas.factura');
-    Route::put('/ventas/{venta}', [VentaController::class, 'update'])->whereNumber('venta')->name('api.ventas.update');
+    Route::get('/ventas/{venta}/factura/pdf', [VentaController::class, 'facturaPdf'])->whereNumber('venta')->name('api.ventas.factura-pdf');
     Route::post('/ventas/{venta}/anular', [VentaController::class, 'anular'])->whereNumber('venta')->name('api.ventas.anular');
     Route::delete('/ventas/{venta}', [VentaController::class, 'destroy'])->whereNumber('venta')->name('api.ventas.destroy');
     Route::post('/ventas/{venta}/restaurar', [VentaController::class, 'restore'])->whereNumber('venta')->name('api.ventas.restore');
@@ -135,6 +136,7 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::delete('/pedidos/{pedido}', [PedidoController::class, 'destroy'])->whereNumber('pedido')->name('api.pedidos.destroy');
     Route::post('/pedidos/{pedido}/restaurar', [PedidoController::class, 'restore'])->whereNumber('pedido')->name('api.pedidos.restore');
     Route::put('/pedidos/{pedido}/ruta', [PedidoController::class, 'asignarRuta'])->whereNumber('pedido')->name('api.pedidos.ruta');
+    Route::post('/pedidos/{pedido}/ruta-nueva', [PedidoController::class, 'rutaNueva'])->whereNumber('pedido')->name('api.pedidos.ruta-nueva');
     foreach (['preparar', 'regresar', 'entregar', 'devolver', 'cancelar'] as $accion) {
         Route::post("/pedidos/{pedido}/$accion", [PedidoController::class, $accion])->whereNumber('pedido')->name("api.pedidos.$accion");
     }

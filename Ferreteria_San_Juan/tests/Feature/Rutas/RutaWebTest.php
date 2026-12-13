@@ -23,14 +23,14 @@ class RutaWebTest extends TestCase
 
     public function test_ciclo_completo_en_pantalla(): void
     {
-        // Conductor y ayudantes en cajas separadas, filtrados por cargo.
+        // Conductor y repartidores en cajas separadas, filtrados por cargo.
         $this->actingAs($this->usuario)->get(route('rutas.create'))->assertOk()->assertSee('HAA1111')
-            ->assertSee('name="conductor_id"', false)->assertSee('name="ayudantes[]" value="'.$this->kevin->id.'"', false)
-            ->assertDontSee('name="ayudantes[]" value="'.$this->rosa->id.'"', false);
+            ->assertSee('name="conductor_id"', false)->assertSee('name="repartidores[]" value="'.$this->kevin->id.'"', false)
+            ->assertDontSee('name="repartidores[]" value="'.$this->rosa->id.'"', false);
 
         // Una casilla vacía se ignora.
         $datos = $this->datos();
-        $datos['ayudantes'][] = '';
+        $datos['repartidores'][] = '';
         $this->post(route('rutas.store'), $datos)->assertSessionHasNoErrors();
         $ruta = Ruta::sole();
         $this->assertSame(2, $ruta->personal()->count());
@@ -57,7 +57,8 @@ class RutaWebTest extends TestCase
     public function test_errores_cancelar_eliminar_y_restaurar(): void
     {
         $this->actingAs($this->usuario)->from(route('rutas.create'))->post(route('rutas.store'), [])
-            ->assertSessionHasErrors(['vehiculo_id' => 'El campo vehículo es obligatorio.', 'fecha', 'conductor_id' => 'El campo conductor es obligatorio.']);
+            ->assertSessionHasErrors(['vehiculo_id' => 'El campo vehículo es obligatorio.', 'fecha'])
+            ->assertSessionDoesntHaveErrors('conductor_id'); // el conductor se puede asignar después
 
         $this->post(route('rutas.store'), $this->datos());
         $ruta = Ruta::sole();

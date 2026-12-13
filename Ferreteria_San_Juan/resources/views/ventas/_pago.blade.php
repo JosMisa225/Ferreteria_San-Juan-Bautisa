@@ -21,7 +21,7 @@
 
     <div data-pago-efectivo>
         <label for="monto_recibido" class="etiqueta">Paga con (L) <span class="text-red-600" aria-hidden="true">*</span></label>
-        <input id="monto_recibido" name="monto_recibido" type="number" inputmode="decimal" min="0.01" step="0.01"
+        <input id="monto_recibido" name="monto_recibido" type="text" inputmode="decimal" data-numero data-positivo
                value="{{ old('monto_recibido', $venta?->monto_recibido) }}" class="campo font-mono"
                aria-describedby="monto_recibido-cambio @error('monto_recibido') monto_recibido-error @enderror"
                @error('monto_recibido') aria-invalid="true" @enderror>

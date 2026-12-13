@@ -70,18 +70,18 @@ class RutaQuery
             ->whereHas('rutas', fn ($r) => $r->withTrashed())->orderBy('placa')->get();
     }
 
-    /** IDs de los cargos que pueden ir como conductor o como ayudante (config/ferreteria.php). */
+    /** IDs de los cargos que pueden ir como conductor o como repartidor (config/ferreteria.php). */
     public function cargos(string $rol): Collection
     {
         return Cargo::whereIn('nombre', config("ferreteria.rutas.cargos_$rol", []))->pluck('id');
     }
 
     /**
-     * Qué vehículos, conductores y ayudantes están libres en una fecha. Un
+     * Qué vehículos, conductores y repartidores están libres en una fecha. Un
      * vehículo o empleado está ocupado si ya va en otra ruta programada o en
      * curso ese día; $rutaId es la ruta que se edita (no se cuenta a sí misma).
      *
-     * @return array{vehiculos: Collection, conductores: Collection, ayudantes: Collection}
+     * @return array{vehiculos: Collection, conductores: Collection, repartidores: Collection}
      */
     public function disponibilidad(?string $fecha, ?int $rutaId = null): array
     {
@@ -114,7 +114,7 @@ class RutaQuery
                 'ocupado' => $vehiculoOcupado[$v->id] ?? null,
             ]),
             'conductores' => $empleados('conductor'),
-            'ayudantes' => $empleados('ayudante'),
+            'repartidores' => $empleados('repartidor'),
         ];
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pedido\AsignarRutaRequest;
 use App\Http\Requests\Pedido\IndexPedidoRequest;
+use App\Http\Requests\Pedido\RutaNuevaRequest;
 use App\Http\Requests\Pedido\StorePedidoRequest;
 use App\Http\Requests\Pedido\UpdatePedidoRequest;
 use App\Http\Resources\PedidoResource;
@@ -68,6 +69,12 @@ class PedidoController extends Controller
     public function asignarRuta(AsignarRutaRequest $request, int $pedido): PedidoResource
     {
         return new PedidoResource($this->servicio->asignarRuta($pedido, $request->validated('ruta_id')));
+    }
+
+    /** POST /api/pedidos/{id}/ruta-nueva — crea una ruta programada (vehículo y fecha) con este pedido. */
+    public function rutaNueva(RutaNuevaRequest $request, int $pedido): PedidoResource
+    {
+        return new PedidoResource($this->servicio->asignarRutaNueva($pedido, $request->validated()));
     }
 
     /** POST /api/pedidos/{id}/preparar */

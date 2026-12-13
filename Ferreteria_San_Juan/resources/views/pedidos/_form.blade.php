@@ -26,18 +26,10 @@
             <label for="metodo_pago_id" class="etiqueta">Pagará con <span class="text-red-600" aria-hidden="true">*</span></label>
             <select id="metodo_pago_id" name="metodo_pago_id" required class="campo" {{ $aria('metodo_pago_id') }}>
                 @foreach ($metodos as $metodo)
-                    <option value="{{ $metodo->id }}" data-efectivo="{{ $metodo->esEfectivo() ? '1' : '0' }}" @selected(old('metodo_pago_id', $pedido->metodo_pago_id) == $metodo->id)>{{ $metodo->nombre }}</option>
+                    <option value="{{ $metodo->id }}" @selected(old('metodo_pago_id', $pedido->metodo_pago_id) == $metodo->id)>{{ $metodo->nombre }}</option>
                 @endforeach
             </select>
             @error('metodo_pago_id')<p id="metodo_pago_id-error" class="campo-error">{{ $message }}</p>@enderror
-        </div>
-        <div data-solo-efectivo>
-            <label for="paga_con" class="etiqueta">Paga con (L)</label>
-            <input id="paga_con" name="paga_con" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="Monto exacto"
-                   value="{{ old('paga_con', $pedido->paga_con) }}" class="campo text-right font-mono"
-                   aria-describedby="paga_con-ayuda @error('paga_con') paga_con-error @enderror" @error('paga_con') aria-invalid="true" @enderror>
-            <p id="paga_con-ayuda" class="mt-1 text-sm text-tinta-suave">Para llevar el cambio. Opcional.</p>
-            @error('paga_con')<p id="paga_con-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
     @endunless
 </div>
@@ -69,7 +61,7 @@
         </div>
         <div data-solo-domicilio>
             <label for="costo_envio" class="etiqueta">Costo de envío (L)</label>
-            <input id="costo_envio" name="costo_envio" type="number" step="0.01" min="0" placeholder="0.00"
+            <input id="costo_envio" name="costo_envio" type="text" inputmode="decimal" data-numero placeholder="0.00"
                    value="{{ old('costo_envio', $pedido->costo_envio) }}" class="campo text-right" {{ $aria('costo_envio') }}>
             @error('costo_envio')<p id="costo_envio-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
@@ -119,7 +111,7 @@
                     </label>
                     <div>
                         <input type="hidden" name="detalles[{{ $i }}][producto_id]" value="{{ $i }}">
-                        <input id="detalles-{{ $i }}-cantidad" name="detalles[{{ $i }}][cantidad]" type="number" step="0.01" min="0" max="{{ $pendientes[$i] }}"
+                        <input id="detalles-{{ $i }}-cantidad" name="detalles[{{ $i }}][cantidad]" type="text" inputmode="decimal" data-numero
                                value="{{ old("detalles.$i.cantidad", $enPedido ? (float) ($enPedido[$i] ?? 0) : $pendientes[$i]) }}" class="campo text-right"
                                @error("detalles.$i.cantidad") aria-invalid="true" aria-describedby="detalles-{{ $i }}-error" @enderror>
                         @error("detalles.$i.cantidad")<p id="detalles-{{ $i }}-error" class="campo-error">{{ $message }}</p>@enderror
@@ -137,7 +129,8 @@
             // Al editar, los productos que ya estaban muestran (y conservan) el precio pactado.
             $elegidos = app(\App\Queries\BuscadorQuery::class)->productosDeLineas($filas, $pedido->detalles->pluck('precio_unitario', 'producto_id'));
         @endphp
-        <div class="overflow-x-auto">
+        @include('ventas._catalogo', ['destino' => 'pedido'])
+        <div class="mt-4 overflow-x-auto">
             <table class="min-w-full text-sm">
                 <thead class="text-left text-tinta-suave">
                     <tr>

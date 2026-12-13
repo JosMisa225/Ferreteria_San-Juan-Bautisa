@@ -140,11 +140,11 @@ class EmpleadoApiTest extends TestCase
 
         $sinCuenta = $this->crear(['dni' => '0601199900222', 'correo' => null, 'crear_cuenta' => false])['id'];
         $this->putJson("/api/empleados/{$sinCuenta}", $this->datos([
-            'dni' => '0601199900222', 'correo' => null, 'usuario' => 'ayudante', 'email' => 'ayudante@ferreteria.test',
-        ]))->assertOk()->assertJsonPath('data.cuenta.usuario', 'ayudante');
+            'dni' => '0601199900222', 'correo' => null, 'usuario' => 'repartidor', 'email' => 'repartidor@ferreteria.test',
+        ]))->assertOk()->assertJsonPath('data.cuenta.usuario', 'repartidor');
 
         // El DNI no puede pasar a ser el de otra persona.
-        $this->putJson("/api/empleados/{$sinCuenta}", $this->datos(['dni' => '0601199900111', 'usuario' => 'ayudante', 'email' => 'ayudante@ferreteria.test']))
+        $this->putJson("/api/empleados/{$sinCuenta}", $this->datos(['dni' => '0601199900111', 'usuario' => 'repartidor', 'email' => 'repartidor@ferreteria.test']))
             ->assertUnprocessable()->assertJsonValidationErrors('dni');
     }
 
@@ -236,5 +236,24 @@ class EmpleadoApiTest extends TestCase
         $data = $this->crear(['correo' => 'pedro@ferreteria.test', 'email' => 'pedro@ferreteria.test']);
         $this->putJson("/api/empleados/{$data['id']}", $this->datos(['correo' => 'pedro@ferreteria.test', 'email' => 'pedro@ferreteria.test']))
             ->assertOk();
+    }
+
+    public function test_el_rol_de_la_cuenta_corresponde_al_cargo(): void
+    {
+        [$repartidor, $rolRepartidor, $rolCajero] = (function () {
+            Auth::setUser($this->admin);
+            try {
+                return [Cargo::firstOrCreate(['nombre' => 'Repartidor']), Rol::firstOrCreate(['nombre' => 'Repartidor']), Rol::firstOrCreate(['nombre' => 'Cajero/Vendedor'])];
+            } finally {
+                Auth::forgetGuards();
+            }
+        })();
+        Sanctum::actingAs($this->admin);
+
+        $this->postJson('/api/empleados', $this->datos(['rol_id' => $rolCajero->id]))
+            ->assertStatus(422)->assertJsonValidationErrors(['rol_id' => 'Con cargo Bodeguero la cuenta debe tener el rol Bodeguero.']);
+        $this->postJson('/api/empleados', $this->datos(['cargo_id' => $repartidor->id]))
+            ->assertStatus(422)->assertJsonValidationErrors(['rol_id' => 'rol Repartidor']);
+        $this->crear(['cargo_id' => $repartidor->id, 'rol_id' => $rolRepartidor->id]);
     }
 }

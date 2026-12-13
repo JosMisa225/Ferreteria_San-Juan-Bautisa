@@ -149,16 +149,13 @@ class VentaApiTest extends TestCase
         $this->assertSame(0, Venta::count());
     }
 
-    public function test_edita_metodo_de_pago_y_anula_devolviendo_inventario(): void
+    public function test_el_cobro_no_se_edita_y_anular_devuelve_inventario(): void
     {
         $id = $this->vender()['id'];
-        $cajero = $this->crearUsuario();
-        Sanctum::actingAs($cajero);
+        Sanctum::actingAs($this->crearUsuario());
 
-        $this->putJson("/api/ventas/{$id}", ['metodo_pago_id' => $this->tarjeta->id, 'referencia_pago' => 'VOU-123', 'total' => '1'])
-            ->assertOk()->assertJsonPath('data.metodo_pago.nombre', 'Tarjeta')
-            ->assertJsonPath('data.total', '840.65')
-            ->assertJsonPath('data.updated_by', $cajero->id);
+        // El cobro no se corrige: se anula la venta y se registra de nuevo.
+        $this->putJson("/api/ventas/{$id}", ['metodo_pago_id' => $this->tarjeta->id, 'referencia_pago' => 'VOU-123'])->assertStatus(405);
 
         $this->postJson("/api/ventas/{$id}/anular")->assertOk()->assertJsonPath('data.estado.nombre', 'Anulada');
         $this->assertSame('10.00', $this->existencia($this->martillo));
@@ -167,7 +164,6 @@ class VentaApiTest extends TestCase
             ->whereHas('tipo', fn ($q) => $q->where('nombre', 'Devolución por anulación'))->count());
 
         $this->postJson("/api/ventas/{$id}/anular")->assertUnprocessable()->assertJsonValidationErrors('venta');
-        $this->putJson("/api/ventas/{$id}", ['metodo_pago_id' => $this->efectivo->id, 'monto_recibido' => '100000'])->assertUnprocessable();
     }
 
     public function test_solo_elimina_anuladas_y_restaura(): void
@@ -228,11 +224,5 @@ class VentaApiTest extends TestCase
         $this->assertSame('VOU-4512', $tarjeta['referencia_pago']);
         $this->assertNull($tarjeta['monto_recibido']);
         $this->assertNull($tarjeta['cambio']);
-
-        // Corregir el cobro: de tarjeta a efectivo exige con cuánto pagó.
-        $this->putJson("/api/ventas/{$tarjeta['id']}", ['metodo_pago_id' => $this->efectivo->id])
-            ->assertUnprocessable()->assertJsonValidationErrors('monto_recibido');
-        $this->putJson("/api/ventas/{$tarjeta['id']}", ['metodo_pago_id' => $this->efectivo->id, 'monto_recibido' => '850'])
-            ->assertOk()->assertJsonPath('data.cambio', '9.35')->assertJsonPath('data.referencia_pago', null);
     }
 }

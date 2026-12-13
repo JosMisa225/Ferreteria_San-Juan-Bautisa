@@ -6,7 +6,6 @@ use App\Models\Cliente;
 use App\Models\DetallePedido;
 use App\Models\DireccionCliente;
 use App\Models\EstadoPedido;
-use App\Models\MetodoPago;
 use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\Ruta;
@@ -57,7 +56,6 @@ class PedidoService
                 'fecha' => now(),
             ]);
             $pedido->detalles()->createMany($lineas);
-            $this->exigirPagaCon($pedido);
 
             return $pedido->load(self::RELACIONES);
         });
@@ -84,14 +82,15 @@ class PedidoService
             if ($campos['direccion_cliente_id'] === null) {
                 $campos['ruta_id'] = null; // retiro en tienda: no viaja en una ruta
             }
-            $pedido->update($campos);
+            $pedido->fill($campos);
+            $pedido->marcarEditado(); // aunque solo cambien las líneas
+            $pedido->save();
 
             // Las líneas anteriores van a la papelera, una por una, con su auditoría.
             foreach ($pedido->detalles as $linea) {
                 $linea->delete();
             }
             $pedido->detalles()->createMany($lineas);
-            $this->exigirPagaCon($pedido);
 
             return $pedido->load(self::RELACIONES);
         });
@@ -146,6 +145,32 @@ class PedidoService
                 $this->rechazar('Elija una ruta programada.', 'ruta_id');
             }
             $pedido->update(['ruta_id' => $ruta?->id]);
+
+            return $pedido->load(self::RELACIONES);
+        });
+    }
+
+    /**
+     * Crea una ruta programada (solo vehículo y fecha) y le asigna el pedido.
+     * El personal se completa después en Rutas.
+     *
+     * @param  array{vehiculo_id:int, fecha:string}  $datos
+     */
+    public function asignarRutaNueva(int $id, array $datos): Pedido
+    {
+        return DB::transaction(function () use ($id, $datos) {
+            $pedido = $this->bloquear($id);
+            $this->exigirEstado($pedido, 'La ruta solo se cambia antes de que el pedido salga.', Pedido::RECIBIDO, Pedido::PREPARANDO);
+            if (! $pedido->esADomicilio()) {
+                $this->rechazar('Un pedido para retirar en tienda no lleva ruta.', 'vehiculo_id');
+            }
+
+            $ruta = app(RutaService::class)->crear([
+                'vehiculo_id' => $datos['vehiculo_id'],
+                'fecha' => $datos['fecha'],
+                'observacion' => "Creada para el pedido {$pedido->codigo}.",
+            ]);
+            $pedido->update(['ruta_id' => $ruta->id]);
 
             return $pedido->load(self::RELACIONES);
         });
@@ -282,18 +307,6 @@ class PedidoService
         }
     }
 
-    /** «Paga con» debe alcanzar para lo que se cobrará al entregar. */
-    private function exigirPagaCon(Pedido $pedido): void
-    {
-        if ($pedido->paga_con === null) {
-            return;
-        }
-        $total = $pedido->load('detalles')->totalACobrar();
-        if ((float) $pedido->paga_con < $total) {
-            $this->rechazar('Con L '.number_format((float) $pedido->paga_con, 2).' no alcanza: el total a cobrar es L '.number_format($total, 2).'.', 'paga_con');
-        }
-    }
-
     private function campos(array $datos, ?Venta $venta): array
     {
         $clienteId = $venta?->cliente_id ?? $datos['cliente_id'] ?? null;
@@ -313,8 +326,6 @@ class PedidoService
             'cliente_id' => $clienteId,
             'tipo_entrega_id' => $datos['tipo_entrega_id'],
             'metodo_pago_id' => $venta ? null : $datos['metodo_pago_id'],
-            // Solo en efectivo: con otro método no hay cambio que llevar.
-            'paga_con' => ! $venta && MetodoPago::find($datos['metodo_pago_id'])?->esEfectivo() ? ($datos['paga_con'] ?? null) : null,
             'direccion_cliente_id' => $direccionId,
             'costo_envio' => $datos['costo_envio'] ?? 0,
             'fecha_entrega_estimada' => $datos['fecha_entrega_estimada'] ?? null,

@@ -41,7 +41,7 @@ class CompraWebTest extends TestCase
         $compra = Compra::firstOrFail();
         $this->assertCount(2, $compra->detalles);
 
-        $this->get(route('compras.show', $compra->id))->assertOk()->assertSee('A-001')->assertSee('L 3,085.00');
+        $this->get(route('compras.show', $compra->id))->assertOk()->assertSee('000-001-01-00000001')->assertSee('L 3,085.00');
     }
 
     public function test_errores_por_linea(): void
@@ -56,14 +56,14 @@ class CompraWebTest extends TestCase
         $this->actingAs($this->usuario)->post('/compras', $this->datosCompra());
         $compra = Compra::firstOrFail();
 
-        $this->get(route('compras.edit', $compra->id))->assertOk()->assertSee('value="A-001"', false);
+        $this->get(route('compras.edit', $compra->id))->assertOk()->assertSee('value="000-001-01-00000001"', false);
         $this->put(route('compras.update', $compra->id), [
-            'numero_factura_proveedor' => 'A-009', 'fecha' => now()->format('Y-m-d\TH:i'), 'observacion' => '',
+            'numero_factura_proveedor' => '000-001-01-00000009', 'fecha' => now()->format('Y-m-d\TH:i'), 'observacion' => '',
         ])->assertRedirect(route('compras.show', $compra->id));
-        $this->assertSame('A-009', $compra->fresh()->numero_factura_proveedor);
+        $this->assertSame('000-001-01-00000009', $compra->fresh()->numero_factura_proveedor);
 
         $this->get('/compras?q=truper', ['X-Requested-With' => 'XMLHttpRequest'])
-            ->assertOk()->assertSee('A-009')->assertDontSee('<html', false);
+            ->assertOk()->assertSee('000-001-01-00000009')->assertDontSee('<html', false);
 
         $this->delete(route('compras.destroy', $compra->id))->assertRedirect(route('compras.index'));
         $this->assertSame('10.00', $this->existencia($this->martillo));

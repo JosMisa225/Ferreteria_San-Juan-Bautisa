@@ -29,7 +29,7 @@ trait ConRutas
 
     private RolRuta $conductor;
 
-    private RolRuta $ayudante;
+    private RolRuta $repartidor;
 
     private function prepararRutas(): void
     {
@@ -40,17 +40,17 @@ trait ConRutas
         $this->marvin = $this->crearUsuario()->empleado;
 
         $this->comoActor(function () {
-            // Rosa y Marvin manejan; Kevin es ayudante (config/ferreteria.php: cargos por papel).
+            // Rosa y Marvin manejan; Kevin es repartidor (config/ferreteria.php: cargos por papel).
             $conductor = Cargo::firstOrCreate(['nombre' => 'Conductor']);
             $this->rosa->update(['cargo_id' => $conductor->id]);
             $this->marvin->update(['cargo_id' => $conductor->id]);
-            $this->kevin->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Ayudante'])->id]);
+            $this->kevin->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Repartidor'])->id]);
 
             foreach (['Programada', 'En curso', 'Finalizada', 'Cancelada'] as $nombre) {
                 EstadoRuta::create(['nombre' => $nombre]);
             }
             $this->conductor = RolRuta::create(['nombre' => 'Conductor']);
-            $this->ayudante = RolRuta::create(['nombre' => 'Ayudante de carga']);
+            $this->repartidor = RolRuta::create(['nombre' => 'Repartidor']);
             $tipo = TipoVehiculo::create(['nombre' => 'Camión']);
             $crear = fn ($placa) => app(VehiculoService::class)->crear([
                 'tipo_vehiculo_id' => $tipo->id, 'marca' => 'Isuzu', 'modelo' => 'NPR', 'placa' => $placa,
@@ -75,7 +75,7 @@ trait ConRutas
             'fecha' => today()->toDateString(),
             'observacion' => 'Zona norte',
             'conductor_id' => $this->rosa->id,
-            'ayudantes' => [$this->kevin->id],
+            'repartidores' => [$this->kevin->id],
         ], $cambios);
     }
 }

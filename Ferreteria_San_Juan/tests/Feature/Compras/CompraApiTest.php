@@ -42,7 +42,7 @@ class CompraApiTest extends TestCase
     {
         $data = $this->comprar(['created_by' => 999, 'empleado_id' => 999, 'total' => '1.00']);
 
-        $this->assertSame('A-001', $data['numero_factura_proveedor']);
+        $this->assertSame('000-001-01-00000001', $data['numero_factura_proveedor']);
         $this->assertSame('Distribuidora Truper', $data['proveedor']['razon_social']);
         $this->assertSame($this->usuario->empleado_id, $data['empleado']['id']);
         $this->assertSame($this->usuario->id, $data['created_by']);
@@ -61,7 +61,7 @@ class CompraApiTest extends TestCase
         $this->comprar();
 
         $this->postJson('/api/compras', $this->datosCompra([
-            'numero_factura_proveedor' => ' A-001 ', // repetida para el mismo proveedor
+            'numero_factura_proveedor' => ' 000-001-01-00000001 ', // repetida para el mismo proveedor
             'fecha' => now()->addDay()->toDateString(),
             'detalles' => [
                 ['producto_id' => $this->martillo->id, 'cantidad' => '0', 'costo_unitario' => '-1'],
@@ -71,6 +71,14 @@ class CompraApiTest extends TestCase
             'numero_factura_proveedor', 'fecha', 'detalles.0.cantidad', 'detalles.0.costo_unitario',
             'detalles.1.producto_id', 'detalles.1.cantidad',
         ]);
+
+        // El número de factura sigue el formato de la SAR; 16 dígitos seguidos se aceptan con sus guiones.
+        foreach (['HOLA', '001-001-01-123', '1234567890'] as $factura) {
+            $this->postJson('/api/compras', $this->datosCompra(['numero_factura_proveedor' => $factura]))
+                ->assertUnprocessable()->assertJsonValidationErrors(['numero_factura_proveedor' => 'formato de la SAR']);
+        }
+        $this->postJson('/api/compras', $this->datosCompra(['numero_factura_proveedor' => '0010010100004512']))
+            ->assertCreated()->assertJsonPath('data.numero_factura_proveedor', '001-001-01-00004512');
 
         $this->postJson('/api/compras', $this->datosCompra(['proveedor_id' => 999, 'detalles' => []]))
             ->assertUnprocessable()->assertJsonValidationErrors(['proveedor_id', 'detalles']);
@@ -86,21 +94,21 @@ class CompraApiTest extends TestCase
         Sanctum::actingAs($editor);
 
         $data = $this->putJson("/api/compras/{$id}", [
-            'numero_factura_proveedor' => 'A-001-CORREGIDA',
+            'numero_factura_proveedor' => '000-001-01-00000099',
             'fecha' => now()->subDays(2)->format('Y-m-d H:i'),
             'proveedor_id' => $this->provAceros->id,
             'detalles' => [['producto_id' => $this->martillo->id, 'cantidad' => '99', 'costo_unitario' => '1']],
         ])->assertOk()->json('data');
 
-        $this->assertSame('A-001-CORREGIDA', $data['numero_factura_proveedor']);
+        $this->assertSame('000-001-01-00000099', $data['numero_factura_proveedor']);
         $this->assertNull($data['observacion']);
         $this->assertSame('Distribuidora Truper', $data['proveedor']['razon_social']);
         $this->assertCount(2, $data['detalles']);
         $this->assertSame($editor->id, $data['updated_by']);
         $this->assertSame('30.00', $this->existencia($this->martillo));
 
-        $otra = $this->comprar(['numero_factura_proveedor' => 'B-002'])['id'];
-        $this->putJson("/api/compras/{$otra}", ['numero_factura_proveedor' => 'a-001-corregida', 'fecha' => now()->toDateString()])
+        $otra = $this->comprar(['numero_factura_proveedor' => '000-001-01-00000002'])['id'];
+        $this->putJson("/api/compras/{$otra}", ['numero_factura_proveedor' => '0000010100000099', 'fecha' => now()->toDateString()])
             ->assertUnprocessable()->assertJsonValidationErrors('numero_factura_proveedor');
     }
 
@@ -140,7 +148,7 @@ class CompraApiTest extends TestCase
     {
         $this->comprar();
         $this->comprar([
-            'proveedor_id' => $this->provAceros->id, 'numero_factura_proveedor' => 'FAC-778',
+            'proveedor_id' => $this->provAceros->id, 'numero_factura_proveedor' => '000-001-01-00000778',
             'fecha' => now()->subDays(10)->format('Y-m-d H:i'),
             'detalles' => [['producto_id' => $this->llave->id, 'cantidad' => '2', 'costo_unitario' => '100']],
         ]);
@@ -150,9 +158,9 @@ class CompraApiTest extends TestCase
         $this->getJson('/api/compras?q=martillo')->assertJsonPath('meta.total', 1);
         $this->getJson("/api/compras?proveedor_id={$this->provTruper->id}")->assertJsonPath('meta.total', 1);
         $this->getJson('/api/compras?fecha_hasta='.now()->subDays(5)->toDateString())
-            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.numero_factura_proveedor', 'FAC-778');
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.numero_factura_proveedor', '000-001-01-00000778');
         $this->getJson('/api/compras?per_page=10')->assertJsonPath('meta.per_page', 10)
-            ->assertJsonPath('data.0.numero_factura_proveedor', 'A-001'); // más reciente primero
+            ->assertJsonPath('data.0.numero_factura_proveedor', '000-001-01-00000001'); // más reciente primero
         $this->getJson('/api/compras?fecha_desde=2026-02-01&fecha_hasta=2026-01-01')
             ->assertUnprocessable()->assertJsonValidationErrors('fecha_hasta');
     }

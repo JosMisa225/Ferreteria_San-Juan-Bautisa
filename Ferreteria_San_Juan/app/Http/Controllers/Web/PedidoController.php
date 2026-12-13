@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pedido\AsignarRutaRequest;
 use App\Http\Requests\Pedido\IndexPedidoRequest;
+use App\Http\Requests\Pedido\RutaNuevaRequest;
 use App\Http\Requests\Pedido\StorePedidoRequest;
 use App\Http\Requests\Pedido\UpdatePedidoRequest;
+use App\Models\Categoria;
 use App\Models\Pedido;
+use App\Models\Vehiculo;
 use App\Models\Venta;
 use App\Queries\PedidoQuery;
 use App\Services\PedidoService;
@@ -76,6 +79,7 @@ class PedidoController extends Controller
         return view('pedidos.show', [
             'pedido' => Pedido::with([...PedidoService::RELACIONES, 'cliente.persona.telefonos', 'cliente.empresa.telefonos'])->findOrFail($pedido),
             'rutas' => $this->consulta->rutasProgramadas(),
+            'vehiculos' => Vehiculo::with('modelo.marca')->orderBy('placa')->get(),
         ]);
     }
 
@@ -109,6 +113,13 @@ class PedidoController extends Controller
         $ruta = $this->servicio->asignarRuta($pedido, $request->validated('ruta_id'))->ruta;
 
         return $this->alDetalle($pedido, $ruta ? "Pedido asignado a la ruta {$ruta->codigo}." : 'El pedido quedó sin ruta.');
+    }
+
+    public function rutaNueva(RutaNuevaRequest $request, int $pedido): RedirectResponse
+    {
+        $ruta = $this->servicio->asignarRutaNueva($pedido, $request->validated())->ruta;
+
+        return $this->alDetalle($pedido, "Se creó la ruta {$ruta->codigo} con este pedido. Asigne el conductor y los repartidores en Rutas antes de iniciarla.");
     }
 
     public function preparar(int $pedido): RedirectResponse
@@ -179,6 +190,7 @@ class PedidoController extends Controller
             'tiposEntrega' => $this->consulta->tiposEntrega(),
             'metodos' => $this->consulta->metodosPago(),
             'isv' => (float) config('ferreteria.isv'),
+            'categorias' => Categoria::orderBy('nombre')->get(['id', 'nombre']),
         ];
     }
 }

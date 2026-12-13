@@ -59,8 +59,8 @@
             'Fecha' => $ruta->fecha?->format('d/m/Y'),
             'Salida' => $ruta->hora_salida?->format('d/m/Y H:i') ?? '—',
             'Regreso' => $ruta->hora_regreso?->format('d/m/Y H:i') ?? '—',
-            'Registrada' => $ruta->created_at?->format('d/m/Y H:i').' por usuario #'.$ruta->created_by,
-            'Última edición' => $ruta->updated_by ? $ruta->updated_at?->format('d/m/Y H:i').' por usuario #'.$ruta->updated_by : '—',
+            'Registrada' => $ruta->registradoPor(),
+            'Última edición' => $ruta->editadoPor() ?? '—',
         ] as $etiqueta => $valor)
             <div>
                 <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>
@@ -86,13 +86,15 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ($ruta->personal as $participacion)
+                @forelse ($ruta->personal as $participacion)
                     <tr>
                         <td>{{ $participacion->nombreEmpleado() }}</td>
                         <td>{{ $participacion->rol?->nombre }}</td>
                         <td>{{ $participacion->empleado?->cargo?->nombre }}</td>
                     </tr>
-                @endforeach
+                @empty
+                    <tr><td colspan="3" class="text-tinta-suave">Sin personal asignado: edite la ruta para elegir conductor y repartidores antes de iniciarla.</td></tr>
+                @endforelse
             </tbody>
         </table>
     </section>

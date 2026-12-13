@@ -60,6 +60,8 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     // Cotizaciones (SSR). Papelera: ver=eliminados.
     Route::get('/cotizaciones/{cotizacion}/imprimir', [CotizacionController::class, 'imprimir'])
         ->whereNumber('cotizacion')->name('cotizaciones.imprimir');
+    Route::get('/cotizaciones/{cotizacion}/pdf', [CotizacionController::class, 'pdf'])
+        ->whereNumber('cotizacion')->name('cotizaciones.pdf');
     Route::post('/cotizaciones/{cotizacion}/restaurar', [CotizacionController::class, 'restore'])
         ->whereNumber('cotizacion')->name('cotizaciones.restore');
     Route::resource('cotizaciones', CotizacionController::class)
@@ -69,11 +71,15 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     // Ventas (SSR). Papelera: ver=eliminados.
     Route::get('/ventas/{venta}/factura', [VentaController::class, 'factura'])
         ->whereNumber('venta')->name('ventas.factura');
+    Route::get('/ventas/{venta}/factura/pdf', [VentaController::class, 'facturaPdf'])
+        ->whereNumber('venta')->name('ventas.factura-pdf');
     Route::post('/ventas/{venta}/anular', [VentaController::class, 'anular'])
         ->whereNumber('venta')->name('ventas.anular');
     Route::post('/ventas/{venta}/restaurar', [VentaController::class, 'restore'])
         ->whereNumber('venta')->name('ventas.restore');
+    // El cobro no se edita: si se registró mal, se anula la venta y se hace de nuevo.
     Route::resource('ventas', VentaController::class)
+        ->except(['edit', 'update'])
         ->where(['venta' => '[0-9]+']);
 
     // CAI (SSR). Papelera: ver=eliminados.
@@ -117,6 +123,7 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     Route::post('/pedidos/{pedido}/restaurar', [PedidoController::class, 'restore'])
         ->whereNumber('pedido')->name('pedidos.restore');
     Route::put('/pedidos/{pedido}/ruta', [PedidoController::class, 'asignarRuta'])->whereNumber('pedido')->name('pedidos.ruta');
+    Route::post('/pedidos/{pedido}/ruta-nueva', [PedidoController::class, 'rutaNueva'])->whereNumber('pedido')->name('pedidos.ruta-nueva');
     Route::resource('pedidos', PedidoController::class)
         ->where(['pedido' => '[0-9]+']);
 

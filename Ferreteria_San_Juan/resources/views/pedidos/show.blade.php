@@ -112,13 +112,12 @@
         @foreach ([
             'Teléfono' => collect($pedido->cliente?->numerosTelefono())->join(', ') ?: '—',
             'Origen' => $mostrador ? 'Entrega de una venta' : 'Encargo (paga al recibir)',
-            'Pago' => $mostrador ? 'Productos ya pagados' : $pedido->metodoPago?->nombre.' al recibir'
-                .($pedido->paga_con !== null ? ' · paga con '.$dinero($pedido->paga_con).', llevar cambio de '.$dinero((float) $pedido->paga_con - $pedido->totalACobrar()) : ''),
+            'Pago' => $mostrador ? 'Productos ya pagados' : $pedido->metodoPago?->nombre.' al recibir',
             'Fecha' => $pedido->fecha?->format('d/m/Y H:i'),
             'Entrega estimada' => $pedido->fecha_entrega_estimada?->format('d/m/Y H:i') ?? '—',
             'Entregado' => $pedido->fecha_entrega?->format('d/m/Y H:i') ?? '—',
             'Registrado por' => trim(($pedido->empleado?->persona?->nombre ?? '').' '.($pedido->empleado?->persona?->apellido ?? '')) ?: '—',
-            'Última edición' => $pedido->updated_by ? $pedido->updated_at?->format('d/m/Y H:i').' por usuario #'.$pedido->updated_by : '—',
+            'Última edición' => $pedido->editadoPor() ?? '—',
         ] as $etiqueta => $valor)
             <div>
                 <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>
@@ -172,9 +171,38 @@
                 </div>
                 @error('ruta_id')<p id="ruta_id-error" class="campo-error">{{ $message }}</p>@enderror
                 @if ($rutas->isEmpty())
-                    <p class="mt-1 text-sm text-tinta-suave">No hay rutas programadas. @can('usar', 'rutas.create') <a href="{{ route('rutas.create') }}" class="enlace">Programar una</a> @endcan</p>
+                    <p class="mt-1 text-sm text-tinta-suave">No hay rutas programadas: cree una aquí abajo.</p>
                 @endif
             </form>
+        @endcan
+        @can('usar', 'pedidos.ruta-nueva')
+            {{-- Ruta nueva sin salir del pedido: el personal se asigna después en Rutas. --}}
+            <details class="tarjeta mt-3" @if ($rutas->isEmpty() || $errors->hasAny(['vehiculo_id', 'fecha'])) open @endif>
+                <summary class="font-medium">Crear una ruta nueva para este pedido</summary>
+                <form method="POST" action="{{ route('pedidos.ruta-nueva', $pedido->id) }}" class="mt-4 grid gap-4 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
+                    @csrf
+                    <div>
+                        <label for="ruta-fecha" class="etiqueta">Fecha</label>
+                        <input id="ruta-fecha" name="fecha" type="date" required min="{{ today()->toDateString() }}" class="campo"
+                               value="{{ old('fecha', ($pedido->fecha_entrega_estimada && $pedido->fecha_entrega_estimada->gte(today())) ? $pedido->fecha_entrega_estimada->toDateString() : today()->toDateString()) }}"
+                               @error('fecha') aria-invalid="true" aria-describedby="ruta-fecha-error" @enderror>
+                        @error('fecha')<p id="ruta-fecha-error" class="campo-error">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label for="ruta-vehiculo" class="etiqueta">Vehículo</label>
+                        <select id="ruta-vehiculo" name="vehiculo_id" required class="campo"
+                                @error('vehiculo_id') aria-invalid="true" aria-describedby="ruta-vehiculo-error" @enderror>
+                            <option value="">— Seleccione —</option>
+                            @foreach ($vehiculos as $vehiculo)
+                                <option value="{{ $vehiculo->id }}" @selected(old('vehiculo_id') == $vehiculo->id)>{{ $vehiculo->descripcion() }}</option>
+                            @endforeach
+                        </select>
+                        @error('vehiculo_id')<p id="ruta-vehiculo-error" class="campo-error">{{ $message }}</p>@enderror
+                    </div>
+                    <button type="submit" class="btn btn-primario">Crear y asignar</button>
+                    <p class="text-sm text-tinta-suave sm:col-span-3">El conductor y los repartidores se asignan después en Rutas; sin conductor la ruta no se puede iniciar.</p>
+                </form>
+            </details>
         @endcan
     @endif
 

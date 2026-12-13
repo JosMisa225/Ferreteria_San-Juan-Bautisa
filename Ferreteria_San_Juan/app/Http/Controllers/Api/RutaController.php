@@ -33,7 +33,7 @@ class RutaController extends Controller
 
     /**
      * GET /api/rutas/catalogos?fecha=AAAA-MM-DD&ruta_id= — estados, y vehículos,
-     * conductores y ayudantes con «ocupado»: el código de la ruta abierta en que
+     * conductores y repartidores con «ocupado»: el código de la ruta abierta en que
      * ya van esa fecha (null si están libres). Sin fecha, la de hoy.
      */
     public function catalogos(DisponibilidadRutaRequest $request): JsonResponse

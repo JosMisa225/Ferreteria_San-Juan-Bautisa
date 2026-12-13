@@ -44,8 +44,6 @@ class PedidoResource extends JsonResource
             'impuesto' => $monto($this->impuesto()),
             'costo_envio' => $this->costo_envio,
             'total_a_cobrar' => $monto($this->totalACobrar()),
-            'paga_con' => $this->paga_con, // solo efectivo
-            'cambio_a_llevar' => $this->paga_con === null ? null : $monto((float) $this->paga_con - $this->totalACobrar()),
             'observacion' => $this->observacion,
             'detalles' => $this->detalles->map(fn ($d) => [
                 'id' => $d->id,

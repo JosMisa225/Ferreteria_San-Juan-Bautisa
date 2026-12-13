@@ -92,7 +92,9 @@ class PedidoWebTest extends TestCase
 
         // Ya no queda nada por entregar.
         $this->get($crear)->assertRedirect(route('ventas.show', $venta->id))->assertSessionHasErrors('venta');
-        $this->get(route('ventas.show', $venta->id))->assertOk()->assertDontSee('Programar entrega');
+        // La venta muestra qué llevó cada entrega.
+        $this->get(route('ventas.show', $venta->id))->assertOk()->assertDontSee('Programar entrega')
+            ->assertSee('Entregas')->assertSee('1.5 ')->assertSee('· '.$this->llave->nombre, false);
         $this->post(route('ventas.anular', $venta->id))->assertSessionHasErrors('venta');
     }
 
