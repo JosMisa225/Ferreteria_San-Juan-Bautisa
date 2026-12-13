@@ -5,53 +5,61 @@
 @section('content')
     <h1 class="mb-2 titulo">Nuevo ajuste de inventario</h1>
     <p class="mb-6 text-sm text-tinta-suave">
-        Para correcciones que no vienen de una compra ni de una venta: conteo físico, merma, producto dañado, existencia inicial.
+        Cuente el producto y escriba cuántos hay realmente. El sistema compara con su existencia y registra la diferencia
+        (sobrante o faltante). Las compras y las ventas ajustan solas: esto es para lo demás.
     </p>
 
     @php
-        $sentido = old('sentido', 'entrada');
+        $elegido = app(\App\Queries\BuscadorQuery::class)->productosDeLineas([['producto_id' => old('producto_id', $productoId)]])->first();
+        $motivo = old('motivo', 'Conteo físico');
     @endphp
 
-    <form method="POST" action="{{ route('inventario.store') }}" class="space-y-6 tarjeta" novalidate>
+    <form method="POST" action="{{ route('inventario.store') }}" class="space-y-6 tarjeta" data-form-ajuste novalidate>
         @csrf
 
+        <div>
+            <label for="producto_id" class="etiqueta">Producto <span class="text-red-600" aria-hidden="true">*</span></label>
+            <x-buscador name="producto_id" id="producto_id" :url="route('buscar.productos')" :elegido="$elegido" :error="$errors->first('producto_id')" requerido
+                        placeholder="Busque por código o nombre" />
+        </div>
+
         <div class="grid gap-4 sm:grid-cols-3">
-            <div class="sm:col-span-2">
-                <label for="producto_id" class="etiqueta">Producto <span class="text-red-600" aria-hidden="true">*</span></label>
-                <x-buscador name="producto_id" id="producto_id" :url="route('buscar.productos')" :elegido="app(\App\Queries\BuscadorQuery::class)->productosDeLineas([['producto_id' => old('producto_id', $productoId)]])->first()" :error="$errors->first('producto_id')" requerido
-                            placeholder="Busque por código o nombre" />
+            <div>
+                <p class="etiqueta">Según el sistema</p>
+                <p class="campo bg-slate-50 text-right font-mono" data-ajuste-sistema>{{ $elegido ? (float) $elegido['datos']['existencia'].' '.$elegido['datos']['unidad'] : '—' }}</p>
             </div>
             <div>
-                <label for="cantidad" class="etiqueta">Cantidad <span class="text-red-600" aria-hidden="true">*</span></label>
-                <input id="cantidad" name="cantidad" type="number" step="0.01" min="0.01" required value="{{ old('cantidad') }}"
-                       class="campo text-right"
-                       @error('cantidad') aria-invalid="true" aria-describedby="cantidad-error" @enderror>
-                @error('cantidad')<p id="cantidad-error" class="campo-error">{{ $message }}</p>@enderror
+                <label for="existencia_real" class="etiqueta">¿Cuántos hay realmente? <span class="text-red-600" aria-hidden="true">*</span></label>
+                <input id="existencia_real" name="existencia_real" type="number" step="0.01" min="0" required inputmode="decimal"
+                       value="{{ old('existencia_real') }}" class="campo text-right"
+                       aria-describedby="existencia_real-diferencia @error('existencia_real') existencia_real-error @enderror"
+                       @error('existencia_real') aria-invalid="true" @enderror>
+                @error('existencia_real')<p id="existencia_real-error" class="campo-error">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <p class="etiqueta">Diferencia</p>
+                <p id="existencia_real-diferencia" class="campo bg-slate-50 text-right text-sm font-medium" data-ajuste-diferencia aria-live="polite">—</p>
             </div>
         </div>
 
-        <fieldset>
-            <legend class="mb-2 text-sm font-medium">Tipo de ajuste <span class="text-red-600" aria-hidden="true">*</span></legend>
-            <div class="flex flex-wrap gap-6">
-                <label class="flex items-center gap-2">
-                    <input type="radio" name="sentido" value="entrada" @checked($sentido === 'entrada')>
-                    Ajuste positivo (suma a la existencia)
-                </label>
-                <label class="flex items-center gap-2">
-                    <input type="radio" name="sentido" value="salida" @checked($sentido === 'salida')>
-                    Ajuste negativo (resta de la existencia)
-                </label>
+        <div class="grid gap-4 sm:grid-cols-3">
+            <div>
+                <label for="motivo" class="etiqueta">Motivo <span class="text-red-600" aria-hidden="true">*</span></label>
+                <select id="motivo" name="motivo" required class="campo" data-ajuste-motivo
+                        @error('motivo') aria-invalid="true" aria-describedby="motivo-error" @enderror>
+                    @foreach (config('ferreteria.motivos_ajuste') as $opcion)
+                        <option value="{{ $opcion }}" @selected($motivo === $opcion)>{{ $opcion }}</option>
+                    @endforeach
+                </select>
+                @error('motivo')<p id="motivo-error" class="campo-error">{{ $message }}</p>@enderror
             </div>
-            @error('sentido')<p class="campo-error">{{ $message }}</p>@enderror
-        </fieldset>
-
-        <div>
-            <label for="observacion" class="etiqueta">Motivo <span class="text-red-600" aria-hidden="true">*</span></label>
-            <input id="observacion" name="observacion" type="text" minlength="5" maxlength="255" required value="{{ old('observacion') }}"
-                   placeholder="Ej.: Conteo físico del 12/12, 2 unidades dañadas"
-                   class="campo"
-                   @error('observacion') aria-invalid="true" aria-describedby="observacion-error" @enderror>
-            @error('observacion')<p id="observacion-error" class="campo-error">{{ $message }}</p>@enderror
+            <div class="sm:col-span-2">
+                <label for="detalle" class="etiqueta">Detalle <span class="text-red-600 {{ $motivo === 'Otro' ? '' : 'hidden' }}" aria-hidden="true" data-ajuste-requerido>*</span></label>
+                <input id="detalle" name="detalle" type="text" maxlength="200" value="{{ old('detalle') }}"
+                       placeholder="Ej.: dos bolsas rotas al descargar" class="campo"
+                       @error('detalle') aria-invalid="true" aria-describedby="detalle-error" @enderror>
+                @error('detalle')<p id="detalle-error" class="campo-error">{{ $message }}</p>@enderror
+            </div>
         </div>
 
         <div class="flex gap-3">

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BuscadorController;
+use App\Http\Controllers\ProductoImagenController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\CaiController;
 use App\Http\Controllers\Web\ClienteController;
@@ -32,11 +33,12 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // Buscadores de los formularios: {data: [{id, texto, detalle, datos}]}.
-    foreach (['clientes', 'productos', 'proveedores', 'direcciones'] as $tipo) {
+    foreach (['clientes', 'productos', 'catalogo', 'proveedores', 'direcciones'] as $tipo) {
         Route::get("/buscar/$tipo", [BuscadorController::class, $tipo])->name("buscar.$tipo");
     }
 
     // Productos (SSR). La papelera es el filtro ver=eliminados del listado.
+    Route::get('/productos/{producto}/imagen', ProductoImagenController::class)->whereNumber('producto')->name('productos.imagen');
     Route::post('/productos/{producto}/restaurar', [ProductoController::class, 'restore'])
         ->whereNumber('producto')->name('productos.restore');
     Route::resource('productos', ProductoController::class)
@@ -56,6 +58,8 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
         ->where(['direccion' => '[0-9]+']);
 
     // Cotizaciones (SSR). Papelera: ver=eliminados.
+    Route::get('/cotizaciones/{cotizacion}/imprimir', [CotizacionController::class, 'imprimir'])
+        ->whereNumber('cotizacion')->name('cotizaciones.imprimir');
     Route::post('/cotizaciones/{cotizacion}/restaurar', [CotizacionController::class, 'restore'])
         ->whereNumber('cotizacion')->name('cotizaciones.restore');
     Route::resource('cotizaciones', CotizacionController::class)

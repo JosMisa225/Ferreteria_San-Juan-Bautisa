@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *   Producto → UnidadMedida   exactamente 1
  *   Producto → EstadoProducto exactamente 1
  *
+ * "imagen" guarda la ruta de la foto en el disco local (privado): se
+ * muestra con la ruta productos.imagen y solo la cambia ProductoService.
+ *
  * "existencia" NO es fillable: el saldo solo cambia con movimientos de
  * inventario (compras, ventas, ajustes), para que coincida con el kardex.
  */
@@ -62,6 +65,21 @@ class Producto extends ModelBase
     public function estadoProducto(): BelongsTo
     {
         return $this->belongsTo(EstadoProducto::class, 'estado_producto_id');
+    }
+
+    /** Carpeta de las fotos dentro del disco local. */
+    public const CARPETA_IMAGENES = 'productos';
+
+    /** URL de la foto para la web o la API (según la petición), o null. */
+    public function urlImagen(bool $api = false): ?string
+    {
+        if (! $this->imagen) {
+            return null;
+        }
+        // ?v= cambia con cada foto nueva: el navegador no muestra la anterior desde su caché.
+        $version = substr(md5($this->imagen), 0, 8);
+
+        return route($api ? 'api.productos.imagen' : 'productos.imagen', ['producto' => $this->id, 'v' => $version]);
     }
 
     /** true si la existencia llegó al mínimo o por debajo. */

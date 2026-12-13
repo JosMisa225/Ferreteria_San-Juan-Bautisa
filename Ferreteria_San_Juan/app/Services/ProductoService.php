@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use App\Models\Producto;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -17,8 +20,22 @@ class ProductoService
      */
     public function crear(array $datos): Producto
     {
-        // refresh() trae los valores por defecto de la BD (existencia = 0).
-        return DB::transaction(fn () => Producto::create($datos)->refresh());
+        $foto = $this->guardarFoto($datos['imagen'] ?? null);
+
+        try {
+            // refresh() trae los valores por defecto de la BD (existencia = 0).
+            // «imagen» no es fillable: solo este servicio la asigna.
+            return DB::transaction(function () use ($datos, $foto) {
+                $producto = new Producto($this->campos($datos));
+                $producto->imagen = $foto;
+                $producto->save();
+
+                return $producto->refresh();
+            });
+        } catch (\Throwable $error) {
+            $this->borrarFoto($foto); // la foto no queda huérfana si no se guardó el producto
+            throw $error;
+        }
     }
 
     /**
@@ -26,12 +43,48 @@ class ProductoService
      */
     public function actualizar(int $id, array $datos): Producto
     {
-        return DB::transaction(function () use ($id, $datos) {
-            $producto = Producto::lockForUpdate()->findOrFail($id);
-            $producto->fill($datos)->save();
+        $nueva = $this->guardarFoto($datos['imagen'] ?? null);
 
-            return $producto;
-        });
+        try {
+            [$producto, $anterior] = DB::transaction(function () use ($id, $datos, $nueva) {
+                $producto = Producto::lockForUpdate()->findOrFail($id);
+                $anterior = $producto->imagen;
+                $producto->fill($this->campos($datos));
+                if ($nueva || ! empty($datos['quitar_imagen'])) {
+                    $producto->imagen = $nueva;
+                }
+                $producto->save();
+
+                return [$producto, $anterior];
+            });
+        } catch (\Throwable $error) {
+            $this->borrarFoto($nueva);
+            throw $error;
+        }
+        // La foto anterior se borra solo cuando el cambio ya se guardó.
+        if ($anterior !== $producto->imagen) {
+            $this->borrarFoto($anterior);
+        }
+
+        return $producto;
+    }
+
+    /** Campos del producto sin la foto, que se maneja aparte. */
+    private function campos(array $datos): array
+    {
+        return Arr::except($datos, ['imagen', 'quitar_imagen']);
+    }
+
+    private function guardarFoto(?UploadedFile $archivo): ?string
+    {
+        return $archivo ? $archivo->store(Producto::CARPETA_IMAGENES, 'local') : null;
+    }
+
+    private function borrarFoto(?string $ruta): void
+    {
+        if ($ruta) {
+            Storage::disk('local')->delete($ruta);
+        }
     }
 
     /** Borrado suave: registra deleted_by. */

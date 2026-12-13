@@ -281,6 +281,44 @@
           "response": []
         },
         {
+          "name": "Catálogo del punto de venta",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/buscar/catalogo?q=&categoria_id=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "buscar",
+                "catalogo"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "categoria_id",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Tarjetas del punto de venta, 12 por página; primero los que hay en existencia. Cada una: id, texto, detalle, datos (precio, existencia, unidad), imagen (URL o null), categoria, nombre y codigo. siguiente: número de la próxima página o null."
+          },
+          "response": []
+        },
+        {
           "name": "Buscar proveedores",
           "request": {
             "method": "GET",
@@ -483,6 +521,31 @@
           ]
         },
         {
+          "name": "Foto del producto",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/productos/1/imagen",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "productos",
+                "1",
+                "imagen"
+              ]
+            },
+            "description": "La imagen (image/png, image/jpeg o image/webp). Use la URL de imagen_url, que ya trae ?v=. 404 si no tiene foto. Las fotos son privadas: piden el mismo token."
+          },
+          "response": []
+        },
+        {
           "name": "Crear producto",
           "request": {
             "method": "POST",
@@ -527,6 +590,94 @@
           ]
         },
         {
+          "name": "Crear producto con foto (multipart)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "codigo",
+                  "value": "HER-001",
+                  "type": "text"
+                },
+                {
+                  "key": "nombre",
+                  "value": "Martillo de uña",
+                  "type": "text"
+                },
+                {
+                  "key": "descripcion",
+                  "value": "Mango de fibra de vidrio",
+                  "type": "text"
+                },
+                {
+                  "key": "categoria_id",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "marca_id",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "modelo",
+                  "value": "MU-16",
+                  "type": "text"
+                },
+                {
+                  "key": "medida",
+                  "value": "16 oz",
+                  "type": "text"
+                },
+                {
+                  "key": "unidad_medida_id",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "estado_producto_id",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "precio_venta",
+                  "value": "185.5",
+                  "type": "text"
+                },
+                {
+                  "key": "existencia_minima",
+                  "value": "5",
+                  "type": "text"
+                },
+                {
+                  "key": "imagen",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/productos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "productos"
+              ]
+            },
+            "description": "201. Igual que «Crear producto», pero como form-data para enviar la foto en «imagen» (JPG, PNG o WebP, hasta 2 MB). Elija el archivo en Postman."
+          },
+          "response": []
+        },
+        {
           "name": "Actualizar producto",
           "request": {
             "method": "PUT",
@@ -555,6 +706,106 @@
               ]
             },
             "description": "Actualización completa: envíe todos los campos. 200 con el producto; updated_by = usuario del token."
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar o quitar foto del producto (multipart)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_method",
+                  "value": "PUT",
+                  "type": "text"
+                },
+                {
+                  "key": "codigo",
+                  "value": "HER-001",
+                  "type": "text"
+                },
+                {
+                  "key": "nombre",
+                  "value": "Martillo de uña",
+                  "type": "text"
+                },
+                {
+                  "key": "descripcion",
+                  "value": "Mango de fibra de vidrio",
+                  "type": "text"
+                },
+                {
+                  "key": "categoria_id",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "marca_id",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "modelo",
+                  "value": "MU-16",
+                  "type": "text"
+                },
+                {
+                  "key": "medida",
+                  "value": "16 oz",
+                  "type": "text"
+                },
+                {
+                  "key": "unidad_medida_id",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "estado_producto_id",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "precio_venta",
+                  "value": "185.5",
+                  "type": "text"
+                },
+                {
+                  "key": "existencia_minima",
+                  "value": "5",
+                  "type": "text"
+                },
+                {
+                  "key": "imagen",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "quitar_imagen",
+                  "value": "0",
+                  "type": "text",
+                  "description": "1 = quitar la foto actual"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/productos/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "productos",
+                "1"
+              ]
+            },
+            "description": "200. PHP no lee archivos en PUT: se envía POST con _method=PUT. Sin «imagen» la foto se conserva; quitar_imagen=1 la borra."
           },
           "response": []
         },
@@ -1298,6 +1549,31 @@
               ]
             },
             "description": "Con líneas, subtotales, empleado y total."
+          },
+          "response": []
+        },
+        {
+          "name": "Datos para imprimir la cotización",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cotizaciones/1/imprimir",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cotizaciones",
+                "1",
+                "imprimir"
+              ]
+            },
+            "description": "Todo lo que lleva la hoja impresa: emisor, cliente, líneas, subtotal, ISV que se sumará al venderla, total y total en letras. En la web: /cotizaciones/{id}/imprimir."
           },
           "response": []
         },
@@ -2758,7 +3034,7 @@
           "response": []
         },
         {
-          "name": "Registrar ajuste",
+          "name": "Registrar ajuste (conteo)",
           "request": {
             "method": "POST",
             "header": [
@@ -2773,7 +3049,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"producto_id\": 1,\n    \"sentido\": \"salida\",\n    \"cantidad\": 2,\n    \"observacion\": \"Conteo físico: 2 unidades dañadas\"\n}"
+              "raw": "{\n    \"producto_id\": 1,\n    \"existencia_real\": 48,\n    \"motivo\": \"Producto dañado\",\n    \"detalle\": \"Dos bolsas rotas al descargar\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/inventario",
@@ -2784,11 +3060,11 @@
                 "inventario"
               ]
             },
-            "description": "201. sentido: entrada (Ajuste positivo) o salida (Ajuste negativo)."
+            "description": "201. existencia_real: cuántos hay realmente. El servidor compara con la existencia del sistema y registra la diferencia: si sobra, Ajuste positivo; si falta, Ajuste negativo. motivo: Conteo físico, Producto dañado, Merma o desperdicio, Robo o extravío, Devolución sin factura, Existencia inicial u Otro (con Otro, detalle es obligatorio). La observación queda como «motivo: detalle (sistema X, contado Y)»."
           },
           "response": [
             {
-              "name": "422 existencia insuficiente",
+              "name": "422 ya coincide",
               "status": "Unprocessable Content",
               "code": 422,
               "header": [
@@ -2797,7 +3073,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n    \"message\": \"Existencia insuficiente de Martillo: hay 1.\",\n    \"errors\": {\"cantidad\": [\"Existencia insuficiente de Martillo: hay 1.\"]}\n}"
+              "body": "{\n    \"message\": \"El sistema ya tiene 50: no hace falta ajustar.\",\n    \"errors\": {\n        \"existencia_real\": [\n            \"El sistema ya tiene 50: no hace falta ajustar.\"\n        ]\n    }\n}"
             }
           ]
         },

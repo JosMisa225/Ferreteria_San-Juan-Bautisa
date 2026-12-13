@@ -40,6 +40,21 @@ return [
         'cargos_ayudante' => ['Ayudante', 'Bodeguero'],
     ],
 
+    /*
+    | Motivos de los ajustes de inventario. El ajuste se registra contando lo
+    | que hay realmente; el sistema calcula la diferencia. Con «Otro» el
+    | detalle es obligatorio.
+    */
+    'motivos_ajuste' => [
+        'Conteo físico',
+        'Producto dañado',
+        'Merma o desperdicio',
+        'Robo o extravío',
+        'Devolución sin factura',
+        'Existencia inicial',
+        'Otro',
+    ],
+
     // Contraseña de las cuentas de prueba (solo local). Vacía: no se crean.
     'cuentas_prueba_password' => env('CUENTAS_PRUEBA_PASSWORD'),
 ];

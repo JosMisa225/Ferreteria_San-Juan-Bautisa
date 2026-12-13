@@ -39,6 +39,7 @@ class ProductoResource extends JsonResource
             'existencia' => $this->existencia,
             'existencia_minima' => $this->existencia_minima,
             'bajo_existencia' => $this->bajoExistencia(),
+            'imagen_url' => $this->urlImagen(api: $request->is('api/*')),
             'created_by' => $this->created_by,
             'updated_by' => $this->updated_by,
             'deleted_by' => $this->deleted_by,

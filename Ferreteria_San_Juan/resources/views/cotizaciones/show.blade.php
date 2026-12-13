@@ -9,6 +9,9 @@
             <p class="mt-1">@include('cotizaciones._estado', ['estado' => $cotizacion->estado])</p>
         </div>
         <div class="flex flex-wrap gap-2">
+            @can('usar', 'cotizaciones.imprimir')
+                <a href="{{ route('cotizaciones.imprimir', $cotizacion->id) }}" class="btn btn-secundario"><x-icono nombre="documento" /> Imprimir</a>
+            @endcan
             @if ($cotizacion->esPendiente())
                 <a href="{{ route('cotizaciones.edit', $cotizacion->id) }}" class="btn btn-primario">Editar</a>
             @endif

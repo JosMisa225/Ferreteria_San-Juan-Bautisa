@@ -8,6 +8,7 @@ use App\Http\Requests\Cotizacion\StoreCotizacionRequest;
 use App\Http\Requests\Cotizacion\UpdateCotizacionRequest;
 use App\Http\Resources\CotizacionResource;
 use App\Models\Cotizacion;
+use App\Queries\CotizacionImpresaQuery;
 use App\Queries\CotizacionQuery;
 use App\Services\CotizacionService;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +29,16 @@ class CotizacionController extends Controller
     public function index(IndexCotizacionRequest $request): AnonymousResourceCollection
     {
         return CotizacionResource::collection($this->consulta->paginar($request->filtros()));
+    }
+
+    /** GET /api/cotizaciones/{id}/imprimir — todo lo que lleva la hoja impresa (con ISV y total en letras). */
+    public function imprimir(CotizacionImpresaQuery $consulta, int $cotizacion): JsonResponse
+    {
+        $datos = $consulta->deCotizacion($cotizacion);
+        $datos['fecha'] = $datos['fecha']->toDateString();
+        $datos['fecha_vencimiento'] = $datos['fecha_vencimiento']->toDateString();
+
+        return response()->json(['data' => $datos]);
     }
 
     /** GET /api/cotizaciones/{id} — con líneas, empleado y total. */

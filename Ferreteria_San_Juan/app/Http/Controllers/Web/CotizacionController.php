@@ -9,6 +9,7 @@ use App\Http\Requests\Cotizacion\UpdateCotizacionRequest;
 use App\Models\Cotizacion;
 use App\Models\EstadoCotizacion;
 use App\Models\MetodoPago;
+use App\Queries\CotizacionImpresaQuery;
 use App\Queries\CotizacionQuery;
 use App\Services\CotizacionService;
 use Illuminate\Http\RedirectResponse;
@@ -65,6 +66,12 @@ class CotizacionController extends Controller
                 ->findOrFail($cotizacion),
             'metodos' => MetodoPago::orderBy('id')->get(['id', 'nombre']),
         ]);
+    }
+
+    /** Hoja para imprimir, guardar como PDF o enviar al cliente. */
+    public function imprimir(CotizacionImpresaQuery $consulta, int $cotizacion): View
+    {
+        return view('cotizaciones.imprimir', $consulta->deCotizacion($cotizacion));
     }
 
     public function edit(int $cotizacion): View|RedirectResponse

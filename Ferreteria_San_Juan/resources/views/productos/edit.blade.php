@@ -5,7 +5,7 @@
 @section('content')
     <h1 class="mb-6 titulo">Editar producto <span class="font-mono text-tinta-suave">{{ $producto->codigo }}</span></h1>
 
-    <form method="POST" action="{{ route('productos.update', $producto->id) }}" class="space-y-6 tarjeta" novalidate>
+    <form method="POST" action="{{ route('productos.update', $producto->id) }}" class="space-y-6 tarjeta" enctype="multipart/form-data" novalidate>
         @csrf
         @method('PUT')
         @include('productos._form')

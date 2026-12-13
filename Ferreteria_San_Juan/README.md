@@ -96,7 +96,7 @@ Las listas largas de los formularios (clientes, productos y proveedores en venta
 | Controlador | `app/Http/Controllers/BuscadorController.php` (el mismo para web y API) |
 | Vista / JS | componente `<x-buscador>` y `resources/js/buscador.js` (teclado: flechas, Enter, Escape) |
 
-- **Rutas** web y API: `GET /buscar/{clientes|productos|proveedores}?q=` y `GET /buscar/direcciones?cliente_id=`; en la API, bajo `/api/buscar/...`.
+- **Rutas** web y API: `GET /buscar/{clientes|productos|proveedores}?q=`, `GET /buscar/direcciones?cliente_id=` y `GET /buscar/catalogo?q=&categoria_id=&page=` (tarjetas del punto de venta); en la API, bajo `/api/buscar/...`.
 - **Permisos**: Cajero/Vendedor busca clientes, productos y direcciones; Bodeguero, productos y proveedores.
 - El formulario sigue enviando el id en un campo oculto, así que la validación del servidor no cambió. Al volver con errores, lo ya elegido se muestra de nuevo.
 - En el pedido, al elegir el cliente se cargan sus direcciones; el botón «Nueva dirección» la registra sin salir (`POST /direcciones` con respuesta JSON).
@@ -148,6 +148,7 @@ CRUD completo sobre la migración `2026_12_12_200022_create_productos_table.php`
 - **Rutas API** (`auth:sanctum`, 60/min): `GET|POST /api/productos`, `GET|PUT|DELETE /api/productos/{id}`, `POST /api/productos/{id}/restaurar`. Papelera: `GET /api/productos?ver=eliminados`.
 - `existencia` no se edita en el CRUD: inicia en 0 y cambiará con compras, ventas y ajustes (kardex). `codigo` es único incluso frente a productos en la papelera (restaure en vez de duplicar).
 - Un producto solo puede referenciar catálogos activos, y no se restaura si alguno de ellos está eliminado.
+- **Foto** (opcional, columna `imagen`): JPG, PNG o WebP de hasta 2 MB. Se guarda en el disco privado `storage/app/private/productos` (no hace falta `php artisan storage:link`) y se muestra con `GET /productos/{id}/imagen` (en la API, `/api/productos/{id}/imagen`), así que solo la ven usuarios con sesión o token. El recurso trae `imagen_url`. Al cambiarla o marcar «Quitar la foto» se borra el archivo anterior. Por la API se envía como form-data; para editar con foto use `POST` con `_method=PUT`.
 
 ## Módulo Proveedores
 
@@ -199,7 +200,8 @@ Sobre la migración `movimientos_inventario`. Cardinalidades: Movimiento → Pro
 | Web / API | `Web/InventarioController`, vistas `resources/views/inventario/*`; `Api/InventarioController`, `MovimientoResource` |
 
 - **Consulta**: todos los movimientos, del más reciente al más antiguo. Al filtrar por producto se muestra el **saldo** después de cada movimiento. El detalle de producto enlaza a su kardex.
-- **Ajustes manuales**: positivo (suma) o negativo (resta, nunca por debajo de cero) con motivo obligatorio; empleado y fecha los pone el servidor.
+- **Ajuste por conteo**: se elige el producto y se escribe **cuántos hay realmente** (`existencia_real`). El servidor compara con la existencia del sistema (con el producto bloqueado) y registra la diferencia: si sobra, «Ajuste positivo»; si falta, «Ajuste negativo». Si coincide, no registra nada. El formulario muestra la existencia del sistema y la diferencia mientras se escribe.
+- **Motivo** de una lista (`config/ferreteria.php`, `motivos_ajuste`): Conteo físico, Producto dañado, Merma o desperdicio, Robo o extravío, Devolución sin factura, Existencia inicial u Otro; con «Otro» el detalle es obligatorio. La observación queda como «Producto dañado: dos bolsas rotas (sistema 50, contado 48)». Empleado y fecha los pone el servidor.
 - **Editar** un ajuste solo cambia el motivo. **Eliminar** (papelera) deshace su efecto en la existencia y falla si la dejaría negativa; **restaurar** lo vuelve a aplicar.
 - Los movimientos de compras y ventas solo se consultan: cambian desde su módulo.
 - **Búsqueda al escribir** por producto u observación; **filtros** por producto, tipo, origen, rango de fechas y papelera; paginación.
@@ -344,7 +346,8 @@ CRUD sobre las migraciones `cotizaciones` (encabezado) y `detalle_cotizacion` (l
 - **Búsqueda al escribir** por código y datos del cliente; **filtros** por estado, rango de fechas y papelera; 15 por página (en la API, `per_page`: 10/15/25/50), más recientes primero.
 - Solo se editan las cotizaciones **Pendientes**; al editar, las líneas anteriores pasan a la papelera (borrado suave auditado) y se crean las nuevas. El estado **Convertida** lo asignará el módulo de Ventas: no se puede elegir ni eliminar.
 - El formulario funciona sin JavaScript (filas de reserva; las vacías se ignoran). Con JavaScript se agregan o quitan líneas, se propone el precio de venta y se calculan subtotales y total.
-- **Rutas web** (`auth`): `/cotizaciones` (CRUD) y `POST /cotizaciones/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/cotizaciones`, `GET|PUT|DELETE /api/cotizaciones/{id}`, `POST /api/cotizaciones/{id}/restaurar`.
+- **Imprimir**: botón «Imprimir» en el detalle. Hoja tamaño carta para imprimir, guardar como PDF o enviar al cliente: validez, líneas, subtotal, el ISV que se sumará al venderla, total y total en letras, con la nota «no es una factura». Avisa si está vencida, rechazada o convertida. Datos en `app/Queries/CotizacionImpresaQuery.php`.
+- **Rutas web** (`auth`): `/cotizaciones` (CRUD), `GET /cotizaciones/{id}/imprimir` y `POST /cotizaciones/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/cotizaciones`, `GET|PUT|DELETE /api/cotizaciones/{id}`, `GET /api/cotizaciones/{id}/imprimir`, `POST /api/cotizaciones/{id}/restaurar`.
 
 ## Módulo Ventas
 
@@ -358,6 +361,7 @@ CRUD sobre las migraciones `ventas` y `detalle_venta`, que además usa `facturas
 | Escrituras | `app/Services/VentaService.php`; `app/Services/InventarioService.php` (único punto que cambia la existencia) |
 | Web / API | `Web/VentaController`, vistas `resources/views/ventas/*`; `Api/VentaController`, `VentaResource` |
 
+- **Punto de venta**: «Nueva venta» muestra los productos en tarjetas con foto, precio y existencia (12 por página, «Ver más», búsqueda al escribir y filtro por categoría). Tocar una tarjeta agrega el producto a la venta o le suma 1; los agotados aparecen deshabilitados. Los datos vienen de `GET /buscar/catalogo` (`resources/js/pos.js`). Sin JavaScript la venta se arma con el buscador de cada línea.
 - **Precios e ISV**: el servidor cobra el precio de venta vigente (o el cotizado, si viene de una cotización) y suma el ISV (`config('ferreteria.isv')`, 15 %). Subtotal, impuesto y total quedan guardados.
 - **Inventario**: cada línea registra una «Salida por venta» y exige existencia suficiente, con los productos bloqueados (`lockForUpdate`) para que dos cajas no vendan lo mismo. **Anular** registra «Devolución por anulación».
 - **Factura**: si hay un CAI activo, de tipo 01 y no vencido, se emite con el siguiente correlativo (`000-001-01-00000025`); si no, la venta queda sin factura y se avisa. El CAI se administra en su propio módulo (ver abajo).
@@ -385,6 +389,10 @@ CRUD sobre la migración `cai`: Clave de Autorización de Impresión del SAR, qu
 - **Con facturas emitidas**: código, establecimiento, punto, tipo y rango inicial quedan fijos; el rango final no baja del último correlativo; no se puede eliminar (solo desactivar).
 - Listado y detalle muestran usados, disponibles, siguiente número y avisos (≤ 50 correlativos o ≤ 30 días). Búsqueda al escribir por código o `000-001-01`; filtro por situación (activo, inactivo, vencido) y papelera. Al restaurar vuelve inactivo.
 - **Rutas web** (`auth`): `/cai` (CRUD), `POST /cai/{id}/activar`, `POST /cai/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/cai`, `GET|PUT|DELETE /api/cai/{id}`, `POST /api/cai/{id}/activar`, `POST /api/cai/{id}/restaurar`.
+
+## Posibles mejoras
+
+- **Portal del cliente** (cuentas para que clientes frecuentes vean sus cotizaciones, facturas y pedidos): se evaluó y se dejó fuera. Es útil en cadenas grandes con muchos clientes empresariales; en una ferretería de este tamaño los clientes consultan y piden por teléfono o WhatsApp, y la tienda les imprime o envía en PDF la cotización o la factura (hojas imprimibles ya incluidas). Implementarlo exigiría `clientes.user_id`, un rol Cliente y que cada consulta del portal filtre por el cliente de la sesión.
 
 ## Pruebas
 

@@ -93,6 +93,29 @@ export function iniciarLineas(form) {
         recalcular();
     });
 
+    // Punto de venta (pos.js): una tarjeta agrega el producto o suma 1 si ya está.
+    form.addEventListener('agregar-producto', event => {
+        const item = event.detail;
+        const filas = [...cuerpo.querySelectorAll('[data-linea]')];
+        let fila = filas.find(f => f.querySelector('[data-producto]').value === String(item.id));
+        if (fila) {
+            const cantidad = fila.querySelector('[data-cantidad]');
+            cantidad.value = String((parseFloat(cantidad.value) || 0) + 1);
+        } else {
+            fila = filas.find(f => !f.querySelector('[data-producto]').value);
+            if (!fila) {
+                cuerpo.insertAdjacentHTML('beforeend', plantilla.innerHTML.replaceAll('__INDICE__', String(siguiente++)));
+                fila = cuerpo.lastElementChild;
+                prepararFila(fila);
+            }
+            elegir(fila.querySelector('[data-buscador]'), item);
+            fila.querySelector('[data-cantidad]').value = '1';
+        }
+        recalcular();
+        fila.classList.add('bg-amber-50');
+        setTimeout(() => fila.classList.remove('bg-amber-50'), 600);
+    });
+
     if (agregar) {
         agregar.classList.remove('hidden');
         agregar.addEventListener('click', () => {

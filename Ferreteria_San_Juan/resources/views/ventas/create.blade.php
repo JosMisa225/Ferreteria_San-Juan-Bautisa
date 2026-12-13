@@ -5,18 +5,22 @@
 @section('content')
     <h1 class="mb-6 titulo">Nueva venta</h1>
 
+    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,38rem)] xl:items-start">
+    @include('ventas._catalogo')
+
     @php
         // Una fila vacía al final para seguir agregando (las vacías se ignoran).
         $filas = [...array_values(old('detalles', [])), []];
         $elegidos = app(\App\Queries\BuscadorQuery::class)->productosDeLineas($filas);
     @endphp
 
-    <form method="POST" action="{{ route('ventas.store') }}" class="space-y-6 tarjeta"
-          data-form-venta data-isv="{{ $isv }}" novalidate>
+    <form method="POST" action="{{ route('ventas.store') }}" class="space-y-6 tarjeta xl:sticky xl:top-4"
+          data-form-venta data-isv="{{ $isv }}" novalidate aria-labelledby="ticket-titulo">
+        <h2 id="ticket-titulo" class="text-lg font-semibold">Venta actual</h2>
         @csrf
 
-        <div class="grid gap-4 sm:grid-cols-3">
-            <div class="sm:col-span-2">
+        <div class="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
+            <div class="sm:col-span-2 xl:col-span-1">
                 <label for="cliente_id" class="etiqueta">Cliente</label>
                 <x-buscador name="cliente_id" id="cliente_id" :url="route('buscar.clientes')" :elegido="app(\App\Queries\BuscadorQuery::class)->clientePorId(old('cliente_id'))" :error="$errors->first('cliente_id')"
                             placeholder="Consumidor final (o busque nombre, DNI, RTN)" />
@@ -86,6 +90,7 @@
             <a href="{{ route('ventas.index') }}" class="btn btn-secundario">Cancelar</a>
         </div>
     </form>
+    </div>
 
     @include('clientes._dialogo')
 @endsection

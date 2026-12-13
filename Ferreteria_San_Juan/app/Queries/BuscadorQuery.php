@@ -43,6 +43,37 @@ class BuscadorQuery
         return $consulta->orderBy('nombre')->limit(self::LIMITE)->get()->map(fn ($p) => $this->producto($p));
     }
 
+    /** Productos por página en el catálogo del punto de venta. */
+    public const POR_PAGINA_CATALOGO = 12;
+
+    /**
+     * Catálogo del punto de venta: tarjetas con foto, paginadas, filtrables por
+     * categoría. Primero los que hay en existencia.
+     *
+     * @return array{data: Collection<int, array<string, mixed>>, siguiente: int|null}
+     */
+    public function catalogo(string $q, ?int $categoriaId, int $pagina): array
+    {
+        $consulta = Producto::with(['unidadMedida', 'categoria'])
+            ->when($categoriaId, fn ($c) => $c->where('categoria_id', $categoriaId));
+        foreach ($this->palabras($q) as $texto) {
+            $consulta->where(fn ($p) => $p->where('codigo', 'like', $texto)->orWhere('nombre', 'like', $texto)
+                ->orWhere('modelo', 'like', $texto)->orWhereHas('marca', fn ($m) => $m->where('nombre', 'like', $texto)));
+        }
+        $paginas = $consulta->orderByRaw('existencia > 0 desc')->orderBy('nombre')->orderBy('id')
+            ->paginate(self::POR_PAGINA_CATALOGO, ['*'], 'page', $pagina);
+
+        return [
+            'data' => $paginas->getCollection()->map(fn ($p) => $this->producto($p) + [
+                'imagen' => $p->urlImagen(api: request()->is('api/*')),
+                'categoria' => $p->categoria?->nombre,
+                'nombre' => $p->nombre,
+                'codigo' => $p->codigo,
+            ])->values(),
+            'siguiente' => $paginas->hasMorePages() ? $paginas->currentPage() + 1 : null,
+        ];
+    }
+
     /** @return Collection<int, array<string, mixed>> */
     public function proveedores(string $q): Collection
     {

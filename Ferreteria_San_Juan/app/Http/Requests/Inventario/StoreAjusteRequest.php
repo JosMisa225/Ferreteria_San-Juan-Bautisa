@@ -6,12 +6,16 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Registrar un ajuste manual de inventario (web y API): conteo físico,
- * merma, producto dañado, existencia inicial... El motivo es obligatorio.
+ * Registrar un ajuste de inventario (web y API) preguntando «¿cuántos hay
+ * realmente?». El servidor compara con la existencia del sistema y registra
+ * la diferencia como Ajuste positivo o negativo. El motivo sale de una lista
+ * (config/ferreteria.php); con «Otro» el detalle es obligatorio.
  * El empleado y la fecha los pone el servidor.
  */
 class StoreAjusteRequest extends FormRequest
 {
+    public const OTRO = 'Otro';
+
     public function authorize(): bool
     {
         return true;
@@ -19,8 +23,8 @@ class StoreAjusteRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('observacion'))) {
-            $this->merge(['observacion' => trim($this->input('observacion'))]);
+        if (is_string($this->input('detalle'))) {
+            $this->merge(['detalle' => trim($this->input('detalle')) ?: null]);
         }
     }
 
@@ -31,10 +35,9 @@ class StoreAjusteRequest extends FormRequest
     {
         return [
             'producto_id' => ['required', 'integer', Rule::exists('productos', 'id')->whereNull('deleted_at')],
-            // entrada = Ajuste positivo (suma); salida = Ajuste negativo (resta).
-            'sentido' => ['required', 'in:entrada,salida'],
-            'cantidad' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
-            'observacion' => ['required', 'string', 'min:5', 'max:255'],
+            'existencia_real' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'motivo' => ['required', 'string', Rule::in(config('ferreteria.motivos_ajuste'))],
+            'detalle' => ['nullable', 'string', 'min:5', 'max:200', 'required_if:motivo,'.self::OTRO],
         ];
     }
 
@@ -45,9 +48,9 @@ class StoreAjusteRequest extends FormRequest
     {
         return [
             'producto_id' => 'producto',
-            'sentido' => 'tipo de ajuste',
-            'cantidad' => 'cantidad',
-            'observacion' => 'motivo',
+            'existencia_real' => 'cantidad contada',
+            'motivo' => 'motivo',
+            'detalle' => 'detalle',
         ];
     }
 
@@ -57,7 +60,8 @@ class StoreAjusteRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'sentido.in' => 'El tipo de ajuste debe ser entrada (suma) o salida (resta).',
+            'motivo.in' => 'Elija un motivo de la lista.',
+            'detalle.required_if' => 'Con el motivo «Otro», explique qué pasó.',
         ];
     }
 }

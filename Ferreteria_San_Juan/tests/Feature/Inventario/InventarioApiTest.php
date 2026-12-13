@@ -30,7 +30,7 @@ class InventarioApiTest extends TestCase
     private function ajustar(array $cambios = []): array
     {
         return $this->postJson('/api/inventario', array_merge([
-            'producto_id' => $this->martillo->id, 'sentido' => 'salida', 'cantidad' => '2', 'observacion' => '  Dos martillos dañados  ',
+            'producto_id' => $this->martillo->id, 'existencia_real' => '8', 'motivo' => 'Producto dañado', 'detalle' => '  Dos martillos rotos  ',
         ], $cambios))->assertCreated()->json('data');
     }
 
@@ -48,7 +48,7 @@ class InventarioApiTest extends TestCase
 
         $this->assertSame('Ajuste negativo', $data['tipo']['nombre']);
         $this->assertSame('-2.00', $data['cantidad_con_signo']);
-        $this->assertSame('Dos martillos dañados', $data['observacion']);
+        $this->assertSame('Producto dañado: Dos martillos rotos (sistema 10, contado 8)', $data['observacion']);
         $this->assertSame('Ajuste manual', $data['origen']['texto']);
         $this->assertTrue($data['ajuste_manual']);
         $this->assertSame($this->usuario->id, $data['created_by']);
@@ -56,19 +56,30 @@ class InventarioApiTest extends TestCase
         $this->assertStringStartsWith(now()->toDateString(), $data['fecha']);
         $this->assertSame('8.00', $this->existencia($this->martillo));
 
-        $this->ajustar(['sentido' => 'entrada', 'cantidad' => '0.5', 'observacion' => 'Conteo físico']);
+        $sobra = $this->ajustar(['existencia_real' => '8.5', 'motivo' => 'Conteo físico', 'detalle' => null]);
+        $this->assertSame('Ajuste positivo', $sobra['tipo']['nombre']);
+        $this->assertSame('0.50', $sobra['cantidad']);
+        $this->assertSame('Conteo físico (sistema 8, contado 8.5)', $sobra['observacion']);
         $this->assertSame('8.50', $this->existencia($this->martillo));
     }
 
     public function test_validaciones_y_existencia_insuficiente(): void
     {
-        $this->postJson('/api/inventario', ['producto_id' => 999, 'sentido' => 'otro', 'cantidad' => '0', 'observacion' => 'x'])
-            ->assertUnprocessable()->assertJsonValidationErrors(['producto_id', 'sentido', 'cantidad', 'observacion']);
+        $this->postJson('/api/inventario', ['producto_id' => 999, 'existencia_real' => '-1', 'motivo' => 'Porque sí'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['producto_id', 'existencia_real', 'motivo']);
 
-        $this->postJson('/api/inventario', [
-            'producto_id' => $this->llave->id, 'sentido' => 'salida', 'cantidad' => '6', 'observacion' => 'Merma grande',
-        ])->assertUnprocessable()->assertJsonValidationErrors('cantidad');
-        $this->assertSame('5.00', $this->existencia($this->llave));
+        // «Otro» exige explicar qué pasó.
+        $this->postJson('/api/inventario', ['producto_id' => $this->llave->id, 'existencia_real' => '4', 'motivo' => 'Otro'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['detalle' => 'explique qué pasó']);
+
+        // Si lo contado coincide con el sistema, no hay nada que ajustar.
+        $this->postJson('/api/inventario', ['producto_id' => $this->llave->id, 'existencia_real' => '5.00', 'motivo' => 'Conteo físico'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['existencia_real' => 'no hace falta ajustar']);
+
+        // Contar cero deja la existencia en cero.
+        $this->postJson('/api/inventario', ['producto_id' => $this->llave->id, 'existencia_real' => '0', 'motivo' => 'Robo o extravío'])
+            ->assertCreated()->assertJsonPath('data.cantidad_con_signo', '-5.00');
+        $this->assertSame('0.00', $this->existencia($this->llave));
     }
 
     public function test_editar_solo_cambia_el_motivo(): void
@@ -85,7 +96,7 @@ class InventarioApiTest extends TestCase
 
     public function test_eliminar_deshace_y_restaurar_reaplica(): void
     {
-        $positivo = $this->ajustar(['sentido' => 'entrada', 'cantidad' => '3', 'observacion' => 'Sobrante en conteo'])['id'];
+        $positivo = $this->ajustar(['existencia_real' => '13', 'motivo' => 'Conteo físico'])['id'];
         $this->assertSame('13.00', $this->existencia($this->martillo));
 
         $this->deleteJson("/api/inventario/{$positivo}")->assertNoContent();
@@ -120,7 +131,7 @@ class InventarioApiTest extends TestCase
         $this->travel(1)->minutes();
         $this->postJson('/api/compras', $this->datosCompra(['fecha' => now()->format('Y-m-d H:i')]))->assertCreated(); // martillo +20, llave +4.5
         $this->travel(1)->minutes();
-        $this->ajustar(['cantidad' => '5', 'observacion' => 'Merma por óxido']); // martillo −5
+        $this->ajustar(['existencia_real' => '25', 'motivo' => 'Merma o desperdicio', 'detalle' => 'Martillos con óxido']); // martillo −5
 
         // Más reciente primero; saldo = existencia tras cada movimiento.
         $kardex = $this->getJson("/api/inventario?producto_id={$this->martillo->id}")->assertJsonPath('meta.total', 3)->json('data');

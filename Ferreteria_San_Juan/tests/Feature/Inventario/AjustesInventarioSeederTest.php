@@ -25,7 +25,7 @@ class AjustesInventarioSeederTest extends TestCase
 
     private function ajustes()
     {
-        return MovimientoInventario::with('tipo')->where('observacion', 'like', '[Prueba]%');
+        return MovimientoInventario::with('tipo')->where('observacion', 'like', '%[Prueba]%');
     }
 
     public function test_crea_6_ajustes_coherentes(): void

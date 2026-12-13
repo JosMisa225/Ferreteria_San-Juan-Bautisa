@@ -13,8 +13,9 @@ use Illuminate\Validation\ValidationException;
  * ventas no se tocan aquí: solo cambian desde su módulo.
  *
  * Reglas:
- *  - registrar suma (Ajuste positivo) o resta (Ajuste negativo) existencia,
- *    nunca por debajo de cero, con un motivo obligatorio;
+ *  - registrar recibe lo que hay realmente (conteo) y guarda la diferencia
+ *    con el sistema: si sobra, Ajuste positivo; si falta, Ajuste negativo.
+ *    El motivo de la lista y la comparación quedan en la observación;
  *  - editar solo cambia el motivo;
  *  - eliminar deshace su efecto (falla si dejaría existencia negativa) y
  *    restaurar lo vuelve a aplicar.
@@ -26,22 +27,46 @@ class AjusteInventarioService
     public function __construct(private InventarioService $inventario) {}
 
     /**
-     * @param  array{producto_id:int,sentido:string,cantidad:numeric-string|float,observacion:string}  $datos
+     * @param  array{producto_id:int,existencia_real:numeric-string|float,motivo:string,detalle?:string|null}  $datos
      */
     public function crear(array $datos): MovimientoInventario
     {
         return DB::transaction(function () use ($datos) {
+            // Con el producto bloqueado, la existencia no cambia mientras se compara.
             $producto = Producto::whereKey($datos['producto_id'])->lockForUpdate()->firstOrFail();
+            $sistema = round((float) $producto->existencia, 2);
+            $real = round((float) $datos['existencia_real'], 2);
+            $diferencia = round($real - $sistema, 2);
+
+            if ($diferencia == 0) {
+                throw ValidationException::withMessages([
+                    'existencia_real' => "El sistema ya tiene {$this->numero($sistema)}: no hace falta ajustar.",
+                ]);
+            }
 
             $movimiento = $this->inventario->registrar(
                 $producto,
-                $datos['sentido'] === 'entrada' ? TipoMovimiento::AJUSTE_POSITIVO : TipoMovimiento::AJUSTE_NEGATIVO,
-                (float) $datos['cantidad'],
-                observacion: $datos['observacion'],
+                $diferencia > 0 ? TipoMovimiento::AJUSTE_POSITIVO : TipoMovimiento::AJUSTE_NEGATIVO,
+                abs($diferencia),
+                observacion: $this->observacion($datos, $sistema, $real),
+                campoError: 'existencia_real',
             );
 
             return $movimiento->load(self::RELACIONES);
         });
+    }
+
+    /** Ej.: «Producto dañado: bolsas rotas (sistema 50, contado 48)». */
+    private function observacion(array $datos, float $sistema, float $real): string
+    {
+        $texto = $datos['motivo'].(empty($datos['detalle']) ? '' : ': '.$datos['detalle']);
+
+        return mb_substr($texto, 0, 200)." (sistema {$this->numero($sistema)}, contado {$this->numero($real)})";
+    }
+
+    private function numero(float $valor): string
+    {
+        return rtrim(rtrim(number_format($valor, 2, '.', ''), '0'), '.');
     }
 
     /**

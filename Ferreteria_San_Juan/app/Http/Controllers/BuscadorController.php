@@ -27,6 +27,16 @@ class BuscadorController extends Controller
         return response()->json(['data' => $this->consulta->productos($request->texto())]);
     }
 
+    /** GET /buscar/catalogo?q=&categoria_id=&page= — tarjetas del punto de venta. */
+    public function catalogo(BuscarRequest $request): JsonResponse
+    {
+        return response()->json($this->consulta->catalogo(
+            $request->texto(),
+            $request->filled('categoria_id') ? (int) $request->validated('categoria_id') : null,
+            (int) $request->validated('page', 1),
+        ));
+    }
+
     /** GET /buscar/proveedores?q= */
     public function proveedores(BuscarRequest $request): JsonResponse
     {

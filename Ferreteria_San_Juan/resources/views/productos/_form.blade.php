@@ -56,4 +56,24 @@
                   @error('descripcion') aria-invalid="true" aria-describedby="descripcion-error" @enderror>{{ old('descripcion', $producto->descripcion) }}</textarea>
         @error('descripcion')<p id="descripcion-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
+
+    <div class="sm:col-span-2 flex flex-wrap items-start gap-4">
+        @if ($producto->imagen)
+            <img src="{{ $producto->urlImagen() }}" alt="Foto actual de {{ $producto->nombre }}"
+                 class="size-24 rounded-md border border-slate-200 object-cover">
+        @endif
+        <div class="min-w-0 flex-1">
+            <label for="imagen" class="etiqueta">{{ $producto->imagen ? 'Cambiar foto' : 'Foto' }}</label>
+            <input id="imagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp"
+                   class="campo file:mr-3 file:rounded file:border-0 file:bg-slate-100 file:px-3 file:py-1"
+                   aria-describedby="imagen-ayuda @error('imagen') imagen-error @enderror" @error('imagen') aria-invalid="true" @enderror>
+            <p id="imagen-ayuda" class="mt-1 text-xs text-tinta-suave">JPG, PNG o WebP de hasta 2 MB. Se muestra en el punto de venta.</p>
+            @error('imagen')<p id="imagen-error" class="campo-error">{{ $message }}</p>@enderror
+            @if ($producto->imagen)
+                <label class="mt-1 flex min-h-11 items-center gap-2 text-sm">
+                    <input type="checkbox" name="quitar_imagen" value="1" class="size-5" @checked(old('quitar_imagen'))> Quitar la foto
+                </label>
+            @endif
+        </div>
+    </div>
 </div>

@@ -32,10 +32,10 @@ class InventarioWebTest extends TestCase
     public function test_ajuste_desde_el_formulario(): void
     {
         $this->actingAs($this->usuario)->get("/inventario/create?producto_id={$this->martillo->id}")->assertOk()
-            ->assertSee('Ajuste negativo (resta de la existencia)');
+            ->assertSee('¿Cuántos hay realmente?')->assertSee('Según el sistema')->assertSee('Merma o desperdicio');
 
         $this->post('/inventario', [
-            'producto_id' => $this->martillo->id, 'sentido' => 'salida', 'cantidad' => '1', 'observacion' => 'Martillo roto',
+            'producto_id' => $this->martillo->id, 'existencia_real' => '9', 'motivo' => 'Producto dañado', 'detalle' => 'Martillo roto',
         ])->assertRedirect(route('inventario.index', ['producto_id' => $this->martillo->id]))->assertSessionHas('status');
         $this->assertSame('9.00', $this->existencia($this->martillo));
 
@@ -46,8 +46,11 @@ class InventarioWebTest extends TestCase
     public function test_errores_por_campo(): void
     {
         $this->actingAs($this->usuario)->from('/inventario/create')
-            ->post('/inventario', ['producto_id' => $this->llave->id, 'sentido' => 'salida', 'cantidad' => '50', 'observacion' => 'Merma'])
-            ->assertRedirect('/inventario/create')->assertSessionHasErrors('cantidad');
+            ->post('/inventario', ['producto_id' => $this->llave->id, 'existencia_real' => '5', 'motivo' => 'Otro'])
+            ->assertRedirect('/inventario/create')->assertSessionHasErrors(['detalle']);
+        $this->from('/inventario/create')
+            ->post('/inventario', ['producto_id' => $this->llave->id, 'existencia_real' => '5', 'motivo' => 'Conteo físico'])
+            ->assertRedirect('/inventario/create')->assertSessionHasErrors(['existencia_real']);
     }
 
     public function test_edita_elimina_restaura_y_protege_otros_origenes(): void

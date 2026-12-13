@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\RutaController;
 use App\Http\Controllers\Api\VehiculoController;
 use App\Http\Controllers\Api\VentaController;
 use App\Http\Controllers\BuscadorController;
+use App\Http\Controllers\ProductoImagenController;
 use Illuminate\Support\Facades\Route;
 
 // Laravel agrega el prefijo /api automáticamente a este archivo.
@@ -34,7 +35,7 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
 
     // Buscadores de los formularios: {data: [{id, texto, detalle, datos}]}.
-    foreach (['clientes', 'productos', 'proveedores', 'direcciones'] as $tipo) {
+    foreach (['clientes', 'productos', 'catalogo', 'proveedores', 'direcciones'] as $tipo) {
         Route::get("/buscar/$tipo", [BuscadorController::class, $tipo])->name("api.buscar.$tipo");
     }
 
@@ -44,6 +45,8 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::get('/productos/{producto}', [ProductoController::class, 'show'])->whereNumber('producto')->name('api.productos.show');
     Route::put('/productos/{producto}', [ProductoController::class, 'update'])->whereNumber('producto')->name('api.productos.update');
     Route::delete('/productos/{producto}', [ProductoController::class, 'destroy'])->whereNumber('producto')->name('api.productos.destroy');
+    // Foto: se envía en «imagen» (multipart). Para editar con foto use POST con _method=PUT.
+    Route::get('/productos/{producto}/imagen', ProductoImagenController::class)->whereNumber('producto')->name('api.productos.imagen');
     Route::post('/productos/{producto}/restaurar', [ProductoController::class, 'restore'])->whereNumber('producto')->name('api.productos.restore');
 
     // Clientes. Papelera: GET /clientes?ver=eliminados.
@@ -68,6 +71,7 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::get('/cotizaciones/{cotizacion}', [CotizacionController::class, 'show'])->whereNumber('cotizacion')->name('api.cotizaciones.show');
     Route::put('/cotizaciones/{cotizacion}', [CotizacionController::class, 'update'])->whereNumber('cotizacion')->name('api.cotizaciones.update');
     Route::delete('/cotizaciones/{cotizacion}', [CotizacionController::class, 'destroy'])->whereNumber('cotizacion')->name('api.cotizaciones.destroy');
+    Route::get('/cotizaciones/{cotizacion}/imprimir', [CotizacionController::class, 'imprimir'])->whereNumber('cotizacion')->name('api.cotizaciones.imprimir');
     Route::post('/cotizaciones/{cotizacion}/restaurar', [CotizacionController::class, 'restore'])->whereNumber('cotizacion')->name('api.cotizaciones.restore');
 
     // Ventas. Papelera: GET /ventas?ver=eliminados.

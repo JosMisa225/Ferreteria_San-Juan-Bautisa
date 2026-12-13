@@ -23,6 +23,11 @@
         </div>
     </div>
 
+    @if ($producto->imagen)
+        <img src="{{ $producto->urlImagen() }}" alt="Foto de {{ $producto->nombre }}"
+             class="mb-6 max-h-64 w-full max-w-sm rounded-lg border border-slate-200 bg-white object-contain">
+    @endif
+
     <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-2">
         @foreach ([
             'Código' => $producto->codigo,

@@ -28,6 +28,8 @@ return new class extends Migration
             // Saldo actual: se actualiza junto con movimientos_inventario
             $table->decimal('existencia', 12, 2)->default(0);
             $table->decimal('existencia_minima', 12, 2)->default(0);
+            // Ruta de la foto en storage/app/private (null: sin foto)
+            $table->string('imagen', 255)->nullable();
             $table->integer('created_by');
             $table->integer('deleted_by')->nullable();
             $table->integer('updated_by')->nullable();

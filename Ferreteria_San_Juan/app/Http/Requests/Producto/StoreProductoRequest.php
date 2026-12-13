@@ -51,6 +51,9 @@ class StoreProductoRequest extends FormRequest
             'estado_producto_id' => ['required', 'integer', $this->activo('estados_producto')],
             'precio_venta' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
             'existencia_minima' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            // Foto opcional: JPG, PNG o WebP de hasta 2 MB.
+            'imagen' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4000,max_height=4000'],
+            'quitar_imagen' => ['nullable', 'boolean'],
         ];
     }
 
@@ -71,6 +74,7 @@ class StoreProductoRequest extends FormRequest
             'estado_producto_id' => 'estado',
             'precio_venta' => 'precio de venta',
             'existencia_minima' => 'existencia mínima',
+            'imagen' => 'foto',
         ];
     }
 
@@ -81,6 +85,8 @@ class StoreProductoRequest extends FormRequest
     {
         return [
             'codigo.unique' => 'Ya existe un producto con este código (revise también la papelera).',
+            'imagen.mimes' => 'La foto debe ser JPG, PNG o WebP.',
+            'imagen.max' => 'La foto no puede pesar más de 2 MB.',
         ];
     }
 }
