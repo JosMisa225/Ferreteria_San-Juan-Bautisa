@@ -5,12 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Salida de reparto: un vehículo y su personal en una fecha.
  * Ruta → Vehiculo exactamente 1 (N:1)
  * Ruta → EstadoRuta exactamente 1 (N:1)
- * Ruta N:M Empleado a través de RutaEmpleado (mínimo el conductor, regla de la aplicación)
+ * Ruta N:M Empleado a través de RutaEmpleado (0..N; el conductor es obligatorio para iniciarla)
  * Ruta 1 → Pedido 0..N
  *
  * Programada → En curso → Finalizada, o Programada → Cancelada.
@@ -26,6 +27,23 @@ class Ruta extends ModelBase
     public const CANCELADA = 'Cancelada';
 
     protected $table = 'rutas';
+
+    /**
+     * Ámbito global: con una cuenta de rol Repartidor, toda consulta de rutas
+     * (listado, detalle, API) devuelve solo aquellas en que va o ha ido su
+     * empleado. Así la regla vale igual en la web y en la API.
+     */
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::addGlobalScope('repartidor', function (Builder $consulta) {
+            $usuario = Auth::user();
+            if ($usuario instanceof User && $usuario->esRepartidor()) {
+                $consulta->whereHas('personal', fn ($p) => $p->where('empleado_id', $usuario->empleado_id));
+            }
+        });
+    }
 
     protected $fillable = ['codigo', 'vehiculo_id', 'estado_ruta_id', 'fecha', 'hora_salida', 'hora_regreso', 'observacion'];
 

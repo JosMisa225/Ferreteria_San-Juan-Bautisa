@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Roles de acceso al sistema (Administrador, Cajero/Vendedor, Bodeguero).
+ * Roles de acceso al sistema (Administrador, Cajero/Vendedor, Bodeguero, Repartidor).
  * Rol 1 → Usuario 0..N
  */
 class Rol extends ModelBase
@@ -15,6 +15,9 @@ class Rol extends ModelBase
 
     /** Único rol que administra empleados y cuentas de acceso. */
     public const ADMINISTRADOR = 'Administrador';
+
+    /** Solo ve las rutas en que va o ha ido y sus pedidos (ver Ruta::booted). */
+    public const REPARTIDOR = 'Repartidor';
 
     protected $fillable = ['nombre'];
 

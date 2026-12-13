@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Pedido para entregar a domicilio o retirar en tienda.
@@ -41,9 +42,22 @@ class Pedido extends ModelBase
 
     protected $table = 'pedidos';
 
+    /** Con una cuenta Repartidor solo existen los pedidos de sus rutas (ver Ruta::booted). */
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::addGlobalScope('repartidor', function (Builder $consulta) {
+            $usuario = Auth::user();
+            if ($usuario instanceof User && $usuario->esRepartidor()) {
+                $consulta->whereHas('ruta');
+            }
+        });
+    }
+
     protected $fillable = [
         'codigo', 'cliente_id', 'desde_venta', 'tipo_entrega_id', 'empleado_id', 'estado_pedido_id',
-        'venta_id', 'metodo_pago_id', 'paga_con', 'direccion_cliente_id', 'ruta_id',
+        'venta_id', 'metodo_pago_id', 'direccion_cliente_id', 'ruta_id',
         'fecha', 'fecha_entrega_estimada', 'fecha_entrega', 'costo_envio', 'observacion',
     ];
 
@@ -55,7 +69,6 @@ class Pedido extends ModelBase
             'fecha_entrega' => 'datetime',
             'costo_envio' => 'decimal:2',
             'desde_venta' => 'boolean',
-            'paga_con' => 'decimal:2',
         ];
     }
 

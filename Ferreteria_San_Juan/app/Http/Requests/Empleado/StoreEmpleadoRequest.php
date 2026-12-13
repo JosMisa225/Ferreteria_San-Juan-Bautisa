@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Empleado;
 
+use App\Models\Cargo;
 use App\Models\Persona;
+use App\Models\Rol;
 use App\Models\User;
 use App\Rules\CorreoDisponible;
 use Illuminate\Foundation\Http\FormRequest;
@@ -97,6 +99,30 @@ class StoreEmpleadoRequest extends FormRequest
         }
 
         return $reglas;
+    }
+
+    /**
+     * La cuenta debe corresponder al cargo (config/permisos.php, roles_por_cargo):
+     * por ejemplo, un Repartidor solo puede tener el rol Repartidor.
+     *
+     * @return list<\Closure>
+     */
+    public function after(): array
+    {
+        return [function ($validator) {
+            if (! $this->conCuenta() || $validator->errors()->hasAny(['cargo_id', 'rol_id'])) {
+                return;
+            }
+            $cargo = Cargo::find($this->input('cargo_id'))?->nombre;
+            $rol = Rol::find($this->input('rol_id'))?->nombre;
+            $permitidos = config('permisos.roles_por_cargo')[$cargo] ?? [];
+
+            if ($permitidos === []) {
+                $validator->errors()->add('cargo_id', "Un empleado con cargo {$cargo} no puede tener cuenta de acceso.");
+            } elseif (! in_array($rol, $permitidos, true)) {
+                $validator->errors()->add('rol_id', "Con cargo {$cargo} la cuenta debe tener el rol ".implode(' o ', $permitidos).'.');
+            }
+        }];
     }
 
     /** @return list<mixed> */

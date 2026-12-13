@@ -42,6 +42,30 @@ class User extends Authenticatable
         return $this->belongsTo(Empleado::class, 'empleado_id');
     }
 
+    /** @var array<int, string> nombres ya buscados en esta petición */
+    private static array $etiquetas = [];
+
+    /**
+     * Nombre legible de una cuenta para la auditoría: «Ana López (ana)».
+     * Si el empleado ya no existe se muestra solo el usuario.
+     */
+    public static function etiqueta(?int $id): string
+    {
+        if ($id === null) {
+            return '—';
+        }
+
+        return self::$etiquetas[$id] ??= (function () use ($id) {
+            $usuario = self::with(['empleado' => fn ($q) => $q->withTrashed()->with(['persona' => fn ($p) => $p->withTrashed()])])->find($id);
+            if ($usuario === null) {
+                return 'usuario #'.$id;
+            }
+            $nombre = $usuario->empleado?->persona?->nombreCompleto();
+
+            return $nombre ? $nombre.' ('.$usuario->name.')' : $usuario->name;
+        })();
+    }
+
     /** Usuario → Rol exactamente 1 (N:1). */
     public function rol(): BelongsTo
     {
@@ -51,6 +75,11 @@ class User extends Authenticatable
     public function esAdministrador(): bool
     {
         return $this->rol?->nombre === Rol::ADMINISTRADOR;
+    }
+
+    public function esRepartidor(): bool
+    {
+        return $this->rol?->nombre === Rol::REPARTIDOR;
     }
 
     /** ¿Su rol puede usar esta ruta? Ejemplo: "ventas.anular" (ver config/permisos.php). */

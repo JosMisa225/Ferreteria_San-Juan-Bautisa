@@ -14,7 +14,7 @@ class RolRuta extends ModelBase
     public const CONDUCTOR = 'Conductor';
 
     /** Rol de los demás empleados de la ruta. */
-    public const AYUDANTE = 'Ayudante de carga';
+    public const REPARTIDOR = 'Repartidor';
 
     protected $table = 'roles_ruta';
 

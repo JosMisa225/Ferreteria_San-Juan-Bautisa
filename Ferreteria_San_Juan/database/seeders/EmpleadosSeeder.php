@@ -25,7 +25,7 @@ class EmpleadosSeeder extends Seeder
         ['0601199400802', 'Óscar', 'Midence', 'M', null, 'Cajero', '2025-06-02'],
         ['0601198700803', 'Julio', 'Banegas', 'M', 'julio.banegas@example.com', 'Bodeguero', '2024-11-18'],
         ['0601199000804', 'Rosa', 'Valladares', 'F', null, 'Conductor', '2026-02-01'],
-        ['0601200100805', 'Kevin', 'Amador', 'M', null, 'Ayudante', '2026-08-15'],
+        ['0601200100805', 'Kevin', 'Amador', 'M', null, 'Repartidor', '2026-08-15'],
         ['0601199300806', 'Marvin', 'Zelaya', 'M', null, 'Conductor', '2026-09-01'],
     ];
 

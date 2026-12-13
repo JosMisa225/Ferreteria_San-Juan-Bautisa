@@ -20,6 +20,33 @@ abstract class ModelBase extends Model
         return (int) $id;
     }
 
+    /**
+     * Para documentos con líneas (cotización, pedido): si solo cambiaron las
+     * líneas, el encabezado no queda «sucio» y Eloquent no lo guardaría. Esto
+     * lo marca como editado por el usuario actual, sin tocar otros campos.
+     */
+    public function marcarEditado(): void
+    {
+        $this->updated_by = static::actorId();
+        $this->updated_at = $this->freshTimestamp();
+    }
+
+    /** «13/12/2026 08:30 por Ana López (ana)»: quién registró el dato y cuándo. */
+    public function registradoPor(): string
+    {
+        return $this->created_at?->format('d/m/Y H:i').' por '.User::etiqueta($this->created_by);
+    }
+
+    /** Igual para la última edición; null si nunca se editó. */
+    public function editadoPor(): ?string
+    {
+        if ($this->updated_by === null) {
+            return null;
+        }
+
+        return $this->updated_at?->format('d/m/Y H:i').' por '.User::etiqueta($this->updated_by);
+    }
+
     protected static function booted(): void
     {
         static::creating(function ($model) {
