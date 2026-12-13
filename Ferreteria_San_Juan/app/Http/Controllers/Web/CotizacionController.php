@@ -12,8 +12,10 @@ use App\Models\MetodoPago;
 use App\Queries\CotizacionImpresaQuery;
 use App\Queries\CotizacionQuery;
 use App\Services\CotizacionService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Pantallas Blade (SSR) de cotizaciones. Misma consulta y servicio que la API.
@@ -72,6 +74,14 @@ class CotizacionController extends Controller
     public function imprimir(CotizacionImpresaQuery $consulta, int $cotizacion): View
     {
         return view('cotizaciones.imprimir', $consulta->deCotizacion($cotizacion));
+    }
+
+    /** Descarga la cotización en PDF (dompdf), lista para enviar al cliente. */
+    public function pdf(CotizacionImpresaQuery $consulta, int $cotizacion): Response
+    {
+        $datos = $consulta->deCotizacion($cotizacion);
+
+        return Pdf::loadView('pdf.cotizacion', $datos)->setPaper('letter')->download("Cotizacion-{$datos['codigo']}.pdf");
     }
 
     public function edit(int $cotizacion): View|RedirectResponse

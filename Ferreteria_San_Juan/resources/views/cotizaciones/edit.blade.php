@@ -9,7 +9,7 @@
         <div class="aviso-error" role="alert">{{ $message }}</div>
     @enderror
 
-    <form method="POST" action="{{ route('cotizaciones.update', $cotizacion->id) }}" class="space-y-6 tarjeta" data-form-cotizacion novalidate>
+    <form method="POST" action="{{ route('cotizaciones.update', $cotizacion->id) }}" class="space-y-6 tarjeta" data-form-cotizacion data-isv="{{ config('ferreteria.isv') }}" novalidate>
         @csrf
         @method('PUT')
         @include('cotizaciones._form')

@@ -78,6 +78,21 @@ class Cotizacion extends ModelBase
         return round($this->detalles->sum(fn ($d) => $d->subtotal()), 2);
     }
 
+    /**
+     * ISV que se sumará al venderla (config ferreteria.isv), sobre el subtotal
+     * cotizado. La columna total guarda el subtotal, sin ISV.
+     */
+    public static function impuestoDe(float $subtotal): float
+    {
+        return round($subtotal * (float) config('ferreteria.isv'), 2);
+    }
+
+    /** Subtotal + ISV: lo que pagará el cliente si la compra. */
+    public static function conIsv(float $subtotal): float
+    {
+        return round($subtotal + self::impuestoDe($subtotal), 2);
+    }
+
     /** 1:1 — la venta en la que se convirtió (si ya se convirtió). */
     public function venta(): HasOne
     {

@@ -50,6 +50,7 @@ class CotizacionService
 
             $cotizacion->fill(Arr::only($datos, ['cliente_id', 'fecha', 'fecha_vencimiento', 'observacion', 'estado_cotizacion_id']));
             $cotizacion->observacion = $datos['observacion'] ?? null;
+            $cotizacion->marcarEditado(); // aunque solo cambien las líneas
             $cotizacion->save();
 
             // Las líneas anteriores van a la papelera (borrado suave auditado, una por una)

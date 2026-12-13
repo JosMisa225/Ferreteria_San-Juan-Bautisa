@@ -68,9 +68,17 @@
                     @include('cotizaciones._linea', ['i' => $i, 'linea' => $linea])
                 @endforeach
             </tbody>
-            <tfoot>
+            <tfoot class="font-mono">
                 <tr>
-                    <td colspan="3" class="pt-3 text-right font-medium">Total</td>
+                    <td colspan="3" class="pt-3 text-right font-sans">Subtotal</td>
+                    <td class="pt-3 text-right" data-total-subtotal>—</td><td></td>
+                </tr>
+                <tr>
+                    <td colspan="3" class="text-right font-sans">ISV ({{ (float) config('ferreteria.isv') * 100 }} %)</td>
+                    <td class="text-right" data-total-impuesto>—</td><td></td>
+                </tr>
+                <tr>
+                    <td colspan="3" class="pt-1 text-right font-sans font-medium">Total</td>
                     <td class="pt-3 text-right font-mono text-lg font-semibold" data-total aria-live="polite">—</td>
                     <td></td>
                 </tr>

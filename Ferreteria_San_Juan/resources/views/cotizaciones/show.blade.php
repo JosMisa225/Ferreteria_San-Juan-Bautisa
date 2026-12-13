@@ -12,6 +12,9 @@
             @can('usar', 'cotizaciones.imprimir')
                 <a href="{{ route('cotizaciones.imprimir', $cotizacion->id) }}" class="btn btn-secundario"><x-icono nombre="documento" /> Imprimir</a>
             @endcan
+            @can('usar', 'cotizaciones.pdf')
+                <a href="{{ route('cotizaciones.pdf', $cotizacion->id) }}" class="btn btn-secundario"><x-icono nombre="documento" /> Descargar PDF</a>
+            @endcan
             @if ($cotizacion->esPendiente())
                 <a href="{{ route('cotizaciones.edit', $cotizacion->id) }}" class="btn btn-primario">Editar</a>
             @endif
@@ -36,8 +39,8 @@
             'Elaborada por' => trim(($cotizacion->empleado?->persona?->nombre ?? '').' '.($cotizacion->empleado?->persona?->apellido ?? '')) ?: '—',
             'Fecha' => $cotizacion->fecha?->format('d/m/Y'),
             'Vence' => $cotizacion->fecha_vencimiento?->format('d/m/Y'),
-            'Registrada' => $cotizacion->created_at?->format('d/m/Y H:i').' por usuario #'.$cotizacion->created_by,
-            'Última edición' => $cotizacion->updated_by ? $cotizacion->updated_at?->format('d/m/Y H:i').' por usuario #'.$cotizacion->updated_by : '—',
+            'Registrada' => $cotizacion->registradoPor(),
+            'Última edición' => $cotizacion->editadoPor() ?? '—',
         ] as $etiqueta => $valor)
             <div>
                 <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>
@@ -76,9 +79,20 @@
                 @endforeach
             </tbody>
             <tfoot>
+                @php
+                    $subtotalCotizado = $cotizacion->calcularTotal();
+                @endphp
                 <tr>
-                    <td colspan="4" class="px-3 pt-3 text-right font-medium">Total</td>
-                    <td class="px-3 pt-3 text-right text-lg font-semibold">L {{ number_format($cotizacion->calcularTotal(), 2) }}</td>
+                    <td colspan="4" class="px-3 pt-3 text-right">Subtotal</td>
+                    <td class="px-3 pt-3 text-right">L {{ number_format($subtotalCotizado, 2) }}</td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="px-3 text-right">ISV ({{ (float) config('ferreteria.isv') * 100 }} %)</td>
+                    <td class="px-3 text-right">L {{ number_format(\App\Models\Cotizacion::impuestoDe($subtotalCotizado), 2) }}</td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="px-3 text-right font-medium">Total</td>
+                    <td class="px-3 text-right text-lg font-semibold">L {{ number_format(\App\Models\Cotizacion::conIsv($subtotalCotizado), 2) }}</td>
                 </tr>
             </tfoot>
         </table>
@@ -91,8 +105,7 @@
     @elseif ($cotizacion->sePuedeConvertir() && ! $cotizacion->trashed())
         @can('usar', 'ventas.store')
             @php
-                $subtotalCotizado = $cotizacion->calcularTotal();
-                $totalConIsv = round($subtotalCotizado + round($subtotalCotizado * (float) config('ferreteria.isv'), 2), 2);
+                $totalConIsv = \App\Models\Cotizacion::conIsv($cotizacion->calcularTotal());
             @endphp
             <form method="POST" action="{{ route('ventas.store') }}" class="mt-6 space-y-4 tarjeta"
                   onsubmit="return confirm('¿Convertir {{ $cotizacion->codigo }} en venta? Se descontará el inventario.')">

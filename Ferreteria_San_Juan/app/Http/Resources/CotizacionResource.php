@@ -35,7 +35,9 @@ class CotizacionResource extends JsonResource
             'fecha' => $this->fecha?->toDateString(),
             'fecha_vencimiento' => $this->fecha_vencimiento?->toDateString(),
             'observacion' => $this->observacion,
-            'total' => number_format($total, 2, '.', ''),
+            'total' => number_format($total, 2, '.', ''), // subtotal cotizado, sin ISV
+            'impuesto' => number_format(Cotizacion::impuestoDe($total), 2, '.', ''),
+            'total_con_isv' => number_format(Cotizacion::conIsv($total), 2, '.', ''),
             'detalles' => $this->whenLoaded('detalles', fn () => $this->detalles->map(fn ($d) => [
                 'id' => $d->id,
                 'producto' => $d->producto ? ['id' => $d->producto->id, 'codigo' => $d->producto->codigo, 'nombre' => $d->producto->nombre] : null,

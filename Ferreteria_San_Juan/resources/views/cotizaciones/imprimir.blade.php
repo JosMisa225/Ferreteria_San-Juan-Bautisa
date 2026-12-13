@@ -16,7 +16,10 @@
     <div class="mx-auto max-w-4xl px-4 pt-6 print:hidden">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <a href="{{ route('cotizaciones.show', $cotizacion_id) }}" class="enlace inline-flex min-h-11 items-center">← Volver a la cotización</a>
-            <button type="button" onclick="window.print()" class="btn btn-primario"><x-icono nombre="documento" /> Imprimir o guardar PDF</button>
+            <div class="flex flex-wrap gap-3">
+                <a href="{{ route('cotizaciones.pdf', $cotizacion_id) }}" class="btn btn-secundario">Descargar PDF</a>
+                <button type="button" onclick="window.print()" class="btn btn-primario"><x-icono nombre="documento" /> Imprimir</button>
+            </div>
         </div>
         @if ($vencida || in_array($estado, ['Rechazada', 'Vencida', 'Convertida'], true))
             <p class="aviso-atencion mt-3" role="status">Esta cotización está {{ $vencida && $estado !== 'Convertida' ? 'vencida' : mb_strtolower($estado) }}: revise antes de enviarla.</p>

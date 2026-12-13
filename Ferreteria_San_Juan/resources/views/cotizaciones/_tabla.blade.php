@@ -19,7 +19,7 @@
                     <th scope="col">Fecha</th>
                     <th scope="col">Vence</th>
                     <th scope="col">Estado</th>
-                    <th scope="col" class="text-right">Total (L)</th>
+                    <th scope="col" class="text-right">Total con ISV (L)</th>
                     <th scope="col"><span class="sr-only">Acciones</span></th>
                 </tr>
             </thead>
@@ -31,7 +31,7 @@
                         <td>{{ $cotizacion->fecha?->format('d/m/Y') }}</td>
                         <td>{{ $cotizacion->fecha_vencimiento?->format('d/m/Y') }}</td>
                         <td>@include('cotizaciones._estado', ['estado' => $cotizacion->estado])</td>
-                        <td class="text-right">{{ number_format((float) $cotizacion->total, 2) }}</td>
+                        <td class="text-right">{{ number_format(\App\Models\Cotizacion::conIsv((float) $cotizacion->total), 2) }}</td>
                         <td>
                             <div class="flex justify-end gap-1">
                                 @if ($papelera)

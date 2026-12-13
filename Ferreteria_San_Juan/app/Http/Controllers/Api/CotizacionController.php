@@ -11,6 +11,7 @@ use App\Models\Cotizacion;
 use App\Queries\CotizacionImpresaQuery;
 use App\Queries\CotizacionQuery;
 use App\Services\CotizacionService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -29,6 +30,14 @@ class CotizacionController extends Controller
     public function index(IndexCotizacionRequest $request): AnonymousResourceCollection
     {
         return CotizacionResource::collection($this->consulta->paginar($request->filtros()));
+    }
+
+    /** Descarga la cotización en PDF (dompdf), lista para enviar al cliente. */
+    public function pdf(CotizacionImpresaQuery $consulta, int $cotizacion): Response
+    {
+        $datos = $consulta->deCotizacion($cotizacion);
+
+        return Pdf::loadView('pdf.cotizacion', $datos)->setPaper('letter')->download("Cotizacion-{$datos['codigo']}.pdf");
     }
 
     /** GET /api/cotizaciones/{id}/imprimir — todo lo que lleva la hoja impresa (con ISV y total en letras). */
