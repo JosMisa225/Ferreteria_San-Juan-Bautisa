@@ -6,7 +6,12 @@
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="titulo">{{ $cliente->nombreMostrar() }}</h1>
-            <p class="text-tinta-suave">Cliente {{ $cliente->tipo() === 'natural' ? 'natural' : 'jurídico' }}</p>
+            <p class="text-tinta-suave">
+                Cliente {{ $cliente->tipo() === 'natural' ? 'natural' : 'jurídico' }}
+                @if ($cliente->empresa?->proveedor)
+                    · @can('usar', 'proveedores.show')<a href="{{ route('proveedores.show', $cliente->empresa->proveedor->id) }}" class="enlace">también es proveedor</a>@else también es proveedor @endcan
+                @endif
+            </p>
         </div>
         <div class="flex flex-wrap gap-2">
             @can('usar', 'clientes.edit')
@@ -43,8 +48,8 @@
                 'Correo' => $cliente->empresa?->correo,
                 'Dirección' => $cliente->empresa?->direccion,
             ];
-        $datos['Registrado'] = $cliente->created_at?->format('d/m/Y H:i').' por usuario #'.$cliente->created_by;
-        $datos['Última edición'] = $cliente->updated_by ? $cliente->updated_at?->format('d/m/Y H:i').' por usuario #'.$cliente->updated_by : null;
+        $datos['Registrado'] = $cliente->registradoPor();
+        $datos['Última edición'] = $cliente->editadoPor();
     @endphp
 
     <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-2">

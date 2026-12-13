@@ -43,9 +43,12 @@ class ProveedorService
                     ]);
                 }
                 if (($datos['confirmar_rtn'] ?? null) !== $datos['rtn']) {
+                    // Aviso claro: la misma empresa puede ser cliente y proveedor,
+                    // pero se comparte un solo registro (nombre, RTN, teléfonos).
+                    $comoCliente = $empresa->cliente()->exists() ? ' y ya está registrada como CLIENTE' : '';
                     throw ValidationException::withMessages([
-                        'rtn' => "Este RTN ya es de «{$empresa->razon_social}».",
-                        'confirmar_rtn' => 'Confirme si es la misma empresa. Se usarán sus datos registrados, sin cambiarlos.',
+                        'rtn' => "Este RTN ya es de «{$empresa->razon_social}»{$comoCliente}.",
+                        'confirmar_rtn' => 'Si es la misma empresa, confírmelo: quedará como cliente y proveedor a la vez, con los mismos datos (nombre, RTN y teléfonos). Si no lo es, revise el RTN.',
                     ]);
                 }
                 if (! $this->telefonos->agregar($empresa, $datos['telefonos'] ?? [])) {

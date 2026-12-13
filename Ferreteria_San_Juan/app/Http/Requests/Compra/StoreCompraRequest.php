@@ -18,11 +18,22 @@ class StoreCompraRequest extends FormRequest
         return true;
     }
 
-    /** Limpia el número de factura y descarta las filas vacías de reserva del formulario web. */
+    /** Formato SAR de una factura: establecimiento-punto de emisión-tipo-correlativo. */
+    public const REGEX_FACTURA = '/^\d{3}-\d{3}-\d{2}-\d{8}$/';
+
+    /**
+     * Limpia el número de factura (16 dígitos seguidos se escriben con sus
+     * guiones: 0010010100004512 → 001-001-01-00004512) y descarta las filas
+     * vacías de reserva del formulario web.
+     */
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('numero_factura_proveedor'))) {
-            $this->merge(['numero_factura_proveedor' => strtoupper(trim($this->input('numero_factura_proveedor')))]);
+            $numero = trim($this->input('numero_factura_proveedor'));
+            if (preg_match('/^(\d{3})(\d{3})(\d{2})(\d{8})$/', $numero, $m)) {
+                $numero = "{$m[1]}-{$m[2]}-{$m[3]}-{$m[4]}";
+            }
+            $this->merge(['numero_factura_proveedor' => $numero]);
         }
         if (is_array($this->input('detalles'))) {
             $this->merge([
@@ -49,7 +60,7 @@ class StoreCompraRequest extends FormRequest
     {
         return [
             // Una factura del proveedor se registra una sola vez (incluye la papelera).
-            'numero_factura_proveedor' => ['required', 'string', 'max:30',
+            'numero_factura_proveedor' => ['required', 'string', 'regex:'.self::REGEX_FACTURA,
                 Rule::unique('compras', 'numero_factura_proveedor')->where('proveedor_id', $proveedorId)->ignore($ignorarId)],
             'fecha' => ['required', 'date', 'before_or_equal:now'],
             'observacion' => ['nullable', 'string', 'max:255'],
@@ -97,6 +108,7 @@ class StoreCompraRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'numero_factura_proveedor.regex' => 'El número de factura debe tener el formato de la SAR: 000-001-01-00001234 (16 dígitos).',
             'numero_factura_proveedor.unique' => 'Esta factura del proveedor ya está registrada (revise también la papelera).',
             'fecha.before_or_equal' => 'La fecha de la compra no puede ser futura.',
             'detalles.required' => 'Agregue al menos una línea con producto, cantidad y costo.',

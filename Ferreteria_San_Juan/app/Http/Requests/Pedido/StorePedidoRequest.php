@@ -10,8 +10,7 @@ use Illuminate\Validation\Rules\Exists;
 
 /**
  * Registrar un pedido (web y API). Dos formas:
- *  - encargo por WhatsApp o llamada: se paga al recibir (método de pago y,
- *    en efectivo, con cuánto pagará para llevar cambio);
+ *  - encargo por WhatsApp o llamada: se paga al recibir (método de pago);
  *  - de una venta: con venta_id, lleva a domicilio todo o parte de una venta
  *    ya pagada (si el cliente se lo lleva, no hace falta pedido).
  * El código, la fecha, el empleado, el estado y los precios los pone el servidor.
@@ -70,7 +69,6 @@ class StorePedidoRequest extends FormRequest
             // De mostrador, el cliente es el de la venta; solo hace falta si fue a consumidor final.
             'cliente_id' => [$mostrador ? 'nullable' : 'required', 'integer', $this->activo('clientes')],
             'metodo_pago_id' => $mostrador ? ['exclude'] : ['required', 'integer', $this->activo('metodos_pago')],
-            'paga_con' => $mostrador ? ['exclude'] : ['nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
             // La entrega de una venta siempre es a domicilio.
             'tipo_entrega_id' => ['required', 'integer', $this->activo('tipos_entrega'), ...($mostrador ? [Rule::in([$domicilio])] : [])],
             // En tienda no hay dirección ni envío: si llegan, se ignoran.
@@ -94,7 +92,6 @@ class StorePedidoRequest extends FormRequest
             'venta_id' => 'venta',
             'cliente_id' => 'cliente',
             'metodo_pago_id' => 'método de pago',
-            'paga_con' => 'paga con',
             'tipo_entrega_id' => 'tipo de entrega',
             'direccion_cliente_id' => 'dirección de entrega',
             'costo_envio' => 'costo de envío',

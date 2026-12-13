@@ -11,14 +11,14 @@
     </td>
     <td class="py-1 pr-2 align-top">
         <label for="detalles-{{ $i }}-cantidad" class="sr-only">Cantidad</label>
-        <input id="detalles-{{ $i }}-cantidad" name="detalles[{{ $i }}][cantidad]" type="number" step="0.01" min="0.01"
+        <input id="detalles-{{ $i }}-cantidad" name="detalles[{{ $i }}][cantidad]" type="text" inputmode="decimal" data-numero data-positivo
                value="{{ $linea['cantidad'] ?? '' }}" data-cantidad
                class="campo campo-compacto text-right" @if ($err('cantidad')) aria-invalid="true" @endif>
         @if ($err('cantidad'))<p class="campo-error">{{ $err('cantidad') }}</p>@endif
     </td>
     <td class="py-1 pr-2 align-top">
         <label for="detalles-{{ $i }}-costo" class="sr-only">Costo unitario</label>
-        <input id="detalles-{{ $i }}-costo" name="detalles[{{ $i }}][costo_unitario]" type="number" step="0.01" min="0"
+        <input id="detalles-{{ $i }}-costo" name="detalles[{{ $i }}][costo_unitario]" type="text" inputmode="decimal" data-numero data-positivo
                value="{{ $linea['costo_unitario'] ?? '' }}" data-precio-manual
                class="campo campo-compacto text-right" @if ($err('costo_unitario')) aria-invalid="true" @endif>
         @if ($err('costo_unitario'))<p class="campo-error">{{ $err('costo_unitario') }}</p>@endif

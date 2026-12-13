@@ -15,7 +15,7 @@ return new class extends Migration
             // quién recibió la mercadería
             $table->foreignId('empleado_id')
                 ->constrained('empleados')->restrictOnDelete();
-            $table->string('numero_factura_proveedor', 30);
+            $table->string('numero_factura_proveedor', 19); // formato SAR 000-001-01-00001234
             $table->dateTime('fecha');
             $table->string('observacion', 255)->nullable();
             $table->integer('created_by');

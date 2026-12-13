@@ -42,7 +42,7 @@
     ] as [$nombre, $etiqueta])
         <div>
             <label for="{{ $nombre }}" class="etiqueta">{{ $etiqueta }} <span class="text-red-600" aria-hidden="true">*</span></label>
-            <input id="{{ $nombre }}" name="{{ $nombre }}" type="number" step="0.01" min="0" required
+            <input id="{{ $nombre }}" name="{{ $nombre }}" type="text" inputmode="decimal" data-numero @if ($nombre === 'precio_venta') data-positivo @endif required
                    value="{{ old($nombre, $producto->$nombre ?? ($nombre === 'existencia_minima' ? 0 : '')) }}"
                    class="campo"
                    @error($nombre) aria-invalid="true" aria-describedby="{{ $nombre }}-error" @enderror>

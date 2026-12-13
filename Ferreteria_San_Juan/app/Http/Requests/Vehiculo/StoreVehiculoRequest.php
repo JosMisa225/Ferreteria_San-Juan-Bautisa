@@ -67,8 +67,8 @@ class StoreVehiculoRequest extends FormRequest
             'tipo_vehiculo_id' => $this->modeloRegistrado()
                 ? ['exclude']
                 : ['required', 'integer', Rule::exists('tipos_vehiculo', 'id')->whereNull('deleted_at')],
-            'marca' => ['required', 'string', 'min:2', 'max:50'],
-            'modelo' => ['required', 'string', 'max:50'],
+            'marca' => ['required', 'string', 'min:2', 'max:50', "regex:/^(?=.*\p{L})[\p{L}\p{N} .&'-]+$/u"],
+            'modelo' => ['required', 'string', 'max:50', "regex:/^[\p{L}\p{N} .\/-]+$/u"],
             // unique también considera vehículos en la papelera.
             'placa' => ['required', 'string', 'regex:/^[A-Z0-9]{5,10}$/', Rule::unique('vehiculos', 'placa')->ignore($this->vehiculoId())],
             'anio' => ['nullable', 'integer', 'digits:4', 'between:'.Vehiculo::ANIO_MINIMO.','.(now()->year + 1)],
@@ -97,6 +97,8 @@ class StoreVehiculoRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'marca.regex' => 'La marca debe llevar letras (ej. Toyota).',
+            'modelo.regex' => 'El modelo solo admite letras, números, espacios, puntos y guiones.',
             'placa.regex' => 'La placa debe tener de 5 a 10 letras y números (ej. HAA1234).',
             'placa.unique' => 'Ya existe un vehículo con esta placa (revise también la papelera).',
             'tipo_vehiculo_id.required' => 'El modelo es nuevo: elija su tipo de vehículo.',

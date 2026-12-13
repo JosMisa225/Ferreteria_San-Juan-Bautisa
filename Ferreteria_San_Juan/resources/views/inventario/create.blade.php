@@ -30,7 +30,7 @@
             </div>
             <div>
                 <label for="existencia_real" class="etiqueta">¿Cuántos hay realmente? <span class="text-red-600" aria-hidden="true">*</span></label>
-                <input id="existencia_real" name="existencia_real" type="number" step="0.01" min="0" required inputmode="decimal"
+                <input id="existencia_real" name="existencia_real" type="text" inputmode="decimal" data-numero required
                        value="{{ old('existencia_real') }}" class="campo text-right"
                        aria-describedby="existencia_real-diferencia @error('existencia_real') existencia_real-error @enderror"
                        @error('existencia_real') aria-invalid="true" @enderror>

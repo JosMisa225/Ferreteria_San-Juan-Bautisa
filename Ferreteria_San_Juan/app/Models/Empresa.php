@@ -13,6 +13,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class Empresa extends ModelBase
 {
+    /** Letras y números con signos comunes de nombres de empresa; al menos una letra. */
+    public const REGEX_RAZON_SOCIAL = '/^(?=.*\p{L})[\p{L}\p{N} .,&\'()\/-]+$/u';
+
+    public const MENSAJE_RAZON_SOCIAL = 'La razón social debe llevar letras; solo admite números, espacios y los signos . , & \' ( ) / -';
+
     protected $table = 'empresas';
 
     protected $fillable = ['razon_social', 'rtn', 'correo', 'direccion'];

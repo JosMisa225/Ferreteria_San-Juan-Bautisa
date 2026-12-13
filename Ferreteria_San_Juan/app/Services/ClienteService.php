@@ -70,8 +70,14 @@ class ClienteService
             throw ValidationException::withMessages([$campo => 'Ya existe un cliente con este '.$documento.' (revise también la papelera).']);
         }
         if (($datos["confirmar_$campo"] ?? null) !== $datos[$campo]) {
+            // Aviso claro de en qué parte del sistema ya existe.
+            $rol = match (true) {
+                $dueno instanceof Empresa && $dueno->proveedor()->exists() => ', registrada como PROVEEDOR',
+                $dueno instanceof Persona && $dueno->empleado()->exists() => ', registrada como EMPLEADO',
+                default => '',
+            };
             throw ValidationException::withMessages([
-                $campo => "Este $documento ya es de $nombre.",
+                $campo => "Este $documento ya es de {$nombre}{$rol}.",
                 "confirmar_$campo" => "Confirme si $nombre es el cliente que está registrando. Se usarán sus datos registrados, sin cambiarlos.",
             ]);
         }

@@ -40,8 +40,8 @@
             'Precio de venta' => 'L '.number_format((float) $producto->precio_venta, 2),
             'Existencia' => $producto->existencia.($producto->bajoExistencia() ? ' (en o bajo el mínimo)' : ''),
             'Existencia mínima' => $producto->existencia_minima,
-            'Creado' => $producto->created_at?->format('d/m/Y H:i').' por usuario #'.$producto->created_by,
-            'Última edición' => $producto->updated_by ? $producto->updated_at?->format('d/m/Y H:i').' por usuario #'.$producto->updated_by : '—',
+            'Creado' => $producto->registradoPor(),
+            'Última edición' => $producto->editadoPor() ?? '—',
         ] as $etiqueta => $valor)
             <div>
                 <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>

@@ -71,7 +71,7 @@
     </dl>
 
     <p class="mt-3 text-sm text-tinta-suave">
-        Registrado el {{ $movimiento->created_at?->format('d/m/Y H:i') }} por usuario #{{ $movimiento->created_by }}@if ($movimiento->updated_by); última edición por usuario #{{ $movimiento->updated_by }}@endif.
+        Registrado el {{ $movimiento->registradoPor() }}@if ($movimiento->updated_by); última edición el {{ $movimiento->editadoPor() }}@endif.
     </p>
 
     <a href="{{ route('inventario.index') }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al kardex</a>

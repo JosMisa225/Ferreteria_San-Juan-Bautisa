@@ -5,10 +5,14 @@
 
 <div>
     <label for="numero_factura_proveedor" class="etiqueta">N.º de factura del proveedor <span class="text-red-600" aria-hidden="true">*</span></label>
-    <input id="numero_factura_proveedor" name="numero_factura_proveedor" type="text" maxlength="30" required
+    <input id="numero_factura_proveedor" name="numero_factura_proveedor" type="text" maxlength="19" required
+           inputmode="numeric" placeholder="000-001-01-00001234" autocomplete="off"
+           pattern="\d{3}-?\d{3}-?\d{2}-?\d{8}" title="Formato SAR: 000-001-01-00001234 (16 dígitos)"
            value="{{ old('numero_factura_proveedor', $compra->numero_factura_proveedor) }}"
-           class="campo font-mono uppercase"
-           @error('numero_factura_proveedor') aria-invalid="true" aria-describedby="numero_factura_proveedor-error" @enderror>
+           class="campo font-mono"
+           aria-describedby="numero_factura_proveedor-ayuda @error('numero_factura_proveedor') numero_factura_proveedor-error @enderror"
+           @error('numero_factura_proveedor') aria-invalid="true" @enderror>
+    <p id="numero_factura_proveedor-ayuda" class="mt-1 text-xs text-tinta-suave">Como aparece en la factura: 000-001-01-00001234.</p>
     @error('numero_factura_proveedor')<p id="numero_factura_proveedor-error" class="campo-error">{{ $message }}</p>@enderror
 </div>
 <div>

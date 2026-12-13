@@ -27,8 +27,8 @@
             'Modelo' => $vehiculo->modelo?->nombre,
             'Año' => $vehiculo->anio ?? '—',
             'Color' => $vehiculo->color ?? '—',
-            'Registrado' => $vehiculo->created_at?->format('d/m/Y H:i').' por usuario #'.$vehiculo->created_by,
-            'Última edición' => $vehiculo->updated_by ? $vehiculo->updated_at?->format('d/m/Y H:i').' por usuario #'.$vehiculo->updated_by : '—',
+            'Registrado' => $vehiculo->registradoPor(),
+            'Última edición' => $vehiculo->editadoPor() ?? '—',
         ] as $etiqueta => $valor)
             <div>
                 <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>

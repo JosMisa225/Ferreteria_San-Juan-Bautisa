@@ -32,9 +32,10 @@ class StoreDireccionRequest extends FormRequest
     protected function reglasDireccion(): array
     {
         return [
-            'direccion' => ['required', 'string', 'min:5', 'max:255'],
-            'referencia' => ['nullable', 'string', 'max:255'],
-            'ciudad' => ['required', 'string', 'min:3', 'max:100'],
+            // Deben llevar palabras: «12345» o «....» no orientan al repartidor.
+            'direccion' => ['required', 'string', 'min:5', 'max:255', 'regex:/\p{L}/u'],
+            'referencia' => ['nullable', 'string', 'min:3', 'max:255', 'regex:/\p{L}/u'],
+            'ciudad' => ['required', 'string', 'min:3', 'max:100', "regex:/^[\p{L} .'-]+$/u"],
         ];
     }
 
@@ -58,6 +59,18 @@ class StoreDireccionRequest extends FormRequest
             'direccion' => 'dirección',
             'referencia' => 'referencia',
             'ciudad' => 'ciudad',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'direccion.regex' => 'Escriba la dirección con palabras (barrio, calle, número de casa).',
+            'referencia.regex' => 'La referencia debe llevar palabras (ej. frente a la escuela).',
+            'ciudad.regex' => 'La ciudad solo admite letras.',
         ];
     }
 }

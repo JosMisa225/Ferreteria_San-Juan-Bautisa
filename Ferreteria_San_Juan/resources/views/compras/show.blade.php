@@ -79,7 +79,7 @@
             </table>
         </div>
         <p class="mt-3 text-sm text-tinta-suave">
-            Registrada el {{ $compra->created_at?->format('d/m/Y H:i') }} por usuario #{{ $compra->created_by }}@if ($compra->updated_by); última edición por usuario #{{ $compra->updated_by }}@endif.
+            Registrada el {{ $compra->registradoPor() }}@if ($compra->updated_by); última edición el {{ $compra->editadoPor() }}@endif.
         </p>
     </section>
 

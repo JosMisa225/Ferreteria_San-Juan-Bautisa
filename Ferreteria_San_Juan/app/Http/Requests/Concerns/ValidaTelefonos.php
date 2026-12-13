@@ -3,10 +3,12 @@
 namespace App\Http\Requests\Concerns;
 
 use App\Models\Telefono;
+use App\Rules\TelefonoDisponible;
 
 /**
  * Lista de teléfonos de un formulario (telefonos[]): descarta las casillas
- * vacías, unifica el formato (9999-0000) y exige al menos uno, sin repetidos.
+ * vacías, unifica el formato (9999-0000) y exige al menos uno, sin repetidos
+ * y que no sea de otra persona o empresa (se pasa el dueño propio).
  */
 trait ValidaTelefonos
 {
@@ -23,11 +25,11 @@ trait ValidaTelefonos
     }
 
     /** @return array<string, mixed> */
-    protected function reglasTelefonos(): array
+    protected function reglasTelefonos(?int $personaId = null, ?int $empresaId = null): array
     {
         return [
             'telefonos' => ['required', 'array', 'max:'.Telefono::MAXIMO],
-            'telefonos.*' => ['string', 'regex:'.Telefono::REGEX, 'distinct'],
+            'telefonos.*' => ['string', 'regex:'.Telefono::REGEX, 'distinct', new TelefonoDisponible($personaId, $empresaId)],
         ];
     }
 
