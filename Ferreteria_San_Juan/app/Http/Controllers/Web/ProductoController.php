@@ -8,7 +8,6 @@ use App\Http\Requests\Producto\StoreProductoRequest;
 use App\Http\Requests\Producto\UpdateProductoRequest;
 use App\Models\Categoria;
 use App\Models\EstadoProducto;
-use App\Models\Marca;
 use App\Models\Producto;
 use App\Models\UnidadMedida;
 use App\Queries\ProductoQuery;
@@ -103,7 +102,6 @@ class ProductoController extends Controller
     {
         return [
             'categorias' => Categoria::orderBy('nombre')->get(['id', 'nombre']),
-            'marcas' => Marca::orderBy('nombre')->get(['id', 'nombre']),
             'unidades' => UnidadMedida::orderBy('nombre')->get(['id', 'nombre', 'abreviatura']),
             'estados' => EstadoProducto::orderBy('nombre')->get(['id', 'nombre']),
         ];

@@ -377,6 +377,36 @@
             "description": "Todas las direcciones del cliente (para el pedido a domicilio)."
           },
           "response": []
+        },
+        {
+          "name": "Buscar marcas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/buscar/marcas?q=tru",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "buscar",
+                "marcas"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "tru"
+                }
+              ]
+            },
+            "description": "Para la marca del producto (opcional). Sin q: las primeras en orden alfabético. detalle: cuántos productos la usan."
+          },
+          "response": []
         }
       ]
     },
@@ -1097,6 +1127,224 @@
               ],
               "path": [
                 "marcas",
+                "1",
+                "restaurar"
+              ]
+            },
+            "description": "422 si ya existe otra con ese nombre."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Categorías",
+      "description": "Categorías de productos (solo administrador). El prefijo arma el código de sus productos (FO-0001): opcional al crear (se toma del nombre), de 2 a 4 letras o números empezando con letra, y no cambia si ya hay productos con esos códigos. Nombre y prefijo únicos, también contra la papelera. No se elimina mientras tenga productos. proveedor_id filtra las que surte un proveedor.",
+      "item": [
+        {
+          "name": "Listar categorías",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categorias?q=&proveedor_id=&ver=&per_page=15&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categorias"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "proveedor_id",
+                  "value": ""
+                },
+                {
+                  "key": "ver",
+                  "value": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Alfabético, con productos_count. q busca en nombre y prefijo."
+          },
+          "response": []
+        },
+        {
+          "name": "Papelera de categorías",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categorias?ver=eliminados&q=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categorias"
+              ],
+              "query": [
+                {
+                  "key": "ver",
+                  "value": "eliminados"
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver categoría",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categorias/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categorias",
+                "1"
+              ]
+            },
+            "description": "Incluye los proveedores que la surten."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear categoría",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Jardinería\",\n    \"prefijo\": \"JA\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/categorias",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categorias"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar categoría",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nombre\": \"Jardinería\",\n    \"prefijo\": \"JA\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/categorias/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categorias",
+                "1"
+              ]
+            },
+            "description": "422 en prefijo si ya hay productos con códigos de la categoría."
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar categoría",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categorias/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categorias",
+                "1"
+              ]
+            },
+            "description": "422 si tiene productos."
+          },
+          "response": []
+        },
+        {
+          "name": "Restaurar categoría",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/categorias/1/restaurar",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "categorias",
                 "1",
                 "restaurar"
               ]

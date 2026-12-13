@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CotizacionController;
 use App\Http\Controllers\Api\DireccionController;
 use App\Http\Controllers\Api\EmpleadoController;
 use App\Http\Controllers\Api\InventarioController;
+use App\Http\Controllers\Api\CategoriaController;
 use App\Http\Controllers\Api\MarcaController;
 use App\Http\Controllers\Api\PanelController;
 use App\Http\Controllers\Api\PedidoController;
@@ -36,7 +37,7 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
 
     // Buscadores de los formularios: {data: [{id, texto, detalle, datos}]}.
-    foreach (['clientes', 'productos', 'catalogo', 'proveedores', 'direcciones'] as $tipo) {
+    foreach (['clientes', 'productos', 'catalogo', 'proveedores', 'direcciones', 'marcas'] as $tipo) {
         Route::get("/buscar/$tipo", [BuscadorController::class, $tipo])->name("api.buscar.$tipo");
     }
 
@@ -58,6 +59,14 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::put('/marcas/{marca}', [MarcaController::class, 'update'])->whereNumber('marca')->name('api.marcas.update');
     Route::delete('/marcas/{marca}', [MarcaController::class, 'destroy'])->whereNumber('marca')->name('api.marcas.destroy');
     Route::post('/marcas/{marca}/restaurar', [MarcaController::class, 'restore'])->whereNumber('marca')->name('api.marcas.restore');
+
+    // Categorías de productos. Papelera: GET /categorias?ver=eliminados.
+    Route::get('/categorias', [CategoriaController::class, 'index'])->name('api.categorias.index');
+    Route::post('/categorias', [CategoriaController::class, 'store'])->name('api.categorias.store');
+    Route::get('/categorias/{categoria}', [CategoriaController::class, 'show'])->whereNumber('categoria')->name('api.categorias.show');
+    Route::put('/categorias/{categoria}', [CategoriaController::class, 'update'])->whereNumber('categoria')->name('api.categorias.update');
+    Route::delete('/categorias/{categoria}', [CategoriaController::class, 'destroy'])->whereNumber('categoria')->name('api.categorias.destroy');
+    Route::post('/categorias/{categoria}/restaurar', [CategoriaController::class, 'restore'])->whereNumber('categoria')->name('api.categorias.restore');
 
     // Clientes. Papelera: GET /clientes?ver=eliminados.
     Route::get('/clientes', [ClienteController::class, 'index'])->name('api.clientes.index');

@@ -196,14 +196,6 @@
     .menu-enlace[aria-current='page'] {
         @apply bg-linear-to-r from-marca-viva/25 to-transparent font-medium text-white shadow-[inset_3px_0_0_var(--color-marca-viva)];
     }
-    /* Número del módulo en el menú. */
-    .menu-numero {
-        @apply grid size-5 shrink-0 place-items-center rounded-full border border-marca-viva/60 font-mono text-[0.65rem] text-marca-viva;
-    }
-    .menu-enlace[aria-current='page'] .menu-numero {
-        @apply border-marca-viva bg-marca-viva text-acero;
-    }
-
     /* Pestañas de un módulo: control segmentado azul marino, la activa en naranja. */
     .pestanas {
         @apply flex gap-1 overflow-x-auto rounded-xl bg-acero p-1 shadow-md;

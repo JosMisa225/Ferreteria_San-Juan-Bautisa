@@ -8,6 +8,7 @@ use App\Http\Requests\Empleado\StoreEmpleadoRequest;
 use App\Http\Requests\Empleado\UpdateEmpleadoRequest;
 use App\Models\Cargo;
 use App\Models\Empleado;
+use App\Models\Rol;
 use App\Queries\EmpleadoQuery;
 use App\Services\EmpleadoService;
 use Illuminate\Http\RedirectResponse;
@@ -33,7 +34,9 @@ class EmpleadoController extends Controller
             return view('empleados._tabla', compact('empleados', 'filtros'));
         }
 
-        return view('empleados.index', ['empleados' => $empleados, 'filtros' => $filtros] + $this->catalogos());
+        // El rol solo sirve para filtrar: al crear o editar sale del cargo.
+        return view('empleados.index', ['empleados' => $empleados, 'filtros' => $filtros, 'roles' => Rol::orderBy('nombre')->get(['id', 'nombre'])]
+            + $this->catalogos());
     }
 
     public function create(): View

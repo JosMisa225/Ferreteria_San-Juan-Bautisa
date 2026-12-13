@@ -46,6 +46,12 @@ class BuscadorController extends Controller
         return response()->json(['data' => $this->consulta->proveedores($request->texto())]);
     }
 
+    /** GET /buscar/marcas?q= — para la marca del producto. */
+    public function marcas(BuscarRequest $request): JsonResponse
+    {
+        return response()->json(['data' => $this->consulta->marcas($request->texto())]);
+    }
+
     /** GET /buscar/direcciones?cliente_id= — todas las del cliente. */
     public function direcciones(BuscarRequest $request): JsonResponse
     {

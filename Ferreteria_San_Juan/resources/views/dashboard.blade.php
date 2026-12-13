@@ -161,7 +161,6 @@
                             <x-icono :nombre="$modulo['icono']" class="size-6" />
                         </span>
                         <div>
-                            <p class="font-mono text-xs text-tinta-suave">Módulo {{ $modulo['numero'] }}</p>
                             <a href="{{ route($modulo['pestanas'][0][0].'.index') }}" class="text-lg font-semibold text-tinta after:absolute after:inset-0 hover:text-marca">{{ $modulo['nombre'] }}</a>
                         </div>
                     </div>

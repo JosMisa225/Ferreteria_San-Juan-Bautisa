@@ -53,6 +53,7 @@ class EmpleadoWebTest extends TestCase
         $this->get('/')->assertOk()->assertDontSee(route('empleados.index'));
 
         $this->actingAs($this->admin)->get('/')->assertSee(route('empleados.index'));
+        $this->get(route('empleados.index'))->assertOk()->assertSee('Rol'); // filtro por rol
     }
 
     public function test_crea_sin_cuenta_y_luego_le_crea_una(): void

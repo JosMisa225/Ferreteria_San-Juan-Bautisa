@@ -10,6 +10,7 @@ use App\Http\Controllers\Web\CotizacionController;
 use App\Http\Controllers\Web\DireccionController;
 use App\Http\Controllers\Web\EmpleadoController;
 use App\Http\Controllers\Web\InventarioController;
+use App\Http\Controllers\Web\CategoriaController;
 use App\Http\Controllers\Web\MarcaController;
 use App\Http\Controllers\Web\PanelController;
 use App\Http\Controllers\Web\PedidoController;
@@ -34,7 +35,7 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // Buscadores de los formularios: {data: [{id, texto, detalle, datos}]}.
-    foreach (['clientes', 'productos', 'catalogo', 'proveedores', 'direcciones'] as $tipo) {
+    foreach (['clientes', 'productos', 'catalogo', 'proveedores', 'direcciones', 'marcas'] as $tipo) {
         Route::get("/buscar/$tipo", [BuscadorController::class, $tipo])->name("buscar.$tipo");
     }
 
@@ -51,6 +52,11 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
         ->whereNumber('marca')->name('marcas.restore');
     Route::resource('marcas', MarcaController::class)
         ->where(['marca' => '[0-9]+']);
+
+    Route::post('/categorias/{categoria}/restaurar', [CategoriaController::class, 'restore'])
+        ->whereNumber('categoria')->name('categorias.restore');
+    Route::resource('categorias', CategoriaController::class)
+        ->where(['categoria' => '[0-9]+']);
 
     // Clientes (SSR). Papelera: ver=eliminados.
     Route::post('/clientes/{cliente}/restaurar', [ClienteController::class, 'restore'])

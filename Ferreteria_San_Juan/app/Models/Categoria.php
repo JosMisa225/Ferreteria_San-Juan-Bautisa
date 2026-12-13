@@ -19,6 +19,9 @@ class Categoria extends ModelBase
 
     protected $fillable = ['nombre', 'prefijo'];
 
+    /** Letras (y números, espacios y signos comunes); al menos una letra. */
+    public const REGEX = "/^(?=.*\\p{L})[\\p{L}\\p{N} .,&'()\\/-]+$/u";
+
     /** Dígitos del número en el código de producto: HE-0001. */
     public const DIGITOS_CODIGO = 4;
 

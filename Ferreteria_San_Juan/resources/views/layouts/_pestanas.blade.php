@@ -2,7 +2,7 @@
 @php($modulo = auth()->check() ? \App\Support\Modulos::actual(auth()->user()) : null)
 @if ($modulo && count($modulo['pestanas']) > 1)
     <nav aria-label="Secciones de {{ $modulo['nombre'] }}" class="mb-6">
-        <p class="mb-2 text-xs font-semibold tracking-[0.18em] text-marca uppercase">Módulo {{ $modulo['numero'] }} · {{ $modulo['nombre'] }}</p>
+        <p class="mb-2 text-xs font-semibold tracking-[0.18em] text-marca uppercase">{{ $modulo['nombre'] }}</p>
         <ul class="pestanas">
             @foreach ($modulo['pestanas'] as [$prefijo, $texto, $icono])
                 <li>

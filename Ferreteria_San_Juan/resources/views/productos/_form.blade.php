@@ -26,7 +26,6 @@
 
     @foreach ([
         ['categoria_id', 'Categoría', $categorias, true],
-        ['marca_id', 'Marca', $marcas, false],
         ['unidad_medida_id', 'Unidad de medida', $unidades, true],
         ['estado_producto_id', 'Estado', $estados, true],
     ] as [$nombre, $etiqueta, $opciones, $requerido])
@@ -34,7 +33,7 @@
             <label for="{{ $nombre }}" class="etiqueta">{{ $etiqueta }} @if ($requerido)<span class="text-red-600" aria-hidden="true">*</span>@endif</label>
             <select id="{{ $nombre }}" name="{{ $nombre }}" @required($requerido) class="campo"
                     @error($nombre) aria-invalid="true" aria-describedby="{{ $nombre }}-error" @enderror>
-                <option value="">{{ $requerido ? 'Seleccione…' : 'Genérico (sin marca)' }}</option>
+                <option value="">Seleccione…</option>
                 @foreach ($opciones as $opcion)
                     <option value="{{ $opcion->id }}" @selected(old($nombre, $producto->$nombre) == $opcion->id)>
                         {{ $opcion->nombre }}{{ isset($opcion->abreviatura) ? " ({$opcion->abreviatura})" : '' }}
@@ -42,13 +41,24 @@
                 @endforeach
             </select>
             @error($nombre)<p id="{{ $nombre }}-error" class="campo-error">{{ $message }}</p>@enderror
-            @if ($nombre === 'marca_id')
-                @can('usar', 'marcas.create')
-                    <a href="{{ route('marcas.create') }}" target="_blank" class="enlace mt-1 inline-flex min-h-11 items-center gap-1 text-sm"><x-icono nombre="mas" class="size-4!" /> ¿No está? Registrar marca</a>
+            @if ($nombre === 'categoria_id')
+                @can('usar', 'categorias.create')
+                    <a href="{{ route('categorias.create') }}" target="_blank" class="enlace inline-flex min-h-11 items-center gap-1 text-sm"><x-icono nombre="mas" class="size-4!" /> ¿No está? Registrar categoría</a>
                 @endcan
             @endif
         </div>
     @endforeach
+
+    {{-- Marca opcional (la arena no tiene): se busca como un producto en la venta. Vacía = sin marca. --}}
+    <div>
+        <label for="marca_id" class="etiqueta">Marca <span class="font-normal text-tinta-suave">(opcional)</span></label>
+        <x-buscador name="marca_id" id="marca_id" :url="route('buscar.marcas')" placeholder="Escriba la marca; vacío si no tiene"
+                    :elegido="app(\App\Queries\BuscadorQuery::class)->marcaPorId(old('marca_id', $producto->marca_id))"
+                    :error="$errors->first('marca_id')" />
+        @can('usar', 'marcas.create')
+            <a href="{{ route('marcas.create') }}" target="_blank" class="enlace inline-flex min-h-11 items-center gap-1 text-sm"><x-icono nombre="mas" class="size-4!" /> ¿No está? Registrar marca</a>
+        @endcan
+    </div>
 
     @foreach ([
         ['precio_venta', 'Precio de venta (L)'],

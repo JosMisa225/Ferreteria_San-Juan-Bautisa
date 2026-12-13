@@ -6,7 +6,7 @@ use App\Models\User;
 
 /**
  * Módulos del sistema y sus pestañas. El menú lateral muestra solo los
- * módulos (numerados como en el planteamiento del proyecto); dentro de cada
+ * módulos (en el orden del planteamiento del proyecto); dentro de cada
  * módulo, unas pestañas llevan a sus catálogos y paneles relacionados.
  *
  * Cada pestaña es [prefijo de ruta, texto, icono]. Solo se muestran las que
@@ -20,6 +20,7 @@ final class Modulos
         ['nombre' => 'Productos', 'icono' => 'producto', 'pestanas' => [
             ['productos', 'Productos', 'producto'],
             ['marcas', 'Marcas', 'etiqueta'],
+            ['categorias', 'Categorías', 'carpeta'],
             ['inventario', 'Kardex', 'movimiento'],
         ]],
         ['nombre' => 'Clientes', 'icono' => 'personas', 'pestanas' => [
@@ -47,20 +48,20 @@ final class Modulos
     ];
 
     /**
-     * Módulos que el usuario puede ver, con su número original y solo sus pestañas permitidas.
+     * Módulos que el usuario puede ver, solo con sus pestañas permitidas.
      *
-     * @return list<array{numero:int, nombre:string, icono:string, pestanas:list<array{0:string,1:string,2:string}>}>
+     * @return list<array{nombre:string, icono:string, pestanas:list<array{0:string,1:string,2:string}>}>
      */
     public static function visibles(User $usuario): array
     {
         $visibles = [];
-        foreach (self::LISTA as $i => $modulo) {
+        foreach (self::LISTA as $modulo) {
             $pestanas = array_values(array_filter(
                 $modulo['pestanas'],
                 fn ($pestana) => $usuario->can('usar', $pestana[0].'.index'),
             ));
             if ($pestanas) {
-                $visibles[] = ['numero' => $i + 1, ...$modulo, 'pestanas' => $pestanas];
+                $visibles[] = [...$modulo, 'pestanas' => $pestanas];
             }
         }
 

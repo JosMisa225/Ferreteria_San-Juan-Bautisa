@@ -4,6 +4,7 @@ namespace App\Queries;
 
 use App\Models\Cliente;
 use App\Models\DireccionCliente;
+use App\Models\Marca;
 use App\Models\Producto;
 use App\Models\Proveedor;
 use Illuminate\Support\Collection;
@@ -88,6 +89,41 @@ class BuscadorQuery
 
         return $consulta->limit(self::LIMITE)->get()
             ->sortBy('empresa.razon_social', SORT_NATURAL | SORT_FLAG_CASE)->values()->map(fn ($p) => $this->proveedor($p));
+    }
+
+    /**
+     * Marcas por nombre (sin texto: las primeras en orden alfabético).
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function marcas(string $q): Collection
+    {
+        $consulta = Marca::withCount('productos')->orderBy('nombre');
+        foreach ($this->palabras($q) as $texto) {
+            $consulta->where('nombre', 'like', $texto);
+        }
+
+        return $consulta->limit(self::LIMITE)->get()->map(fn ($m) => $this->marca($m));
+    }
+
+    public function marcaPorId(mixed $id): ?array
+    {
+        $marca = is_numeric($id) ? Marca::withTrashed()->withCount('productos')->find($id) : null;
+
+        return $marca ? $this->marca($marca) : null;
+    }
+
+    /** @return array<string, mixed> */
+    private function marca(Marca $marca): array
+    {
+        $productos = $marca->productos_count;
+
+        return [
+            'id' => $marca->id,
+            'texto' => $marca->nombre,
+            'detalle' => $productos === 1 ? '1 producto' : "$productos productos",
+            'datos' => [],
+        ];
     }
 
     /**
