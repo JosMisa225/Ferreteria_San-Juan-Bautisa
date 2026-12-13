@@ -9,15 +9,19 @@
     <legend class="mb-2 text-lg font-medium">Datos personales</legend>
     @foreach ([
         ['dni', 'DNI (13 dígitos, sin guiones)', 'text', 13, true],
-        ['nombre', 'Nombre', 'text', 100, true],
-        ['apellido', 'Apellido', 'text', 100, true],
+        ['primer_nombre', 'Primer nombre', 'text', 50, true],
+        ['segundo_nombre', 'Segundo nombre', 'text', 50, false],
+        ['primer_apellido', 'Primer apellido', 'text', 50, true],
+        ['segundo_apellido', 'Segundo apellido', 'text', 50, false],
+        ['fecha_nacimiento', 'Fecha de nacimiento', 'date', 10, true],
         ['correo', 'Correo personal', 'email', 150, false],
     ] as [$nombre, $etiqueta, $tipo, $max, $requerido])
         <div>
             <label for="{{ $nombre }}" class="etiqueta">{{ $etiqueta }} @if ($requerido)<span class="text-red-600" aria-hidden="true">*</span>@endif</label>
             <input id="{{ $nombre }}" name="{{ $nombre }}" type="{{ $tipo }}" maxlength="{{ $max }}" @required($requerido)
                    @if ($nombre === 'dni') inputmode="numeric" @endif
-                   value="{{ old($nombre, $persona?->$nombre) }}" class="campo"
+                   @if ($tipo === 'date') min="1900-01-01" max="{{ now()->subYears(\App\Models\Persona::EDAD_MINIMA)->toDateString() }}" @endif
+                   value="{{ old($nombre, $persona?->$nombre instanceof \DateTimeInterface ? $persona->$nombre->format('Y-m-d') : $persona?->$nombre) }}" class="campo"
                    @error($nombre) aria-invalid="true" aria-describedby="{{ $nombre }}-error" @enderror>
             @error($nombre)<p id="{{ $nombre }}-error" class="campo-error">{{ $message }}</p>@enderror
         </div>

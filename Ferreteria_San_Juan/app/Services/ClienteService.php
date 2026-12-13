@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ClienteService
 {
-    private const CAMPOS_PERSONA = ['dni', 'rtn', 'nombre', 'apellido', 'sexo', 'correo'];
+    private const CAMPOS_PERSONA = ['dni', 'rtn', 'primer_nombre', 'segundo_nombre', 'primer_apellido', 'segundo_apellido', 'fecha_nacimiento', 'sexo', 'correo'];
 
     private const CAMPOS_EMPRESA = ['razon_social', 'rtn', 'correo', 'direccion'];
 

@@ -1,7 +1,12 @@
-{{-- Campos compartidos por crear y editar. La existencia no se edita aquí: cambia con movimientos de inventario. --}}
-<div class="grid gap-4 sm:grid-cols-2">
+{{--
+    Campos compartidos por crear y editar. La existencia no se edita aquí: cambia con movimientos de inventario.
+    Al crear, elegir la categoría sugiere el código (HE-0005) con resources/js/producto-form.js; si se deja
+    vacío, el servidor asigna el siguiente de la categoría.
+--}}
+@php($nuevo = ! $producto->exists)
+<div class="grid gap-4 sm:grid-cols-2" @if ($nuevo) data-form-producto data-url-codigo="{{ route('productos.siguiente-codigo') }}" @endif>
     @foreach ([
-        ['codigo', 'Código', 30, true],
+        ['codigo', 'Código', 30, ! $nuevo],
         ['nombre', 'Nombre', 150, true],
         ['modelo', 'Modelo', 50, false],
         ['medida', 'Medida (ej. 1/2 pulg)', 50, false],
@@ -9,8 +14,12 @@
         <div>
             <label for="{{ $nombre }}" class="etiqueta">{{ $etiqueta }} @if ($requerido)<span class="text-red-600" aria-hidden="true">*</span>@endif</label>
             <input id="{{ $nombre }}" name="{{ $nombre }}" type="text" maxlength="{{ $max }}" @required($requerido)
-                   value="{{ old($nombre, $producto->$nombre) }}" class="campo"
+                   value="{{ old($nombre, $producto->$nombre) }}" @class(['campo', 'font-mono uppercase' => $nombre === 'codigo'])
+                   @if ($nombre === 'codigo' && $nuevo) placeholder="Elija la categoría" aria-describedby="codigo-ayuda" @endif
                    @error($nombre) aria-invalid="true" aria-describedby="{{ $nombre }}-error" @enderror>
+            @if ($nombre === 'codigo' && $nuevo)
+                <p id="codigo-ayuda" data-codigo-ayuda class="mt-1 text-xs text-tinta-suave">Se sugiere según la categoría (ej. HE-0005). Puede cambiarlo.</p>
+            @endif
             @error($nombre)<p id="{{ $nombre }}-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
     @endforeach

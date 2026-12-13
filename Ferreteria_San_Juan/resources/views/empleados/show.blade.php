@@ -32,6 +32,7 @@
 
     <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-2 lg:grid-cols-4">
         @foreach ([
+            'Fecha de nacimiento' => $persona?->fecha_nacimiento?->format('d/m/Y') ?? '—',
             'Correo personal' => $persona?->correo ?? '—',
             'Sexo' => ['M' => 'Masculino', 'F' => 'Femenino'][$persona?->sexo] ?? 'Sin especificar',
             'Fecha de contratación' => $empleado->fecha_contratacion?->format('d/m/Y'),

@@ -7,6 +7,7 @@
 //   data-numero="entero"     solo dígitos (por ejemplo, el año)
 //   data-positivo            debe ser mayor a 0
 //   data-desde / data-hasta  rango permitido
+//   data-aviso-hasta         mensaje propio si pasa de data-hasta (ej. lo pendiente de una venta)
 //
 // Se usa delegación en el documento: también funciona en las filas que se
 // agregan después (líneas de venta, compra, cotización y pedido).
@@ -32,6 +33,7 @@ function problema(campo) {
     if ('positivo' in campo.dataset && numero <= 0) return 'Debe ser un número mayor a 0.';
     const desde = Number(campo.dataset.desde ?? -Infinity);
     const hasta = Number(campo.dataset.hasta ?? Infinity);
+    if (numero > hasta && campo.dataset.avisoHasta) return campo.dataset.avisoHasta;
     if (numero < desde || numero > hasta) return `Debe estar entre ${campo.dataset.desde} y ${campo.dataset.hasta}.`;
     return null;
 }

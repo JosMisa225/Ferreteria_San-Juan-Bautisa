@@ -202,7 +202,7 @@ class ProveedorApiTest extends TestCase
         $this->postJson('/api/proveedores', $this->datos(['telefonos' => []]))->assertUnprocessable()->assertJsonValidationErrors('telefonos');
 
         // El correo de una persona registrada (p. ej. un empleado) no puede ser el de un proveedor.
-        $this->comoActor(fn () => Persona::create(['dni' => '0601199500101', 'nombre' => 'Ana', 'apellido' => 'Paz', 'correo' => 'ana@ferreteria.example']));
+        $this->comoActor(fn () => Persona::create(['dni' => '0601199500101', 'primer_nombre' => 'Ana', 'primer_apellido' => 'Paz', 'fecha_nacimiento' => '1990-01-01', 'correo' => 'ana@ferreteria.example']));
         $this->postJson('/api/proveedores', $this->datos(['correo' => 'ANA@ferreteria.example']))
             ->assertUnprocessable()->assertJsonValidationErrors(['correo' => 'otra persona']);
 
@@ -227,7 +227,7 @@ class ProveedorApiTest extends TestCase
 
         // El RTN de una persona (cliente natural) no sirve para una empresa.
         $this->comoActor(fn () => app(ClienteService::class)->crear([
-            'tipo' => 'natural', 'dni' => '0801199912345', 'rtn' => '08011999123456', 'nombre' => 'Luis', 'apellido' => 'Mejía', 'telefonos' => ['9800-0001'],
+            'tipo' => 'natural', 'dni' => '0801199912345', 'rtn' => '08011999123456', 'primer_nombre' => 'Luis', 'primer_apellido' => 'Mejía', 'fecha_nacimiento' => '1990-01-01', 'telefonos' => ['9800-0001'],
         ]));
         $this->postJson('/api/proveedores', $this->datos(['rtn' => '08011999123456', 'razon_social' => 'Luis S.A.', 'correo' => null, 'telefonos' => ['2552-0002']]))
             ->assertUnprocessable()->assertJsonValidationErrors(['rtn' => 'Luis Mejía']);

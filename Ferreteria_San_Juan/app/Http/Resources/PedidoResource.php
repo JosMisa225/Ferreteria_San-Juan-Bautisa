@@ -35,7 +35,7 @@ class PedidoResource extends JsonResource
             'metodo_pago' => $this->metodoPago ? ['id' => $this->metodoPago->id, 'nombre' => $this->metodoPago->nombre] : null,
             'empleado' => $this->whenLoaded('empleado', fn () => [
                 'id' => $this->empleado_id,
-                'nombre' => trim("{$this->empleado?->persona?->nombre} {$this->empleado?->persona?->apellido}"),
+                'nombre' => $this->empleado?->persona?->nombreCompleto() ?? '',
             ]),
             'fecha' => $this->fecha?->toIso8601String(),
             'fecha_entrega_estimada' => $this->fecha_entrega_estimada?->toIso8601String(),

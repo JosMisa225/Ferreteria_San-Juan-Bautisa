@@ -42,7 +42,7 @@ class EmpleadoApiTest extends TestCase
     private function datos(array $cambios = []): array
     {
         return array_merge([
-            'dni' => '0601199900111', 'nombre' => 'Pedro', 'apellido' => 'Gómez', 'sexo' => 'M', 'correo' => 'Pedro.Gomez@Example.com',
+            'dni' => '0601199900111', 'primer_nombre' => 'Pedro', 'primer_apellido' => 'Gómez', 'fecha_nacimiento' => '1990-01-01', 'sexo' => 'M', 'correo' => 'Pedro.Gomez@Example.com',
             'cargo_id' => $this->bodeguero->id, 'fecha_contratacion' => '2026-01-15',
             'crear_cuenta' => true, 'usuario' => 'pgomez', 'email' => 'pgomez@ferreteria.test',
             'password' => 'Bodega2026', 'password_confirmation' => 'Bodega2026', 'rol_id' => $this->rolBodega->id,
@@ -91,10 +91,10 @@ class EmpleadoApiTest extends TestCase
         $this->assertNull($data['cuenta']);
 
         $this->postJson('/api/empleados', $this->datos([
-            'dni' => '0601-1999', 'nombre' => '', 'cargo_id' => 999, 'fecha_contratacion' => now()->addDay()->toDateString(),
+            'dni' => '0601-1999', 'primer_nombre' => '', 'fecha_nacimiento' => '', 'cargo_id' => 999, 'fecha_contratacion' => now()->addDay()->toDateString(),
             'usuario' => 'Con Espacio', 'email' => 'admin@pruebas.test', 'password' => 'corta', 'rol_id' => null,
         ]))->assertUnprocessable()->assertJsonValidationErrors([
-            'dni', 'nombre', 'cargo_id', 'fecha_contratacion', 'usuario', 'email', 'password', 'rol_id',
+            'dni', 'primer_nombre', 'fecha_nacimiento', 'cargo_id', 'fecha_contratacion', 'usuario', 'email', 'password', 'rol_id',
         ]);
 
         // El mismo DNI ya es empleado.
@@ -104,9 +104,9 @@ class EmpleadoApiTest extends TestCase
 
     public function test_reutiliza_la_persona_de_un_cliente_solo_si_se_confirma(): void
     {
-        $persona = $this->comoActorAdmin(fn () => Persona::create(['dni' => '0601199500101', 'nombre' => 'María', 'apellido' => 'Rodríguez', 'correo' => 'maria@example.com']));
+        $persona = $this->comoActorAdmin(fn () => Persona::create(['dni' => '0601199500101', 'primer_nombre' => 'María', 'primer_apellido' => 'Rodríguez', 'fecha_nacimiento' => '1990-01-01', 'correo' => 'maria@example.com']));
 
-        $datos = ['dni' => '0601199500101', 'nombre' => 'Otro', 'apellido' => 'Nombre', 'correo' => 'otro@example.com'];
+        $datos = ['dni' => '0601199500101', 'primer_nombre' => 'Otro', 'primer_apellido' => 'Nombre', 'fecha_nacimiento' => '1990-01-01', 'correo' => 'otro@example.com'];
 
         foreach ([[], ['confirmar_dni' => '0601199900111']] as $sinConfirmar) {
             $this->postJson('/api/empleados', $this->datos($datos + $sinConfirmar))
@@ -117,7 +117,7 @@ class EmpleadoApiTest extends TestCase
         $data = $this->crear($datos + ['confirmar_dni' => '0601199500101']);
 
         $this->assertSame($persona->id, $data['persona']['id']);
-        $this->assertSame(['María', 'Rodríguez', 'maria@example.com'], array_values($persona->fresh()->only(['nombre', 'apellido', 'correo'])));
+        $this->assertSame(['María', 'Rodríguez', 'maria@example.com'], array_values($persona->fresh()->only(['primer_nombre', 'primer_apellido', 'correo'])));
         $this->assertSame(2, Persona::count()); // admin + María, sin duplicar
     }
 
@@ -128,8 +128,8 @@ class EmpleadoApiTest extends TestCase
         $usuario->createToken('api');
 
         // Contraseña vacía: se conserva y no se revocan tokens.
-        $this->putJson("/api/empleados/{$id}", $this->datos(['password' => '', 'password_confirmation' => '', 'apellido' => 'Gómez Ruiz']))
-            ->assertOk()->assertJsonPath('data.persona.apellido', 'Gómez Ruiz')->assertJsonPath('data.updated_by', $this->admin->id);
+        $this->putJson("/api/empleados/{$id}", $this->datos(['password' => '', 'password_confirmation' => '', 'segundo_apellido' => 'Ruiz']))
+            ->assertOk()->assertJsonPath('data.persona.nombre_completo', 'Pedro Gómez Ruiz')->assertJsonPath('data.updated_by', $this->admin->id);
         $this->assertTrue(Hash::check('Bodega2026', $usuario->fresh()->password));
         $this->assertSame(1, $usuario->tokens()->count());
 
@@ -178,7 +178,7 @@ class EmpleadoApiTest extends TestCase
 
         $persona = $this->admin->empleado->persona;
         $this->putJson("/api/empleados/{$propio}", [
-            'dni' => $persona->dni, 'nombre' => $persona->nombre, 'apellido' => $persona->apellido,
+            'dni' => $persona->dni, 'primer_nombre' => $persona->primer_nombre, 'primer_apellido' => $persona->primer_apellido, 'fecha_nacimiento' => '1990-01-01',
             'cargo_id' => $this->admin->empleado->cargo_id, 'fecha_contratacion' => '2026-01-01',
             'usuario' => $this->admin->name, 'email' => $this->admin->email, 'rol_id' => $this->rolBodega->id,
         ])->assertUnprocessable()->assertJsonValidationErrors('rol_id');
@@ -188,7 +188,7 @@ class EmpleadoApiTest extends TestCase
     public function test_busca_filtra_y_pagina(): void
     {
         $this->crear();
-        $this->crear(['dni' => '0601199900222', 'nombre' => 'Ana', 'apellido' => 'Zelaya', 'correo' => null, 'crear_cuenta' => false]);
+        $this->crear(['dni' => '0601199900222', 'primer_nombre' => 'Ana', 'primer_apellido' => 'Zelaya', 'fecha_nacimiento' => '1990-01-01', 'correo' => null, 'crear_cuenta' => false]);
 
         $this->getJson('/api/empleados?q=pgomez')->assertJsonPath('meta.total', 1);
         $this->getJson('/api/empleados?q=zelaya')->assertJsonPath('meta.total', 1);
@@ -196,7 +196,7 @@ class EmpleadoApiTest extends TestCase
         $this->getJson("/api/empleados?rol_id={$this->rolBodega->id}")->assertJsonPath('meta.total', 1);
         $this->getJson("/api/empleados?cargo_id={$this->bodeguero->id}")->assertJsonPath('meta.total', 2);
         $this->getJson('/api/empleados?per_page=10')->assertJsonPath('meta.per_page', 10)
-            ->assertJsonPath('data.0.persona.apellido', 'Gómez'); // por apellido
+            ->assertJsonPath('data.0.persona.primer_apellido', 'Gómez'); // por apellido
     }
 
     private function comoActorAdmin(callable $accion): mixed
@@ -213,8 +213,8 @@ class EmpleadoApiTest extends TestCase
 
     public function test_nombre_sin_numeros_y_fecha_de_contratacion_fija(): void
     {
-        $this->postJson('/api/empleados', $this->datos(['nombre' => 'Pedro2', 'apellido' => 'G0mez']))
-            ->assertUnprocessable()->assertJsonValidationErrors(['nombre', 'apellido']);
+        $this->postJson('/api/empleados', $this->datos(['primer_nombre' => 'Pedro2', 'primer_apellido' => 'G0mez', 'fecha_nacimiento' => '1990-01-01']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['primer_nombre', 'primer_apellido']);
 
         $id = $this->crear()['id'];
         $this->putJson("/api/empleados/{$id}", $this->datos(['password' => '', 'password_confirmation' => '', 'fecha_contratacion' => '2020-05-05']))

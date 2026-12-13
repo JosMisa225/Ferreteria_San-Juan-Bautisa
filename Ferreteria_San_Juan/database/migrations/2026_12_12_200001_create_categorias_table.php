@@ -11,6 +11,8 @@ return new class extends Migration
         Schema::create('categorias', function (Blueprint $table) {
             $table->id();
             $table->string('nombre', 100)->unique();
+            // Inicio del código de sus productos: Herramientas → HE-0001.
+            $table->string('prefijo', 4)->unique();
             $table->integer('created_by');
             $table->integer('deleted_by')->nullable();
             $table->integer('updated_by')->nullable();

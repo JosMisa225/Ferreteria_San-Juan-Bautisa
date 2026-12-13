@@ -100,7 +100,7 @@ class InicializacionSistemaTest extends TestCase
         $antes = $cargo->empleados()->count(); // el seeder de prueba ya puede traer vendedores
 
         foreach (['0801199900010', '0801199900011'] as $dni) {
-            $persona = Persona::create(['dni' => $dni, 'nombre' => 'N', 'apellido' => 'A']);
+            $persona = Persona::create(['dni' => $dni, 'primer_nombre' => 'N', 'primer_apellido' => 'A', 'fecha_nacimiento' => '1990-01-01']);
             Empleado::create(['persona_id' => $persona->id, 'cargo_id' => $cargo->id, 'fecha_contratacion' => now()->toDateString()]);
         }
 

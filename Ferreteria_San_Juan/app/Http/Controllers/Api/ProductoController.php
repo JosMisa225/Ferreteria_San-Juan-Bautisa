@@ -7,10 +7,12 @@ use App\Http\Requests\Producto\IndexProductoRequest;
 use App\Http\Requests\Producto\StoreProductoRequest;
 use App\Http\Requests\Producto\UpdateProductoRequest;
 use App\Http\Resources\ProductoResource;
+use App\Models\Categoria;
 use App\Models\Producto;
 use App\Queries\ProductoQuery;
 use App\Services\ProductoService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
@@ -70,5 +72,13 @@ class ProductoController extends Controller
         $restaurado = $this->servicio->restaurar($producto);
 
         return new ProductoResource($restaurado->load(['categoria', 'marca', 'unidadMedida', 'estadoProducto']));
+    }
+
+    /** Código sugerido para un producto nuevo de la categoría: HE-0005. */
+    public function siguienteCodigo(Request $request): JsonResponse
+    {
+        $datos = $request->validate(['categoria_id' => ['required', 'integer', 'exists:categorias,id']]);
+
+        return response()->json(['codigo' => Categoria::findOrFail($datos['categoria_id'])->siguienteCodigo()]);
     }
 }

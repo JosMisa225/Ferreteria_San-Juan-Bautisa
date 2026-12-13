@@ -56,7 +56,7 @@ class Cliente extends ModelBase
     public function nombreMostrar(): string
     {
         return $this->persona
-            ? trim($this->persona->nombre.' '.$this->persona->apellido)
+            ? $this->persona->nombreCompleto()
             : ($this->empresa?->razon_social ?? '—');
     }
 

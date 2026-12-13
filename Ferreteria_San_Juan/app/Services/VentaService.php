@@ -78,6 +78,7 @@ class VentaService
                 'impuesto' => $impuesto,
                 'total' => $total,
                 ...$this->cobro($datos, $total),
+                'observacion' => $datos['observacion'] ?? null,
             ]);
 
             foreach ($lineas as $i => $linea) {
@@ -132,6 +133,28 @@ class VentaService
         $this->emitirFactura($venta);
 
         return $venta;
+    }
+
+    /**
+     * Se corrige el cobro (método, monto recibido o referencia) y la
+     * observación. Las líneas y los montos no cambian: ya movieron el
+     * inventario y la factura se emitió con su correlativo (para eso se anula).
+     *
+     * @param  array{metodo_pago_id:int, monto_recibido?:float|string|null, referencia_pago?:string|null, observacion?:string|null}  $datos
+     */
+    public function actualizar(int $id, array $datos): Venta
+    {
+        return DB::transaction(function () use ($id, $datos) {
+            $venta = Venta::with('estado')->lockForUpdate()->findOrFail($id);
+            $this->exigirPagada($venta, 'Solo se puede editar una venta pagada.');
+
+            $venta->update([
+                ...$this->cobro($datos, (float) $venta->total),
+                'observacion' => $datos['observacion'] ?? null,
+            ]);
+
+            return $venta->load(self::RELACIONES);
+        });
     }
 
     /**

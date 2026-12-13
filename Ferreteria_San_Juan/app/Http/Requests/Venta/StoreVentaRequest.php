@@ -49,6 +49,7 @@ class StoreVentaRequest extends FormRequest
     {
         return [
             ...$this->reglasPago(),
+            'observacion' => ['nullable', 'string', 'max:255'],
             'cotizacion_id' => ['nullable', 'integer', $this->activo('cotizaciones'), Rule::unique('ventas', 'cotizacion_id')],
             'cliente_id' => ['nullable', 'integer', 'prohibits:cotizacion_id', $this->activo('clientes')],
             'detalles' => ['exclude_with:cotizacion_id', 'required', 'array', 'min:1', 'max:100'],

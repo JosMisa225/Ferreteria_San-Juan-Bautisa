@@ -43,6 +43,8 @@
 
     <main id="contenido" class="px-4 py-6 sm:px-6 lg:py-8 @auth lg:ml-60 lg:px-8 @endauth">
         <div class="mx-auto max-w-6xl">
+            @include('layouts._pestanas')
+
             @if (session('status'))
                 <div class="aviso-exito" role="status">{{ session('status') }}</div>
             @endif

@@ -29,7 +29,7 @@ trait ConDatosDeCotizacion
             foreach (['Pendiente', 'Aprobada', 'Rechazada', 'Vencida', 'Convertida'] as $nombre) {
                 EstadoCotizacion::create(['nombre' => $nombre]);
             }
-            $persona = Persona::create(['dni' => '0601199500101', 'nombre' => 'María', 'apellido' => 'Rodríguez']);
+            $persona = Persona::create(['dni' => '0601199500101', 'primer_nombre' => 'María', 'primer_apellido' => 'Rodríguez', 'fecha_nacimiento' => '1990-01-01']);
             $this->cliente = Cliente::create(['persona_id' => $persona->id]);
         });
         $this->martillo = $this->crearProducto($actor);

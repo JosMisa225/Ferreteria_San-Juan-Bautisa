@@ -51,11 +51,11 @@ class AjustesInventarioSeederTest extends TestCase
     public function test_no_duplica_al_repetirse(): void
     {
         $this->seed();
-        $antes = Producto::where('codigo', 'CO-004')->value('existencia');
+        $antes = Producto::where('codigo', 'CO-0004')->value('existencia');
 
         $this->seed(AjustesInventarioSeeder::class);
 
         $this->assertSame(6, $this->ajustes()->count());
-        $this->assertSame($antes, Producto::where('codigo', 'CO-004')->value('existencia'));
+        $this->assertSame($antes, Producto::where('codigo', 'CO-0004')->value('existencia'));
     }
 }

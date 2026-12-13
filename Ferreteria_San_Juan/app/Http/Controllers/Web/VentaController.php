@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Venta\IndexVentaRequest;
 use App\Http\Requests\Venta\StoreVentaRequest;
+use App\Http\Requests\Venta\UpdateVentaRequest;
 use App\Models\Categoria;
 use App\Models\EstadoVenta;
 use App\Models\MetodoPago;
@@ -98,6 +99,29 @@ class VentaController extends Controller
 
         return redirect()->route('ventas.show', $venta)
             ->with('status', 'Venta anulada. Los productos regresaron al inventario.');
+    }
+
+    /** Corregir el cobro o la observación de una venta pagada. */
+    public function edit(int $venta): View|RedirectResponse
+    {
+        $venta = Venta::with(['estado', 'factura.cai'])->findOrFail($venta);
+
+        if (! $venta->estaPagada()) {
+            return redirect()->route('ventas.show', $venta->id)
+                ->withErrors(['venta' => 'Solo se puede editar una venta pagada.']);
+        }
+
+        return view('ventas.edit', [
+            'venta' => $venta,
+            'metodos' => MetodoPago::orderBy('id')->get(['id', 'nombre']),
+        ]);
+    }
+
+    public function update(UpdateVentaRequest $request, int $venta): RedirectResponse
+    {
+        $this->servicio->actualizar($venta, $request->validated());
+
+        return redirect()->route('ventas.show', $venta)->with('status', 'Venta actualizada.');
     }
 
     public function destroy(int $venta): RedirectResponse

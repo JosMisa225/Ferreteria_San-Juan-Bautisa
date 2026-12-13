@@ -41,6 +41,7 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
 
     // Productos. La papelera se consulta con GET /productos?ver=eliminados.
     Route::get('/productos', [ProductoController::class, 'index'])->name('api.productos.index');
+    Route::get('/productos/siguiente-codigo', [ProductoController::class, 'siguienteCodigo'])->name('api.productos.siguiente-codigo');
     Route::post('/productos', [ProductoController::class, 'store'])->name('api.productos.store');
     Route::get('/productos/{producto}', [ProductoController::class, 'show'])->whereNumber('producto')->name('api.productos.show');
     Route::put('/productos/{producto}', [ProductoController::class, 'update'])->whereNumber('producto')->name('api.productos.update');
@@ -80,6 +81,7 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::post('/ventas', [VentaController::class, 'store'])->name('api.ventas.store');
     Route::get('/ventas/{venta}', [VentaController::class, 'show'])->whereNumber('venta')->name('api.ventas.show');
     Route::get('/ventas/{venta}/factura', [VentaController::class, 'factura'])->whereNumber('venta')->name('api.ventas.factura');
+    Route::put('/ventas/{venta}', [VentaController::class, 'update'])->whereNumber('venta')->name('api.ventas.update');
     Route::get('/ventas/{venta}/factura/pdf', [VentaController::class, 'facturaPdf'])->whereNumber('venta')->name('api.ventas.factura-pdf');
     Route::post('/ventas/{venta}/anular', [VentaController::class, 'anular'])->whereNumber('venta')->name('api.ventas.anular');
     Route::delete('/ventas/{venta}', [VentaController::class, 'destroy'])->whereNumber('venta')->name('api.ventas.destroy');

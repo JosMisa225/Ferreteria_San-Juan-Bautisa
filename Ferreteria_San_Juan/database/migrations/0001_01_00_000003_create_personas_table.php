@@ -13,8 +13,13 @@ return new class extends Migration
             // DNI obligatorio para clientes y empleados (se valida en la aplicación).
             $table->string('dni', 15)->nullable()->unique();
             $table->string('rtn', 20)->nullable()->unique();
-            $table->string('nombre', 100);
-            $table->string('apellido', 100);
+            // Primer nombre y primer apellido obligatorios; los segundos, opcionales.
+            $table->string('primer_nombre', 50);
+            $table->string('segundo_nombre', 50)->nullable();
+            $table->string('primer_apellido', 50);
+            $table->string('segundo_apellido', 50)->nullable();
+            // Obligatoria para clientes y empleados (se valida en la aplicación: mayores de 18).
+            $table->date('fecha_nacimiento')->nullable();
             $table->char('sexo', 1)->nullable(); // M / F
             $table->string('correo', 150)->nullable()->unique();
             $table->integer('created_by');

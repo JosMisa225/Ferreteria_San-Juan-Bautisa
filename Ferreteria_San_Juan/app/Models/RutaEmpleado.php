@@ -32,6 +32,6 @@ class RutaEmpleado extends ModelBase
 
     public function nombreEmpleado(): string
     {
-        return trim("{$this->empleado?->persona?->nombre} {$this->empleado?->persona?->apellido}");
+        return $this->empleado?->persona?->nombreCompleto() ?? '';
     }
 }

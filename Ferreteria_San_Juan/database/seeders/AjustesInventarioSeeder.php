@@ -24,12 +24,12 @@ class AjustesInventarioSeeder extends Seeder
 
     /** fecha y hora, código de producto, diferencia con el sistema, motivo de la lista, detalle */
     private const AJUSTES = [
-        ['2026-12-11 16:30', 'CO-001', -2, 'Producto dañado', 'Dos bolsas de cemento rotas al descargar'],
-        ['2026-12-11 17:10', 'EL-004', -3, 'Producto dañado', 'Bombillos LED con falla de fábrica'],
-        ['2026-12-11 17:40', 'FO-002', 6, 'Conteo físico', 'Sobrante de codos PVC'],
-        ['2026-12-12 08:15', 'PI-003', -4, 'Merma o desperdicio', 'Brochas dañadas por humedad en bodega'],
-        ['2026-12-12 08:45', 'CO-004', -12, 'Producto dañado', 'Bloques quebrados en el patio'],
-        ['2026-12-12 09:20', 'HE-002', 1, 'Otro', 'Pulidora devuelta de reparación en garantía'],
+        ['2026-12-11 16:30', 'CO-0001', -2, 'Producto dañado', 'Dos bolsas de cemento rotas al descargar'],
+        ['2026-12-11 17:10', 'EL-0004', -3, 'Producto dañado', 'Bombillos LED con falla de fábrica'],
+        ['2026-12-11 17:40', 'FO-0002', 6, 'Conteo físico', 'Sobrante de codos PVC'],
+        ['2026-12-12 08:15', 'PI-0003', -4, 'Merma o desperdicio', 'Brochas dañadas por humedad en bodega'],
+        ['2026-12-12 08:45', 'CO-0004', -12, 'Producto dañado', 'Bloques quebrados en el patio'],
+        ['2026-12-12 09:20', 'HE-0002', 1, 'Otro', 'Pulidora devuelta de reparación en garantía'],
     ];
 
     public function run(AjusteInventarioService $servicio): void

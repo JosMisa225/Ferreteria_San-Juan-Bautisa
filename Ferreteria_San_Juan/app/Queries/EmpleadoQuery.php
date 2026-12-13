@@ -28,8 +28,8 @@ class EmpleadoQuery
         foreach (preg_split('/\s+/', trim($filtros['q'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $palabra) {
             $texto = '%'.$palabra.'%';
             $consulta->where(fn ($q) => $q
-                ->whereHas('persona', fn ($p) => $p->withTrashed()->where(fn ($p) => $p->where('nombre', 'like', $texto)
-                    ->orWhere('apellido', 'like', $texto)->orWhere('dni', 'like', $texto)->orWhere('correo', 'like', $texto)))
+                ->whereHas('persona', fn ($p) => $p->withTrashed()->where(fn ($p) => $p->where('primer_nombre', 'like', $texto)->orWhere('segundo_nombre', 'like', $texto)
+                    ->orWhere('primer_apellido', 'like', $texto)->orWhere('segundo_apellido', 'like', $texto)->orWhere('dni', 'like', $texto)->orWhere('correo', 'like', $texto)))
                 ->orWhereHas('usuario', fn ($u) => $u->where('name', 'like', $texto)->orWhere('email', 'like', $texto)));
         }
 
@@ -46,8 +46,8 @@ class EmpleadoQuery
         };
 
         return $consulta
-            ->orderBy(Persona::withTrashed()->select('apellido')->whereColumn('personas.id', 'empleados.persona_id'))
-            ->orderBy(Persona::withTrashed()->select('nombre')->whereColumn('personas.id', 'empleados.persona_id'))
+            ->orderBy(Persona::withTrashed()->select('primer_apellido')->whereColumn('personas.id', 'empleados.persona_id'))
+            ->orderBy(Persona::withTrashed()->select('primer_nombre')->whereColumn('personas.id', 'empleados.persona_id'))
             ->orderBy('empleados.id')
             ->paginate((int) ($filtros['per_page'] ?? self::POR_PAGINA))
             ->appends($filtros);

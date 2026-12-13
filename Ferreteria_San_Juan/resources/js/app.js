@@ -10,12 +10,14 @@ import { iniciarPago } from './pago';
 import { iniciarTelefonos } from './telefonos';
 import { iniciarDialogos } from './dialogos';
 import { iniciarNumeros } from './numeros';
+import { iniciarProducto } from './producto-form';
 import './buscador';
 
 document.querySelectorAll('[data-list-form]').forEach(iniciarListado);
 document.querySelectorAll('[data-form-cotizacion], [data-form-venta], [data-form-compra]').forEach(iniciarLineas);
 document.querySelectorAll('[data-form-pedido]').forEach(iniciarPedido);
 document.querySelectorAll('[data-form-vehiculo]').forEach(iniciarVehiculo);
+document.querySelectorAll('[data-form-producto]').forEach(iniciarProducto);
 document.querySelectorAll('[data-form-ruta]').forEach(iniciarRuta);
 document.querySelectorAll('[data-pos]').forEach(iniciarPos);
 document.querySelectorAll('[data-form-ajuste]').forEach(iniciarAjuste);

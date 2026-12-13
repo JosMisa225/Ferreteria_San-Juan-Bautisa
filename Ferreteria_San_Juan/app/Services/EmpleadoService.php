@@ -135,8 +135,11 @@ class EmpleadoService
     private function datosPersona(array $datos): array
     {
         return [
-            'nombre' => $datos['nombre'],
-            'apellido' => $datos['apellido'],
+            'primer_nombre' => $datos['primer_nombre'],
+            'segundo_nombre' => $datos['segundo_nombre'] ?? null,
+            'primer_apellido' => $datos['primer_apellido'],
+            'segundo_apellido' => $datos['segundo_apellido'] ?? null,
+            'fecha_nacimiento' => $datos['fecha_nacimiento'],
             'sexo' => $datos['sexo'] ?? null,
             'correo' => $datos['correo'] ?? null,
         ];

@@ -30,13 +30,13 @@ class ClienteQuery
         }
 
         // Cada palabra debe aparecer en algún campo: "ana lopez" encuentra
-        // nombre = Ana y apellido = López. Los OR van agrupados por palabra.
+        // primer nombre = Ana y primer apellido = López. Los OR van agrupados por palabra.
         foreach (preg_split('/\s+/', trim($filtros['q'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $palabra) {
             $texto = '%'.$palabra.'%';
             $consulta->where(function ($q) use ($texto) {
                 $q->whereHas('persona', function ($p) use ($texto) {
-                    $p->where('nombre', 'like', $texto)
-                        ->orWhere('apellido', 'like', $texto)
+                    $p->where('primer_nombre', 'like', $texto)->orWhere('segundo_nombre', 'like', $texto)
+                        ->orWhere('primer_apellido', 'like', $texto)->orWhere('segundo_apellido', 'like', $texto)
                         ->orWhere('dni', 'like', $texto)
                         ->orWhere('rtn', 'like', $texto)
                         ->orWhere('correo', 'like', $texto)

@@ -17,15 +17,18 @@ use Illuminate\Support\Facades\Auth;
  */
 class ClientesSeeder extends Seeder
 {
-    /** dni, nombre, apellido, sexo, correo */
+    /**
+     * dni, primer y segundo nombre, primer y segundo apellido, nacimiento, sexo, correo.
+     * El año de nacimiento coincide con el del DNI (dígitos 5 a 8).
+     */
     private const NATURALES = [
-        ['0601199500101', 'María', 'Rodríguez', 'F', 'maria.rodriguez@example.com'],
-        ['0601198800202', 'José', 'Martínez', 'M', 'jose.martinez@example.com'],
-        ['0601199200303', 'Carmen', 'Hernández', 'F', null],
-        ['0601198500404', 'Luis', 'García', 'M', 'luis.garcia@example.com'],
-        ['0601200000505', 'Ana', 'López', 'F', 'ana.lopez@example.com'],
-        ['0601197900606', 'Carlos', 'Mejía', 'M', null],
-        ['0601199700707', 'Sofía', 'Zelaya', 'F', 'sofia.zelaya@example.com'],
+        ['0601199500101', 'María', 'Fernanda', 'Rodríguez', 'Paz', '1995-04-12', 'F', 'maria.rodriguez@example.com'],
+        ['0601198800202', 'José', 'Luis', 'Martínez', 'Cruz', '1988-09-03', 'M', 'jose.martinez@example.com'],
+        ['0601199200303', 'Carmen', null, 'Hernández', 'Sosa', '1992-01-25', 'F', null],
+        ['0601198500404', 'Luis', 'Alberto', 'García', null, '1985-07-30', 'M', 'luis.garcia@example.com'],
+        ['0601200000505', 'Ana', 'Gabriela', 'López', 'Reyes', '2000-11-08', 'F', 'ana.lopez@example.com'],
+        ['0601197900606', 'Carlos', null, 'Mejía', 'Ordóñez', '1979-02-14', 'M', null],
+        ['0601199700707', 'Sofía', 'Isabel', 'Zelaya', 'Andino', '1997-06-21', 'F', 'sofia.zelaya@example.com'],
     ];
 
     /** razón social, rtn, correo, dirección */
@@ -42,14 +45,16 @@ class ClientesSeeder extends Seeder
         try {
             Auth::setUser($admin);
 
-            foreach (self::NATURALES as [$dni, $nombre, $apellido, $sexo, $correo]) {
+            foreach (self::NATURALES as [$dni, $nombre, $segundoNombre, $apellido, $segundoApellido, $nacimiento, $sexo, $correo]) {
                 // Idempotente: si la persona ya existe (aunque esté en la papelera), no se repite.
                 if (Persona::withTrashed()->where('dni', $dni)->exists()) {
                     continue;
                 }
                 $servicio->crear([
-                    'tipo' => Cliente::NATURAL, 'dni' => $dni, 'nombre' => $nombre,
-                    'apellido' => $apellido, 'sexo' => $sexo, 'correo' => $correo,
+                    'tipo' => Cliente::NATURAL, 'dni' => $dni,
+                    'primer_nombre' => $nombre, 'segundo_nombre' => $segundoNombre,
+                    'primer_apellido' => $apellido, 'segundo_apellido' => $segundoApellido,
+                    'fecha_nacimiento' => $nacimiento, 'sexo' => $sexo, 'correo' => $correo,
                 ]);
             }
 

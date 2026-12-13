@@ -37,7 +37,7 @@ class CotizacionImpresaQuery
                 'tipo_documento' => $cliente ? ($cliente->tipo() === Cliente::NATURAL ? 'DNI' : 'RTN') : null,
                 'documento' => $cliente?->documento(),
             ],
-            'vendedor' => trim($cotizacion->empleado?->persona?->nombre.' '.$cotizacion->empleado?->persona?->apellido) ?: null,
+            'vendedor' => $cotizacion->empleado?->persona?->nombreCompleto() ?: null,
             'observacion' => $cotizacion->observacion,
             'lineas' => $cotizacion->detalles->map(fn ($linea) => [
                 'codigo' => $linea->producto?->codigo,

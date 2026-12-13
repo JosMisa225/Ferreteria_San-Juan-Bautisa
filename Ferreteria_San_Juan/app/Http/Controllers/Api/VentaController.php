@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Venta\IndexVentaRequest;
 use App\Http\Requests\Venta\StoreVentaRequest;
+use App\Http\Requests\Venta\UpdateVentaRequest;
 use App\Http\Resources\VentaResource;
 use App\Models\Venta;
 use App\Queries\FacturaQuery;
@@ -70,6 +71,12 @@ class VentaController extends Controller
     }
 
     /** DELETE /api/ventas/{id} — borrado suave de una venta anulada, 204. */
+    /** PUT /api/ventas/{id} — corrige el cobro y la observación; las líneas no cambian. */
+    public function update(UpdateVentaRequest $request, int $venta): VentaResource
+    {
+        return new VentaResource($this->servicio->actualizar($venta, $request->validated()));
+    }
+
     public function destroy(int $venta): Response
     {
         $this->servicio->eliminar($venta);

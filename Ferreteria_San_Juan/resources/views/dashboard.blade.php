@@ -3,20 +3,28 @@
 @section('title', 'Inicio')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="titulo">Bienvenido, {{ auth()->user()->name }}</h1>
-            <p class="mt-1 text-tinta-suave">Resumen del {{ now()->translatedFormat('l j \d\e F \d\e Y') }}</p>
+    {{-- Bienvenida: banda azul marino con la franja de seguridad y las acciones rápidas. --}}
+    <section class="tarjeta-marca relative mb-6 overflow-hidden" aria-labelledby="bienvenida">
+        <div class="franja absolute inset-x-0 top-0 h-1.5" aria-hidden="true"></div>
+        <div class="relative flex flex-wrap items-center justify-between gap-4 pt-2">
+            <div class="flex items-center gap-4">
+                <x-emblema tamano="size-14" />
+                <div>
+                    <p class="text-xs font-semibold tracking-[0.2em] text-marca-viva uppercase">Ferretería San Juan Bautista</p>
+                    <h1 id="bienvenida" class="text-2xl font-semibold sm:text-3xl">Bienvenido, {{ auth()->user()->name }}</h1>
+                    <p class="mt-1 text-slate-300">Resumen del {{ now()->translatedFormat('l j \d\e F \d\e Y') }}</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                @can('usar', 'ventas.create')
+                    <a href="{{ route('ventas.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nueva venta</a>
+                @endcan
+                @can('usar', 'pedidos.create')
+                    <a href="{{ route('pedidos.create') }}" class="btn border-white/30 bg-white/10 text-white hover:bg-white hover:text-acero"><x-icono nombre="mas" /> Nuevo pedido</a>
+                @endcan
+            </div>
         </div>
-        <div class="flex flex-wrap gap-2">
-            @can('usar', 'ventas.create')
-                <a href="{{ route('ventas.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nueva venta</a>
-            @endcan
-            @can('usar', 'pedidos.create')
-                <a href="{{ route('pedidos.create') }}" class="btn btn-secundario"><x-icono nombre="mas" /> Nuevo pedido</a>
-            @endcan
-        </div>
-    </div>
+    </section>
 
     @if ($aviso_cai)
         <p class="aviso-atencion mb-6" role="status">{{ $aviso_cai }}
@@ -33,12 +41,18 @@
             ['Pedidos pendientes', $total_pedidos, 'Por entregar o retirar', route('pedidos.index')],
             ['Rutas en curso', $total_rutas_en_curso, 'Vehículos repartiendo', route('rutas.index')],
             ['Poca existencia', $total_productos, 'Productos en o bajo el mínimo', route('productos.index', ['stock' => 'bajo'])],
-        ]) as [$nombre, $valor, $detalle, $enlace])
+        ]) as $i => [$nombre, $valor, $detalle, $enlace])
+            @php($colores = [
+                'bg-linear-to-br from-marca-viva to-marca text-white',
+                'bg-linear-to-br from-acero to-acero-claro text-white',
+                'bg-linear-to-br from-acero-claro to-[#2e5a8f] text-white',
+                'bg-white text-tinta ring-2 ring-marca-viva/70',
+            ][$loop->index % 4])
             <li class="min-w-0">
-                <a href="{{ $enlace }}" class="tarjeta block h-full transition-colors duration-200 hover:border-marca motion-reduce:transition-none">
-                    <span class="block text-sm text-tinta-suave">{{ $nombre }}</span>
-                    <span class="mt-1 block text-xl font-semibold break-words sm:text-2xl">{{ $valor }}</span>
-                    <span class="mt-1 block text-sm text-tinta-suave">{{ $detalle }}</span>
+                <a href="{{ $enlace }}" class="cifra {{ $colores }}">
+                    <span class="block text-sm font-medium opacity-85">{{ $nombre }}</span>
+                    <span class="mt-1 block font-mono text-2xl font-semibold break-words sm:text-3xl">{{ $valor }}</span>
+                    <span class="mt-1 block text-sm opacity-80">{{ $detalle }}</span>
                 </a>
             </li>
         @endforeach
@@ -136,4 +150,29 @@
             @endforelse
         </section>
     </div>
+
+    {{-- Accesos a los módulos del sistema, en el orden del planteamiento, con sus pestañas. --}}
+    <section class="mt-8" aria-labelledby="titulo-modulos">
+        <h2 id="titulo-modulos" class="titulo mb-4 text-xl sm:text-2xl">Módulos</h2>
+        <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            @foreach (\App\Support\Modulos::visibles(auth()->user()) as $modulo)
+                <li class="tarjeta group relative flex flex-col gap-3 overflow-hidden border-t-4 border-t-marca-viva">
+                    <div class="flex items-center gap-3">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-acero text-marca-viva shadow-md transition-colors group-hover:bg-marca group-hover:text-white">
+                            <x-icono :nombre="$modulo['icono']" class="size-6" />
+                        </span>
+                        <div>
+                            <p class="font-mono text-xs text-tinta-suave">Módulo {{ $modulo['numero'] }}</p>
+                            <a href="{{ route($modulo['pestanas'][0][0].'.index') }}" class="text-lg font-semibold text-tinta after:absolute after:inset-0 hover:text-marca">{{ $modulo['nombre'] }}</a>
+                        </div>
+                    </div>
+                    <p class="flex flex-wrap gap-1.5">
+                        @foreach ($modulo['pestanas'] as [, $texto])
+                            <span class="insignia bg-acero/5 text-acero">{{ $texto }}</span>
+                        @endforeach
+                    </p>
+                </li>
+            @endforeach
+        </ul>
+    </section>
 @endsection

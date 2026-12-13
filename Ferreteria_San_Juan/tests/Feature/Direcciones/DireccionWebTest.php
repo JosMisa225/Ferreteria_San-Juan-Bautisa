@@ -23,7 +23,7 @@ class DireccionWebTest extends TestCase
         parent::setUp();
         $this->usuario = $this->crearUsuario();
         Auth::setUser($this->usuario);
-        $this->ana = Cliente::create(['persona_id' => Persona::create(['dni' => '0601199912345', 'nombre' => 'Ana', 'apellido' => 'López'])->id]);
+        $this->ana = Cliente::create(['persona_id' => Persona::create(['dni' => '0601199912345', 'primer_nombre' => 'Ana', 'primer_apellido' => 'López', 'fecha_nacimiento' => '1990-01-01'])->id]);
         Auth::forgetGuards();
     }
 

@@ -40,7 +40,7 @@ class ProductosSeederTest extends TestCase
     {
         $this->seed();
         Auth::setUser(User::firstOrFail());
-        Producto::where('codigo', 'HE-001')->firstOrFail()->delete();
+        Producto::where('codigo', 'HE-0001')->firstOrFail()->delete();
         Auth::forgetGuards();
 
         $this->seed(ProductosSeeder::class);

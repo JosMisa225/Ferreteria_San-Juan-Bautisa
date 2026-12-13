@@ -31,6 +31,7 @@ return new class extends Migration
             // con tarjeta o transferencia, el número del voucher o de la transferencia.
             $table->decimal('monto_recibido', 12, 2)->nullable();
             $table->string('referencia_pago', 60)->nullable();
+            $table->string('observacion', 255)->nullable();
             $table->integer('created_by');
             $table->integer('deleted_by')->nullable();
             $table->integer('updated_by')->nullable();

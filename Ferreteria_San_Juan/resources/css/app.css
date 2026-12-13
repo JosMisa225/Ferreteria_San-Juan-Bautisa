@@ -27,7 +27,7 @@
     --color-marca-viva: #f7770f; /* naranja del logo: acentos, nunca texto sobre blanco */
     --color-acero: #0b2545; /* azul marino del logo: menú lateral */
     --color-acero-claro: #1d3a63;
-    --color-fondo: #f1f5f9;
+    --color-fondo: #e8edf4; /* fondo azulado: el blanco queda para tarjetas y campos */
     --color-tinta: #0b2545; /* texto principal (azul marino del logo) */
     --color-tinta-suave: #475569; /* texto secundario */
     --color-linea: #cbd5e1; /* bordes */
@@ -45,42 +45,67 @@
         cursor: pointer;
     }
 
+    /* Fondo con una retícula de puntos muy suave, como papel de plano. */
+    body {
+        background-image: radial-gradient(rgb(11 37 69 / 0.07) 1px, transparent 1px);
+        background-size: 22px 22px;
+    }
+
     /* Por defecto un fieldset no se encoge y desborda la pantalla en móvil. */
     fieldset {
         min-width: 0;
     }
 }
 
-/* Piezas comunes de todas las pantallas. */
+/*
+ | Piezas comunes de todas las pantallas. Estilo: azul marino del logo para
+ | la estructura (menú, encabezados de tabla, pestañas) y naranja para la
+ | acción (botón principal, pestaña activa, acentos). El blanco queda solo en
+ | tarjetas y campos, sobre un fondo azulado con textura suave.
+ */
 @layer components {
     .btn {
-        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 font-medium transition-colors duration-200 motion-reduce:transition-none;
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 font-medium shadow-sm transition-[background-color,border-color,color,box-shadow,transform] duration-200 active:translate-y-px motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60;
     }
+    /* Acción principal: naranja del logo en degradado, con brillo suave. */
     .btn-primario {
-        @apply bg-marca text-white hover:bg-marca-oscura;
+        @apply bg-linear-to-b from-[#e8650a] to-marca text-white shadow-[0_2px_0_var(--color-marca-oscura),0_6px_14px_-6px_rgb(194_65_12/0.7)] hover:from-marca hover:to-marca-oscura;
     }
+    /* Acción secundaria: azul marino suave; al pasar el cursor se llena. */
     .btn-secundario {
-        @apply border-linea bg-white text-tinta hover:bg-slate-50;
+        @apply border-acero/25 bg-acero/5 text-acero hover:border-acero hover:bg-acero hover:text-white;
     }
     .btn-peligro {
-        @apply border-red-300 bg-white text-red-700 hover:bg-red-50;
+        @apply border-red-300 bg-red-50 text-red-700 hover:border-red-700 hover:bg-red-700 hover:text-white;
+    }
+    .btn-exito {
+        @apply border-green-700 bg-green-700 text-white hover:bg-green-800;
     }
 
+    /* Título de página con barra naranja debajo. */
     .titulo {
-        @apply text-2xl font-semibold text-tinta;
+        @apply relative pb-2 text-2xl font-semibold text-tinta sm:text-3xl;
+    }
+    .titulo::after {
+        content: '';
+        @apply absolute bottom-0 left-0 h-1 w-12 rounded-full bg-linear-to-r from-marca-viva to-marca;
     }
     .tarjeta {
-        @apply rounded-lg border border-slate-200 bg-white p-4 sm:p-6;
+        @apply rounded-xl border border-acero/10 bg-white p-4 shadow-[0_1px_2px_rgb(11_37_69/0.06),0_8px_24px_-12px_rgb(11_37_69/0.18)] sm:p-6;
+    }
+    /* Tarjeta destacada: azul marino con texto blanco. */
+    .tarjeta-marca {
+        @apply rounded-xl bg-linear-to-br from-acero to-acero-claro p-4 text-white shadow-lg sm:p-6;
     }
 
     .etiqueta {
         @apply mb-1 block text-sm font-medium text-tinta;
     }
     .campo {
-        @apply min-h-11 w-full rounded-md border border-linea bg-white px-3 py-2 text-tinta placeholder:text-slate-500 focus:border-marca focus:ring-1 focus:ring-marca focus:outline-none;
+        @apply min-h-11 w-full rounded-lg border border-acero/20 bg-white px-3 py-2 text-tinta shadow-[inset_0_1px_2px_rgb(11_37_69/0.06)] transition-[border-color,box-shadow] duration-150 placeholder:text-slate-500 hover:border-acero/40 focus:border-marca-viva focus:ring-3 focus:ring-marca-viva/25 focus:outline-none;
     }
     .campo[aria-invalid='true'] {
-        @apply border-red-600 focus:ring-red-600;
+        @apply border-red-600 bg-red-50/40 focus:ring-red-600/25;
     }
     .campo[readonly] {
         @apply bg-slate-100 text-tinta-suave;
@@ -99,44 +124,64 @@
         @apply mt-1 text-sm text-red-700;
     }
 
+    /* Avisos con borde de color a la izquierda. */
     .aviso-exito {
-        @apply mb-4 rounded-md border border-green-300 bg-green-50 px-4 py-3 text-green-900;
+        @apply mb-4 rounded-lg border border-l-4 border-green-300 border-l-green-600 bg-green-50 px-4 py-3 text-green-900 shadow-sm;
     }
     .aviso-error {
-        @apply mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-red-900;
+        @apply mb-4 rounded-lg border border-l-4 border-red-300 border-l-red-600 bg-red-50 px-4 py-3 text-red-900 shadow-sm;
     }
-
     .aviso-atencion {
-        @apply rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900;
+        @apply rounded-lg border border-l-4 border-amber-300 border-l-marca-viva bg-amber-50 px-4 py-3 text-amber-950 shadow-sm;
     }
 
     /* Etiqueta de estado; el color se agrega con utilidades. */
     .insignia {
-        @apply inline-block rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+        @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-current/15 ring-inset;
     }
 
     .enlace {
-        @apply text-marca hover:text-marca-oscura hover:underline;
+        @apply font-medium text-marca underline-offset-2 hover:text-marca-oscura hover:underline;
     }
 
     /* Contiene los textos ocultos (sr-only) de la tabla: sin esto ensanchan la página en celular. */
     .overflow-x-auto:has(> table) {
-        @apply relative;
+        @apply relative rounded-lg;
     }
+    /* Tablas: encabezado azul marino, filas alternas y realce naranja al pasar el cursor. */
     .tabla {
-        @apply min-w-full text-sm;
+        @apply min-w-full overflow-hidden rounded-lg text-sm;
+    }
+    .tabla thead th {
+        @apply bg-acero text-xs font-semibold tracking-wide text-white uppercase;
+    }
+    .tabla thead th:first-child {
+        @apply rounded-tl-lg;
+    }
+    .tabla thead th:last-child {
+        @apply rounded-tr-lg;
     }
     .tabla th {
-        @apply border-b border-linea px-3 py-2 text-left font-medium whitespace-nowrap text-tinta-suave;
+        @apply px-3 py-2.5 text-left whitespace-nowrap;
+    }
+    .tabla tbody th {
+        @apply border-b border-slate-100 font-medium text-tinta;
     }
     .tabla td {
-        @apply border-b border-slate-100 px-3 py-2;
+        @apply border-b border-slate-100 px-3 py-2.5;
+    }
+    .tabla tbody tr:nth-child(even) {
+        @apply bg-slate-50/70;
     }
     .tabla tbody tr {
-        @apply transition-colors duration-150 hover:bg-slate-50 motion-reduce:transition-none;
+        @apply transition-colors duration-150 hover:bg-orange-50 motion-reduce:transition-none;
+    }
+    .tabla tfoot td,
+    .tabla tfoot th {
+        @apply bg-acero/5 font-medium text-tinta;
     }
     .tabla-accion {
-        @apply whitespace-nowrap inline-flex min-h-9 items-center rounded px-2 hover:underline;
+        @apply inline-flex min-h-9 items-center rounded-md px-2 font-medium whitespace-nowrap transition-colors hover:bg-acero/5 hover:underline;
     }
 
     /* Placa de vehículo, con forma de placa. */
@@ -151,10 +196,37 @@
 
     /* Enlaces del menú lateral. */
     .menu-enlace {
-        @apply flex min-h-11 items-center gap-3 rounded-md px-3 text-slate-200 transition-colors duration-200 hover:bg-acero-claro hover:text-white motion-reduce:transition-none lg:min-h-9;
+        @apply flex min-h-11 items-center gap-3 rounded-lg px-3 text-slate-200 transition-colors duration-200 hover:bg-white/10 hover:text-white motion-reduce:transition-none lg:min-h-10;
     }
     .menu-enlace[aria-current='page'] {
-        @apply bg-acero-claro font-medium text-white shadow-[inset_3px_0_0_var(--color-marca-viva)];
+        @apply bg-linear-to-r from-marca-viva/25 to-transparent font-medium text-white shadow-[inset_3px_0_0_var(--color-marca-viva)];
+    }
+    /* Número del módulo en el menú. */
+    .menu-numero {
+        @apply grid size-5 shrink-0 place-items-center rounded-full border border-marca-viva/60 font-mono text-[0.65rem] text-marca-viva;
+    }
+    .menu-enlace[aria-current='page'] .menu-numero {
+        @apply border-marca-viva bg-marca-viva text-acero;
+    }
+
+    /* Pestañas de un módulo: control segmentado azul marino, la activa en naranja. */
+    .pestanas {
+        @apply flex gap-1 overflow-x-auto rounded-xl bg-acero p-1 shadow-md;
+    }
+    .pestana {
+        @apply flex min-h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap text-slate-200 transition-colors duration-200 hover:bg-white/10 hover:text-white motion-reduce:transition-none;
+    }
+    .pestana[aria-current='page'] {
+        @apply bg-linear-to-b from-[#e8650a] to-marca text-white shadow;
+    }
+
+    /* Tarjetas de cifras del panel: cada una con su color. */
+    .cifra {
+        @apply relative block h-full overflow-hidden rounded-xl p-4 shadow-md transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none sm:p-5;
+    }
+    .cifra::after {
+        content: '';
+        @apply pointer-events-none absolute -right-6 -bottom-8 size-24 rounded-full bg-white/10;
     }
 }
 

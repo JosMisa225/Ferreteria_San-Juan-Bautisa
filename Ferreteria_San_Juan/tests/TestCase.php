@@ -44,8 +44,8 @@ abstract class TestCase extends BaseTestCase
 
             $persona = Persona::create([
                 'dni' => (string) fake()->unique()->numerify('#############'),
-                'nombre' => fake()->firstName(),
-                'apellido' => fake()->lastName(),
+                'primer_nombre' => fake()->firstName(),
+                'primer_apellido' => fake()->lastName(),
             ]);
             $empleado = Empleado::create([
                 'persona_id' => $persona->id,

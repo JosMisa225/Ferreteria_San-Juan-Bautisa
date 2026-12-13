@@ -19,14 +19,17 @@ use Illuminate\Support\Facades\Auth;
  */
 class EmpleadosSeeder extends Seeder
 {
-    /** dni, nombre, apellido, sexo, correo, cargo, fecha de contratación */
+    /**
+     * dni, [primer nombre, segundo nombre, primer apellido, segundo apellido],
+     * nacimiento (año del DNI), sexo, correo, cargo, fecha de contratación
+     */
     private const EMPLEADOS = [
-        ['0601199100801', 'Laura', 'Espinal', 'F', 'laura.espinal@example.com', 'Vendedor', '2025-03-10'],
-        ['0601199400802', 'Óscar', 'Midence', 'M', null, 'Cajero', '2025-06-02'],
-        ['0601198700803', 'Julio', 'Banegas', 'M', 'julio.banegas@example.com', 'Bodeguero', '2024-11-18'],
-        ['0601199000804', 'Rosa', 'Valladares', 'F', null, 'Conductor', '2026-02-01'],
-        ['0601200100805', 'Kevin', 'Amador', 'M', null, 'Repartidor', '2026-08-15'],
-        ['0601199300806', 'Marvin', 'Zelaya', 'M', null, 'Conductor', '2026-09-01'],
+        ['0601199100801', ['Laura', 'Patricia', 'Espinal', 'Rivera'], '1991-05-17', 'F', 'laura.espinal@example.com', 'Vendedor', '2025-03-10'],
+        ['0601199400802', ['Óscar', 'Daniel', 'Midence', null], '1994-10-02', 'M', null, 'Cajero', '2025-06-02'],
+        ['0601198700803', ['Julio', 'César', 'Banegas', 'Flores'], '1987-03-29', 'M', 'julio.banegas@example.com', 'Bodeguero', '2024-11-18'],
+        ['0601199000804', ['Rosa', null, 'Valladares', 'Pineda'], '1990-12-11', 'F', null, 'Conductor', '2026-02-01'],
+        ['0601200100805', ['Kevin', 'Josué', 'Amador', 'Lagos'], '2001-08-06', 'M', null, 'Repartidor', '2026-08-15'],
+        ['0601199300806', ['Marvin', null, 'Zelaya', 'Castro'], '1993-04-23', 'M', null, 'Conductor', '2026-09-01'],
     ];
 
     public function run(EmpleadoService $servicio): void
@@ -36,7 +39,7 @@ class EmpleadosSeeder extends Seeder
         try {
             Auth::setUser($admin);
 
-            foreach (self::EMPLEADOS as [$dni, $nombre, $apellido, $sexo, $correo, $cargo, $fecha]) {
+            foreach (self::EMPLEADOS as [$dni, $nombres, $nacimiento, $sexo, $correo, $cargo, $fecha]) {
                 // Idempotente: si la persona ya es empleado (aunque esté de baja), no se repite.
                 $persona = Persona::withTrashed()->where('dni', $dni)->first();
                 if ($persona && Empleado::withTrashed()->where('persona_id', $persona->id)->exists()) {
@@ -44,7 +47,8 @@ class EmpleadosSeeder extends Seeder
                 }
 
                 $servicio->crear([
-                    'dni' => $dni, 'nombre' => $nombre, 'apellido' => $apellido, 'sexo' => $sexo, 'correo' => $correo,
+                    'dni' => $dni, ...array_combine(Persona::CAMPOS_NOMBRE, $nombres),
+                    'fecha_nacimiento' => $nacimiento, 'sexo' => $sexo, 'correo' => $correo,
                     'cargo_id' => Cargo::where('nombre', $cargo)->firstOrFail()->id,
                     'fecha_contratacion' => $fecha,
                     'crear_cuenta' => false,

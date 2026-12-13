@@ -38,6 +38,7 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     }
 
     // Productos (SSR). La papelera es el filtro ver=eliminados del listado.
+    Route::get('/productos/siguiente-codigo', [ProductoController::class, 'siguienteCodigo'])->name('productos.siguiente-codigo');
     Route::get('/productos/{producto}/imagen', ProductoImagenController::class)->whereNumber('producto')->name('productos.imagen');
     Route::post('/productos/{producto}/restaurar', [ProductoController::class, 'restore'])
         ->whereNumber('producto')->name('productos.restore');
@@ -77,9 +78,8 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
         ->whereNumber('venta')->name('ventas.anular');
     Route::post('/ventas/{venta}/restaurar', [VentaController::class, 'restore'])
         ->whereNumber('venta')->name('ventas.restore');
-    // El cobro no se edita: si se registró mal, se anula la venta y se hace de nuevo.
+    // Editar solo corrige el cobro y la observación; los productos no cambian.
     Route::resource('ventas', VentaController::class)
-        ->except(['edit', 'update'])
         ->where(['venta' => '[0-9]+']);
 
     // CAI (SSR). Papelera: ver=eliminados.

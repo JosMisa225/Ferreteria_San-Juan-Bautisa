@@ -26,6 +26,9 @@
                 @endcan
             @endif
             @if ($venta->estaPagada())
+                @can('usar', 'ventas.edit')
+                    <a href="{{ route('ventas.edit', $venta->id) }}" class="btn btn-secundario">Editar</a>
+                @endcan
                 @can('usar', 'ventas.anular')
                     <form method="POST" action="{{ route('ventas.anular', $venta->id) }}"
                           onsubmit="return confirm('¿Anular la venta #{{ $venta->id }}? Los productos regresarán al inventario.')">
@@ -53,13 +56,14 @@
     <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-2 lg:grid-cols-4">
         @foreach ([
             'Cliente' => $venta->cliente ? $venta->nombreCliente().' · '.$venta->cliente->documento() : 'Consumidor final',
-            'Vendedor' => trim(($venta->empleado?->persona?->nombre ?? '').' '.($venta->empleado?->persona?->apellido ?? '')) ?: '—',
+            'Vendedor' => $venta->empleado?->persona?->nombreCompleto() ?: '—',
             'Fecha' => $venta->fecha?->format('d/m/Y H:i'),
             'Cobro' => $venta->descripcionCobro(),
             'Cotización' => $venta->cotizacion?->codigo ?? '—',
             'CAI' => $venta->factura?->cai?->codigo ?? '—',
             'Registrada' => $venta->registradoPor(),
             'Última edición' => $venta->editadoPor() ?? '—',
+            'Observación' => $venta->observacion ?? '—',
         ] as $etiqueta => $valor)
             <div>
                 <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>

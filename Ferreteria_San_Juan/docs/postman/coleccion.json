@@ -546,6 +546,36 @@
           "response": []
         },
         {
+          "name": "Código sugerido por categoría",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/productos/siguiente-codigo?categoria_id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "productos",
+                "siguiente-codigo"
+              ],
+              "query": [
+                {
+                  "key": "categoria_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Siguiente código libre de la categoría con su prefijo y 4 dígitos: {\"codigo\": \"HE-0005\"}. Al crear un producto, si codigo va vacío el servidor asigna este."
+          },
+          "response": []
+        },
+        {
           "name": "Crear producto",
           "request": {
             "method": "POST",
@@ -561,7 +591,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"codigo\": \"HER-001\",\n    \"nombre\": \"Martillo de uña\",\n    \"descripcion\": \"Mango de fibra de vidrio\",\n    \"categoria_id\": 1,\n    \"marca_id\": 1,\n    \"modelo\": \"MU-16\",\n    \"medida\": \"16 oz\",\n    \"unidad_medida_id\": 1,\n    \"estado_producto_id\": 1,\n    \"precio_venta\": 185.5,\n    \"existencia_minima\": 5\n}"
+              "raw": "{\n    \"codigo\": \"HE-0001\",\n    \"nombre\": \"Martillo de uña\",\n    \"descripcion\": \"Mango de fibra de vidrio\",\n    \"categoria_id\": 1,\n    \"marca_id\": 1,\n    \"modelo\": \"MU-16\",\n    \"medida\": \"16 oz\",\n    \"unidad_medida_id\": 1,\n    \"estado_producto_id\": 1,\n    \"precio_venta\": 185.5,\n    \"existencia_minima\": 5\n}"
             },
             "url": {
               "raw": "{{base_url}}/productos",
@@ -693,7 +723,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"codigo\": \"HER-001\",\n    \"nombre\": \"Martillo de uña\",\n    \"descripcion\": \"Mango de fibra de vidrio\",\n    \"categoria_id\": 1,\n    \"marca_id\": 1,\n    \"modelo\": \"MU-16\",\n    \"medida\": \"16 oz\",\n    \"unidad_medida_id\": 1,\n    \"estado_producto_id\": 1,\n    \"precio_venta\": 199.99,\n    \"existencia_minima\": 5\n}"
+              "raw": "{\n    \"codigo\": \"HE-0001\",\n    \"nombre\": \"Martillo de uña\",\n    \"descripcion\": \"Mango de fibra de vidrio\",\n    \"categoria_id\": 1,\n    \"marca_id\": 1,\n    \"modelo\": \"MU-16\",\n    \"medida\": \"16 oz\",\n    \"unidad_medida_id\": 1,\n    \"estado_producto_id\": 1,\n    \"precio_venta\": 199.99,\n    \"existencia_minima\": 5\n}"
             },
             "url": {
               "raw": "{{base_url}}/productos/1",
@@ -994,7 +1024,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"tipo\": \"natural\",\n    \"dni\": \"0801199912345\",\n    \"rtn\": null,\n    \"nombre\": \"Ana\",\n    \"apellido\": \"López\",\n    \"sexo\": \"F\",\n    \"correo\": \"ana@example.com\",\n    \"telefonos\": [\n        \"9999-1111\",\n        \"2782-0000\"\n    ]\n}"
+              "raw": "{\n    \"tipo\": \"natural\",\n    \"dni\": \"0801199912345\",\n    \"rtn\": null,\n    \"primer_nombre\": \"Ana\",\n    \"segundo_nombre\": null,\n    \"primer_apellido\": \"López\",\n    \"segundo_apellido\": null,\n    \"fecha_nacimiento\": \"1995-04-12\",\n    \"sexo\": \"F\",\n    \"correo\": \"ana@example.com\",\n    \"telefonos\": [\n        \"9999-1111\",\n        \"2782-0000\"\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/clientes",
@@ -1005,7 +1035,7 @@
                 "clientes"
               ]
             },
-            "description": "201. Crea la persona y el cliente en una transacción. telefonos: de 1 a 5, obligatorio, de 8 dígitos; en PUT, la lista reemplaza a la anterior."
+            "description": "201. Crea la persona y el cliente en una transacción. telefonos: de 1 a 5, obligatorio, de 8 dígitos; en PUT, la lista reemplaza a la anterior. Primer nombre, primer apellido y fecha de nacimiento (mayor de 18 años) son obligatorios; segundo nombre y segundo apellido, opcionales."
           },
           "response": [
             {
@@ -1113,7 +1143,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"dni\": \"0801199912345\",\n    \"nombre\": \"Ana María\",\n    \"apellido\": \"López\",\n    \"sexo\": \"F\",\n    \"correo\": \"ana@example.com\",\n    \"telefonos\": [\n        \"9999-1111\",\n        \"2782-0000\"\n    ]\n}"
+              "raw": "{\n    \"dni\": \"0801199912345\",\n    \"primer_nombre\": \"Ana\",\n    \"segundo_nombre\": \"María\",\n    \"primer_apellido\": \"López\",\n    \"segundo_apellido\": null,\n    \"fecha_nacimiento\": \"1995-04-12\",\n    \"sexo\": \"F\",\n    \"correo\": \"ana@example.com\",\n    \"telefonos\": [\n        \"9999-1111\",\n        \"2782-0000\"\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/clientes/1",
@@ -1125,7 +1155,7 @@
                 "1"
               ]
             },
-            "description": "Reemplazo completo de los datos de su persona o empresa (los opcionales omitidos quedan vacíos). El tipo no cambia aunque se envíe. telefonos: de 1 a 5, obligatorio, de 8 dígitos; en PUT, la lista reemplaza a la anterior."
+            "description": "Reemplazo completo de los datos de su persona o empresa (los opcionales omitidos quedan vacíos). El tipo no cambia aunque se envíe. telefonos: de 1 a 5, obligatorio, de 8 dígitos; en PUT, la lista reemplaza a la anterior. Primer nombre, primer apellido y fecha de nacimiento (mayor de 18 años) son obligatorios; segundo nombre y segundo apellido, opcionales."
           },
           "response": []
         },
@@ -1855,7 +1885,7 @@
                 "1"
               ]
             },
-            "description": "Con líneas, vendedor, factura, subtotal, ISV y total. El cobro (método, monto recibido y referencia) no se edita: si hubo un error, anule la venta y regístrela de nuevo."
+            "description": "Con líneas, vendedor, factura, subtotal, ISV y total."
           },
           "response": []
         },
@@ -1997,6 +2027,38 @@
               "body": "{\n    \"message\": \"Esta cotización ya se convirtió en venta.\",\n    \"errors\": {\"cotizacion_id\": [\"Esta cotización ya se convirtió en venta.\"]}\n}"
             }
           ]
+        },
+        {
+          "name": "Corregir cobro y observación",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ventas/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas",
+                "1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"metodo_pago_id\": 2,\n    \"referencia_pago\": \"004512\",\n    \"observacion\": \"Pagó con tarjeta\"\n}"
+            },
+            "description": "Solo ventas pagadas. Corrige el método de pago, el monto recibido (efectivo, debe alcanzar para el total) o la referencia, y la observación. Productos y montos no cambian: para eso se anula."
+          },
+          "response": []
         },
         {
           "name": "Anular venta",
@@ -4446,7 +4508,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"nombre\": \"Pedro\",\n    \"apellido\": \"Gómez\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"fecha_contratacion\": \"2026-01-15\",\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"<contraseña de prueba>\",\n    \"password_confirmation\": \"<contraseña de prueba>\",\n    \"rol_id\": 3\n}"
+              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"primer_nombre\": \"Pedro\",\n    \"segundo_nombre\": null,\n    \"primer_apellido\": \"Gómez\",\n    \"segundo_apellido\": null,\n    \"fecha_nacimiento\": \"1995-04-12\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"fecha_contratacion\": \"2026-01-15\",\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"<contraseña de prueba>\",\n    \"password_confirmation\": \"<contraseña de prueba>\",\n    \"rol_id\": 3\n}"
             },
             "url": {
               "raw": "{{base_url}}/empleados",
@@ -4457,7 +4519,7 @@
                 "empleados"
               ]
             },
-            "description": "201. Con crear_cuenta=false se omiten usuario, email, password y rol_id. Si el DNI ya es de otra persona responde 422; para usarla sin cambiar sus datos, repita el DNI en confirmar_dni."
+            "description": "201. Con crear_cuenta=false se omiten usuario, email, password y rol_id. Si el DNI ya es de otra persona responde 422; para usarla sin cambiar sus datos, repita el DNI en confirmar_dni. Primer nombre, primer apellido y fecha de nacimiento (mayor de 18 años) son obligatorios; segundo nombre y segundo apellido, opcionales."
           },
           "response": [
             {
@@ -4490,7 +4552,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"nombre\": \"Pedro\",\n    \"apellido\": \"Gómez\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"\",\n    \"password_confirmation\": \"\",\n    \"rol_id\": 3\n}"
+              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"primer_nombre\": \"Pedro\",\n    \"segundo_nombre\": null,\n    \"primer_apellido\": \"Gómez\",\n    \"segundo_apellido\": null,\n    \"fecha_nacimiento\": \"1995-04-12\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"\",\n    \"password_confirmation\": \"\",\n    \"rol_id\": 3\n}"
             },
             "url": {
               "raw": "{{base_url}}/empleados/1",
@@ -4502,7 +4564,7 @@
                 "1"
               ]
             },
-            "description": "password vacío conserva la actual; una nueva revoca los tokens de esa cuenta. La fecha de contratación no cambia aunque se envíe."
+            "description": "password vacío conserva la actual; una nueva revoca los tokens de esa cuenta. La fecha de contratación no cambia aunque se envíe. Primer nombre, primer apellido y fecha de nacimiento (mayor de 18 años) son obligatorios; segundo nombre y segundo apellido, opcionales."
           },
           "response": [
             {

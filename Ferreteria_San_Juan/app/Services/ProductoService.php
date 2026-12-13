@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Categoria;
 use App\Models\Producto;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -26,7 +27,12 @@ class ProductoService
             // refresh() trae los valores por defecto de la BD (existencia = 0).
             // «imagen» no es fillable: solo este servicio la asigna.
             return DB::transaction(function () use ($datos, $foto) {
-                $producto = new Producto($this->campos($datos));
+                $campos = $this->campos($datos);
+                if (blank($campos['codigo'] ?? null)) {
+                    // lockForUpdate: dos registros a la vez no reciben el mismo número.
+                    $campos['codigo'] = Categoria::lockForUpdate()->findOrFail($campos['categoria_id'])->siguienteCodigo();
+                }
+                $producto = new Producto($campos);
                 $producto->imagen = $foto;
                 $producto->save();
 

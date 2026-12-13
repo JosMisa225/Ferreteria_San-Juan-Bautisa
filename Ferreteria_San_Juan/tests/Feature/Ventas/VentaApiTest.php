@@ -149,13 +149,21 @@ class VentaApiTest extends TestCase
         $this->assertSame(0, Venta::count());
     }
 
-    public function test_el_cobro_no_se_edita_y_anular_devuelve_inventario(): void
+    public function test_corrige_cobro_y_observacion_y_anular_devuelve_inventario(): void
     {
         $id = $this->vender()['id'];
-        Sanctum::actingAs($this->crearUsuario());
+        $cajero = $this->crearUsuario();
+        Sanctum::actingAs($cajero);
 
-        // El cobro no se corrige: se anula la venta y se registra de nuevo.
-        $this->putJson("/api/ventas/{$id}", ['metodo_pago_id' => $this->tarjeta->id, 'referencia_pago' => 'VOU-123'])->assertStatus(405);
+        // Editar corrige el cobro y la observación; el total enviado se ignora.
+        $this->putJson("/api/ventas/{$id}", ['metodo_pago_id' => $this->tarjeta->id, 'referencia_pago' => 'VOU-123', 'observacion' => 'Pagó con tarjeta', 'total' => '1'])
+            ->assertOk()->assertJsonPath('data.metodo_pago.nombre', 'Tarjeta')
+            ->assertJsonPath('data.referencia_pago', 'VOU-123')
+            ->assertJsonPath('data.observacion', 'Pagó con tarjeta')
+            ->assertJsonPath('data.total', '840.65')
+            ->assertJsonPath('data.updated_by', $cajero->id);
+        $this->putJson("/api/ventas/{$id}", ['metodo_pago_id' => $this->efectivo->id, 'monto_recibido' => '1'])
+            ->assertUnprocessable()->assertJsonValidationErrors('monto_recibido');
 
         $this->postJson("/api/ventas/{$id}/anular")->assertOk()->assertJsonPath('data.estado.nombre', 'Anulada');
         $this->assertSame('10.00', $this->existencia($this->martillo));

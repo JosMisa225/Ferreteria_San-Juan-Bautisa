@@ -53,8 +53,9 @@ class InicializacionSistema
                 $cargo = Cargo::firstOrCreate(['nombre' => 'Administrador']);
                 $persona = Persona::create([
                     'dni' => $datos['dni'],
-                    'nombre' => $datos['nombre'],
-                    'apellido' => $datos['apellido'],
+                    // nombre y apellido de config/ferreteria.php (admin) son el primero de cada uno.
+                    'primer_nombre' => $datos['nombre'],
+                    'primer_apellido' => $datos['apellido'],
                     'correo' => $datos['email'],
                 ]);
                 $empleado = Empleado::create([

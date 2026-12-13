@@ -40,7 +40,7 @@ class FacturaQuery
                 'tipo_documento' => $cliente ? ($cliente->tipo() === Cliente::NATURAL ? 'DNI' : 'RTN') : null,
                 'documento' => $cliente?->documento(),
             ],
-            'vendedor' => trim($venta->empleado?->persona?->nombre.' '.$venta->empleado?->persona?->apellido) ?: null,
+            'vendedor' => $venta->empleado?->persona?->nombreCompleto() ?: null,
             'metodo_pago' => $venta->metodoPago?->nombre,
             'cobro' => $venta->descripcionCobro(),
             'lineas' => $venta->detalles->map(fn ($linea) => [

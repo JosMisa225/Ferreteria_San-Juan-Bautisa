@@ -112,6 +112,7 @@
                     <div>
                         <input type="hidden" name="detalles[{{ $i }}][producto_id]" value="{{ $i }}">
                         <input id="detalles-{{ $i }}-cantidad" name="detalles[{{ $i }}][cantidad]" type="text" inputmode="decimal" data-numero
+                               data-desde="0" data-hasta="{{ $pendientes[$i] }}" data-aviso-hasta="Solo faltan por entregar {{ $pendientes[$i] }}; no puede llevar más de lo pagado."
                                value="{{ old("detalles.$i.cantidad", $enPedido ? (float) ($enPedido[$i] ?? 0) : $pendientes[$i]) }}" class="campo text-right"
                                @error("detalles.$i.cantidad") aria-invalid="true" aria-describedby="detalles-{{ $i }}-error" @enderror>
                         @error("detalles.$i.cantidad")<p id="detalles-{{ $i }}-error" class="campo-error">{{ $message }}</p>@enderror

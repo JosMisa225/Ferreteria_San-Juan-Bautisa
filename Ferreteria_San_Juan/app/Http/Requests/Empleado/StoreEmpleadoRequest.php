@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Empleado;
 
+use App\Http\Requests\Concerns\ValidaNombrePersona;
 use App\Models\Cargo;
 use App\Models\Persona;
 use App\Models\Rol;
@@ -20,6 +21,8 @@ use Illuminate\Validation\Rules\Password;
  */
 class StoreEmpleadoRequest extends FormRequest
 {
+    use ValidaNombrePersona;
+
     public function authorize(): bool
     {
         return true;
@@ -28,7 +31,8 @@ class StoreEmpleadoRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $limpio = [];
-        foreach (['dni', 'nombre', 'apellido', 'correo', 'usuario', 'email'] as $campo) {
+        $this->prepararNombre();
+        foreach (['dni', 'correo', 'usuario', 'email'] as $campo) {
             if (is_string($this->input($campo))) {
                 $limpio[$campo] = trim($this->input($campo));
             }
@@ -74,8 +78,7 @@ class StoreEmpleadoRequest extends FormRequest
             // La persona puede existir (p. ej. un cliente): el servicio decide si se reutiliza.
             'dni' => ['required', 'regex:/^\d{13}$/'],
             'confirmar_dni' => ['nullable', 'string'],
-            'nombre' => ['required', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
-            'apellido' => ['required', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
+            ...$this->reglasNombre(),
             'sexo' => ['nullable', 'in:M,F'],
             'correo' => ['nullable', 'email', 'max:150', new CorreoDisponible(personaId: $this->personaId(), usuarioId: $this->usuarioId())],
             'cargo_id' => ['required', 'integer', Rule::exists('cargos', 'id')->whereNull('deleted_at')],
@@ -84,7 +87,7 @@ class StoreEmpleadoRequest extends FormRequest
         ];
 
         if ($this->usaPersonaRegistrada()) {
-            $reglas = array_merge($reglas, array_fill_keys(['nombre', 'apellido', 'sexo', 'correo'], ['exclude']));
+            $reglas = array_merge($reglas, array_fill_keys(['primer_nombre', 'segundo_nombre', 'primer_apellido', 'segundo_apellido', 'fecha_nacimiento', 'sexo', 'correo'], ['exclude']));
         }
 
         if ($this->conCuenta()) {
@@ -145,7 +148,7 @@ class StoreEmpleadoRequest extends FormRequest
             'email' => 'correo de acceso',
             'rol_id' => 'rol',
             'password' => 'contraseña',
-        ];
+        ] + $this->atributosNombre();
     }
 
     /**
@@ -155,10 +158,8 @@ class StoreEmpleadoRequest extends FormRequest
     {
         return [
             'dni.regex' => 'El DNI debe tener 13 dígitos, sin guiones.',
-            'nombre.regex' => 'El nombre solo admite letras.',
-            'apellido.regex' => 'El apellido solo admite letras.',
             'usuario.regex' => 'El usuario solo admite minúsculas, números, punto, guion y guion bajo.',
             'fecha_contratacion.before_or_equal' => 'La fecha de contratación no puede ser futura.',
-        ];
+        ] + $this->mensajesNombre();
     }
 }

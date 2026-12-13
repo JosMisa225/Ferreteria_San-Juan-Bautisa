@@ -24,7 +24,7 @@ class BuscadorQuery
         $consulta = Cliente::with(['persona', 'empresa']);
         foreach ($this->palabras($q) as $texto) {
             $consulta->where(fn ($c) => $c
-                ->whereHas('persona', fn ($p) => $p->where('nombre', 'like', $texto)->orWhere('apellido', 'like', $texto)
+                ->whereHas('persona', fn ($p) => $p->where('primer_nombre', 'like', $texto)->orWhere('segundo_nombre', 'like', $texto)->orWhere('primer_apellido', 'like', $texto)->orWhere('segundo_apellido', 'like', $texto)
                     ->orWhere('dni', 'like', $texto)->orWhere('rtn', 'like', $texto))
                 ->orWhereHas('empresa', fn ($e) => $e->where('razon_social', 'like', $texto)->orWhere('rtn', 'like', $texto)));
         }

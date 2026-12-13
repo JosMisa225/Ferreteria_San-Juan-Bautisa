@@ -71,13 +71,17 @@ class VentaWebTest extends TestCase
             ->assertDontSee('Convertir en venta')->assertSee('Convertida en la');
     }
 
-    public function test_sin_editar_pago_anular_eliminar_y_listado_parcial(): void
+    public function test_editar_cobro_anular_eliminar_y_listado_parcial(): void
     {
         $this->actingAs($this->usuario)->post('/ventas', $this->datosVenta());
         $venta = Venta::firstOrFail();
 
-        $this->get(route('ventas.show', $venta->id))->assertOk()->assertDontSee('Editar pago');
-        $this->get("/ventas/{$venta->id}/edit")->assertNotFound();
+        $this->get(route('ventas.show', $venta->id))->assertOk()->assertSee(route('ventas.edit', $venta->id));
+        $this->get(route('ventas.edit', $venta->id))->assertOk()->assertSee('Observación');
+        $this->put(route('ventas.update', $venta->id), [
+            'metodo_pago_id' => $venta->metodo_pago_id, 'monto_recibido' => '5000', 'observacion' => 'Cliente frecuente',
+        ])->assertRedirect(route('ventas.show', $venta->id));
+        $this->get(route('ventas.show', $venta->id))->assertSee('Cliente frecuente');
 
         $this->get('/ventas?q='.$venta->id, ['X-Requested-With' => 'XMLHttpRequest'])
             ->assertOk()->assertSee('Efectivo')->assertDontSee('<html', false);

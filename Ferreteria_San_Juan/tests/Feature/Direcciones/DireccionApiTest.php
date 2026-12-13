@@ -32,7 +32,7 @@ class DireccionApiTest extends TestCase
         $this->b = $this->crearUsuario();
 
         Auth::setUser($this->a);
-        $this->ana = Cliente::create(['persona_id' => Persona::create(['dni' => '0601199912345', 'nombre' => 'Ana', 'apellido' => 'López'])->id]);
+        $this->ana = Cliente::create(['persona_id' => Persona::create(['dni' => '0601199912345', 'primer_nombre' => 'Ana', 'primer_apellido' => 'López', 'fecha_nacimiento' => '1990-01-01'])->id]);
         $this->sur = Cliente::create(['empresa_id' => Empresa::create(['razon_social' => 'Constructora El Sur', 'rtn' => '06019012345678'])->id]);
         Auth::forgetGuards();
     }
@@ -128,21 +128,21 @@ class DireccionApiTest extends TestCase
     {
         Sanctum::actingAs($this->a);
         $id = $this->postJson('/api/clientes', [
-            'tipo' => 'natural', 'dni' => '0601199800111', 'nombre' => 'Pedro', 'apellido' => 'Cruz',
+            'tipo' => 'natural', 'dni' => '0601199800111', 'primer_nombre' => 'Pedro', 'primer_apellido' => 'Cruz', 'fecha_nacimiento' => '1990-01-01',
             'telefonos' => [' 9999  1111 ', '', '2782-0000'],
         ])->assertCreated()->assertJsonPath('data.telefonos', ['9999-1111', '2782-0000'])->json('data.id');
 
         $this->getJson('/api/clientes?q=2782')->assertJsonCount(1, 'data');
 
         $this->putJson("/api/clientes/$id", [
-            'dni' => '0601199800111', 'nombre' => 'Pedro', 'apellido' => 'Cruz', 'telefonos' => ['2782-0000', '+504 3333-4444'],
+            'dni' => '0601199800111', 'primer_nombre' => 'Pedro', 'primer_apellido' => 'Cruz', 'fecha_nacimiento' => '1990-01-01', 'telefonos' => ['2782-0000', '+504 3333-4444'],
         ])->assertOk()->assertJsonPath('data.telefonos', ['2782-0000', '3333-4444']);
 
         $quitado = Telefono::onlyTrashed()->where('numero', '9999-1111')->firstOrFail();
         $this->assertSame($this->a->id, $quitado->deleted_by);
 
         $this->postJson('/api/clientes', [
-            'tipo' => 'natural', 'dni' => '0601199800112', 'nombre' => 'X', 'apellido' => 'Y', 'telefonos' => ['abc', '2782-0000', '2782-0000'],
+            'tipo' => 'natural', 'dni' => '0601199800112', 'primer_nombre' => 'X', 'primer_apellido' => 'Y', 'fecha_nacimiento' => '1990-01-01', 'telefonos' => ['abc', '2782-0000', '2782-0000'],
         ])->assertJsonValidationErrors(['telefonos.0', 'telefonos.1']);
     }
 }

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Empleado;
+use App\Models\Persona;
 use App\Models\Rol;
 use App\Models\User;
 use App\Services\EmpleadoService;
@@ -53,7 +54,8 @@ class CuentasPruebaSeeder extends Seeder
                 }
 
                 $servicio->actualizar($empleado->id, [
-                    ...$empleado->persona->only(['dni', 'nombre', 'apellido', 'sexo', 'correo']),
+                    ...$empleado->persona->only(['dni', ...Persona::CAMPOS_NOMBRE, 'sexo', 'correo']),
+                    'fecha_nacimiento' => $empleado->persona->fecha_nacimiento?->toDateString(),
                     'cargo_id' => $empleado->cargo_id,
                     'fecha_contratacion' => $empleado->fecha_contratacion,
                     'crear_cuenta' => true,

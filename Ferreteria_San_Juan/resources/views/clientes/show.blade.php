@@ -37,8 +37,9 @@
             ? [
                 'DNI' => $cliente->persona->dni,
                 'RTN' => $cliente->persona->rtn,
-                'Nombre' => $cliente->persona->nombre,
-                'Apellido' => $cliente->persona->apellido,
+                'Nombres' => $cliente->persona->nombres,
+                'Apellidos' => $cliente->persona->apellidos,
+                'Fecha de nacimiento' => $cliente->persona->fecha_nacimiento?->format('d/m/Y') ?? '—',
                 'Sexo' => ['M' => 'Masculino', 'F' => 'Femenino'][$cliente->persona->sexo] ?? null,
                 'Correo' => $cliente->persona->correo,
             ]

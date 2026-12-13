@@ -32,11 +32,11 @@ class TelefonoDisponible implements ValidationRule
             ->where('telefonos.numero', $value)
             ->when($this->personaId, fn ($q) => $q->where(fn ($q) => $q->whereNull('telefonos.persona_id')->orWhere('telefonos.persona_id', '!=', $this->personaId)))
             ->when($this->empresaId, fn ($q) => $q->where(fn ($q) => $q->whereNull('telefonos.empresa_id')->orWhere('telefonos.empresa_id', '!=', $this->empresaId)))
-            ->first(['empresas.razon_social', 'personas.nombre', 'personas.apellido']);
+            ->first(['empresas.razon_social', 'personas.primer_nombre', 'personas.primer_apellido']);
 
         if ($dueno !== null) {
             // || no sirve para unir texto en MySQL: el nombre se arma aquí.
-            $nombre = $dueno->razon_social ?? trim($dueno->nombre.' '.$dueno->apellido);
+            $nombre = $dueno->razon_social ?? trim($dueno->primer_nombre.' '.$dueno->primer_apellido);
             $fail("El teléfono {$value} ya está registrado a nombre de {$nombre}.");
         }
     }

@@ -51,7 +51,7 @@ trait ConPedidos
                 EstadoRuta::create(['nombre' => $nombre]);
             }
 
-            $persona = Persona::create(['dni' => '0601199500202', 'nombre' => 'Luis', 'apellido' => 'Mejía']);
+            $persona = Persona::create(['dni' => '0601199500202', 'primer_nombre' => 'Luis', 'primer_apellido' => 'Mejía', 'fecha_nacimiento' => '1990-01-01']);
             $this->otroCliente = Cliente::create(['persona_id' => $persona->id]);
             $direcciones = app(DireccionService::class);
             $this->casa = $direcciones->crear(['cliente_id' => $this->cliente->id, 'direccion' => 'Barrio El Centro', 'ciudad' => 'Choluteca']);

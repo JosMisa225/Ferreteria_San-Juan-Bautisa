@@ -36,7 +36,7 @@
     <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-2 lg:grid-cols-4">
         @foreach ([
             'Cliente' => $cotizacion->cliente ? $cotizacion->cliente->nombreMostrar().' · '.$cotizacion->cliente->documento() : '—',
-            'Elaborada por' => trim(($cotizacion->empleado?->persona?->nombre ?? '').' '.($cotizacion->empleado?->persona?->apellido ?? '')) ?: '—',
+            'Elaborada por' => $cotizacion->empleado?->persona?->nombreCompleto() ?: '—',
             'Fecha' => $cotizacion->fecha?->format('d/m/Y'),
             'Vence' => $cotizacion->fecha_vencimiento?->format('d/m/Y'),
             'Registrada' => $cotizacion->registradoPor(),

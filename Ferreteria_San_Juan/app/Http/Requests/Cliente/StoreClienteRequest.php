@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Cliente;
 
 use App\Http\Requests\Concerns\ConfirmaRegistrado;
+use App\Http\Requests\Concerns\ValidaNombrePersona;
 use App\Http\Requests\Concerns\ValidaTelefonos;
 use App\Models\Cliente;
 use App\Models\Empresa;
@@ -22,11 +23,13 @@ use Illuminate\Validation\Rule;
 class StoreClienteRequest extends FormRequest
 {
     use ConfirmaRegistrado;
+    use ValidaNombrePersona;
     use ValidaTelefonos;
 
     protected function prepareForValidation(): void
     {
         $this->prepararTelefonos();
+        $this->prepararNombre();
     }
 
     public function authorize(): bool
@@ -78,8 +81,7 @@ class StoreClienteRequest extends FormRequest
                 // DNI hondureño: 13 dígitos sin guiones. Obligatorio para clientes.
                 'dni' => ['required', 'regex:/^\d{13}$/', Rule::unique('personas', 'dni')->ignore($this->personaId())],
                 'rtn' => ['nullable', 'regex:/^\d{14}$/', Rule::unique('personas', 'rtn')->ignore($this->personaId()), new RtnDisponible('persona')],
-                'nombre' => ['required', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
-                'apellido' => ['required', 'string', 'max:100', 'regex:'.Persona::REGEX_NOMBRE],
+                ...$this->reglasNombre(),
                 'sexo' => ['nullable', 'in:M,F'],
                 'correo' => ['nullable', 'email', 'max:150', new CorreoDisponible(personaId: $this->personaId())],
             ];
@@ -103,7 +105,7 @@ class StoreClienteRequest extends FormRequest
 
         if ($this->registrado()) { // ya registrada: sus datos no se piden
             $reglas = $this->sinDatosDelRegistrado($reglas, $this->tipo() === Cliente::NATURAL
-                ? ['rtn', 'nombre', 'apellido', 'sexo', 'correo']
+                ? ['rtn', 'primer_nombre', 'segundo_nombre', 'primer_apellido', 'segundo_apellido', 'fecha_nacimiento', 'sexo', 'correo']
                 : ['razon_social', 'correo', 'direccion']);
         }
 
@@ -119,13 +121,11 @@ class StoreClienteRequest extends FormRequest
             'tipo' => 'tipo de cliente',
             'dni' => 'DNI',
             'rtn' => 'RTN',
-            'nombre' => 'nombre',
-            'apellido' => 'apellido',
             'sexo' => 'sexo',
             'correo' => 'correo',
             'razon_social' => 'razón social',
             'direccion' => 'dirección',
-        ] + $this->atributosTelefonos();
+        ] + $this->atributosNombre() + $this->atributosTelefonos();
     }
 
     /**
@@ -138,11 +138,9 @@ class StoreClienteRequest extends FormRequest
             'rtn.regex' => 'El RTN debe tener 14 dígitos, sin guiones.',
             'razon_social.regex' => Empresa::MENSAJE_RAZON_SOCIAL,
             'direccion.regex' => 'Escriba una dirección con palabras (barrio, calle, ciudad).',
-            'nombre.regex' => 'El nombre solo admite letras.',
-            'apellido.regex' => 'El apellido solo admite letras.',
             'dni.unique' => 'Ya existe una persona con este DNI.',
             'rtn.unique' => 'Ya existe un registro con este RTN.',
             'correo.unique' => 'Ya existe una persona con este correo.',
-        ] + $this->mensajesTelefonos();
+        ] + $this->mensajesNombre() + $this->mensajesTelefonos();
     }
 }

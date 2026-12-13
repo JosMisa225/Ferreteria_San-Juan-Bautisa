@@ -36,7 +36,7 @@ class RutaQuery
                 ->orWhere('observacion', 'like', $texto)
                 ->orWhereHas('vehiculo', fn ($v) => $v->withTrashed()->where('placa', 'like', $texto))
                 ->orWhereHas('personal.empleado.persona', fn ($p) => $p->withTrashed()
-                    ->where(fn ($p) => $p->where('nombre', 'like', $texto)->orWhere('apellido', 'like', $texto))));
+                    ->where(fn ($p) => $p->where('primer_nombre', 'like', $texto)->orWhere('segundo_nombre', 'like', $texto)->orWhere('primer_apellido', 'like', $texto)->orWhere('segundo_apellido', 'like', $texto))));
         }
 
         foreach (['estado_ruta_id', 'vehiculo_id'] as $campo) {
@@ -98,10 +98,10 @@ class RutaQuery
         }
 
         $empleados = fn (string $rol) => Empleado::with(['persona', 'cargo'])->whereIn('cargo_id', $this->cargos($rol))->get()
-            ->sortBy(fn ($e) => "{$e->persona?->nombre} {$e->persona?->apellido}")->values()
+            ->sortBy(fn ($e) => $e->persona?->nombreCompleto())->values()
             ->map(fn ($e) => [
                 'id' => $e->id,
-                'texto' => trim("{$e->persona?->nombre} {$e->persona?->apellido}"),
+                'texto' => $e->persona?->nombreCompleto() ?? '',
                 'detalle' => $e->cargo?->nombre,
                 'ocupado' => $empleadoOcupado[$e->id] ?? null,
             ]);

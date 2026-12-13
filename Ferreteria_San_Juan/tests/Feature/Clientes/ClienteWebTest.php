@@ -23,7 +23,7 @@ class ClienteWebTest extends TestCase
     private function crearNatural(string $dni, string $nombre): Cliente
     {
         $this->actingAs($this->usuario)->post('/clientes', [
-            'tipo' => 'natural', 'dni' => $dni, 'nombre' => $nombre, 'apellido' => 'Prueba', 'telefonos' => ['9999-1111'],
+            'tipo' => 'natural', 'dni' => $dni, 'primer_nombre' => $nombre, 'primer_apellido' => 'Prueba', 'fecha_nacimiento' => '1990-01-01', 'telefonos' => ['9999-1111'],
         ])->assertRedirect();
 
         return Cliente::latest('id')->firstOrFail();
@@ -89,9 +89,9 @@ class ClienteWebTest extends TestCase
             ->assertOk()->assertSee('0801199900002')->assertSee('Añadir teléfono');
 
         $this->actingAs($this->usuario)->put("/clientes/{$cliente->id}", [
-            'dni' => '0801199900002', 'nombre' => 'Lucía', 'apellido' => 'Mejía', 'telefonos' => ['9999-1111'],
+            'dni' => '0801199900002', 'primer_nombre' => 'Lucía', 'primer_apellido' => 'Mejía', 'fecha_nacimiento' => '1990-01-01', 'telefonos' => ['9999-1111'],
         ])->assertRedirect(route('clientes.show', $cliente->id));
-        $this->assertSame('Mejía', $cliente->persona()->value('apellido'));
+        $this->assertSame('Mejía', $cliente->persona()->value('primer_apellido'));
 
         $this->actingAs($this->usuario)->delete("/clientes/{$cliente->id}")->assertRedirect(route('clientes.index'));
         $this->assertSoftDeleted($cliente);
@@ -104,18 +104,18 @@ class ClienteWebTest extends TestCase
     public function test_dialogo_crea_el_cliente_y_responde_json(): void
     {
         $this->actingAs($this->usuario)->postJson('/clientes', [
-            'tipo' => 'natural', 'dni' => '0801199912345', 'nombre' => 'Ana', 'apellido' => 'López',
+            'tipo' => 'natural', 'dni' => '0801199912345', 'primer_nombre' => 'Ana', 'primer_apellido' => 'López', 'fecha_nacimiento' => '1990-01-01',
         ])->assertUnprocessable()->assertJsonValidationErrors('telefonos');
 
         $this->postJson('/clientes', [
-            'tipo' => 'natural', 'dni' => '0801199912345', 'nombre' => 'Ana', 'apellido' => 'López', 'telefonos' => ['9999 1111'],
+            'tipo' => 'natural', 'dni' => '0801199912345', 'primer_nombre' => 'Ana', 'primer_apellido' => 'López', 'fecha_nacimiento' => '1990-01-01', 'telefonos' => ['9999 1111'],
         ])->assertCreated()->assertJsonPath('data.nombre', 'Ana López')->assertJsonPath('data.documento', '0801199912345');
     }
 
     public function test_dni_de_un_empleado_pide_confirmacion_en_el_formulario(): void
     {
         $dni = $this->usuario->empleado->persona->dni;
-        $datos = ['tipo' => 'natural', 'dni' => $dni, 'nombre' => 'Otro', 'apellido' => 'Nombre', 'telefonos' => ['9999-1111']];
+        $datos = ['tipo' => 'natural', 'dni' => $dni, 'primer_nombre' => 'Otro', 'primer_apellido' => 'Nombre', 'fecha_nacimiento' => '1990-01-01', 'telefonos' => ['9999-1111']];
 
         $this->actingAs($this->usuario)->from('/clientes/create')->post('/clientes', $datos)
             ->assertRedirect('/clientes/create');

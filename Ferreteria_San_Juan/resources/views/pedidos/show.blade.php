@@ -116,7 +116,7 @@
             'Fecha' => $pedido->fecha?->format('d/m/Y H:i'),
             'Entrega estimada' => $pedido->fecha_entrega_estimada?->format('d/m/Y H:i') ?? '—',
             'Entregado' => $pedido->fecha_entrega?->format('d/m/Y H:i') ?? '—',
-            'Registrado por' => trim(($pedido->empleado?->persona?->nombre ?? '').' '.($pedido->empleado?->persona?->apellido ?? '')) ?: '—',
+            'Registrado por' => $pedido->empleado?->persona?->nombreCompleto() ?: '—',
             'Última edición' => $pedido->editadoPor() ?? '—',
         ] as $etiqueta => $valor)
             <div>

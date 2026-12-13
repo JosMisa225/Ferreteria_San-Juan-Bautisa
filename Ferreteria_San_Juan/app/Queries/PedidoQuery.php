@@ -41,8 +41,8 @@ class PedidoQuery
                     ->where(fn ($d) => $d->where('direccion', 'like', $texto)->orWhere('ciudad', 'like', $texto)))
                 ->orWhereHas('ruta', fn ($r) => $r->withTrashed()->where('codigo', 'like', $texto))
                 ->orWhereHas('cliente', fn ($c) => $c->withTrashed()->where(fn ($c) => $c
-                    ->whereHas('persona', fn ($p) => $p->where(fn ($p) => $p->where('nombre', 'like', $texto)
-                        ->orWhere('apellido', 'like', $texto)
+                    ->whereHas('persona', fn ($p) => $p->where(fn ($p) => $p->where('primer_nombre', 'like', $texto)->orWhere('segundo_nombre', 'like', $texto)
+                        ->orWhere('primer_apellido', 'like', $texto)->orWhere('segundo_apellido', 'like', $texto)
                         ->orWhere('dni', 'like', $texto)))
                     ->orWhereHas('empresa', fn ($e) => $e->where(fn ($e) => $e->where('razon_social', 'like', $texto)
                         ->orWhere('rtn', 'like', $texto))))));

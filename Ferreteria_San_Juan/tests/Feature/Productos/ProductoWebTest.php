@@ -76,7 +76,7 @@ class ProductoWebTest extends TestCase
         $this->actingAs($this->usuario)->from('/productos/create')
             ->post('/productos', ['codigo' => ''])
             ->assertRedirect('/productos/create')
-            ->assertSessionHasErrors(['codigo', 'nombre', 'categoria_id']);
+            ->assertSessionHasErrors(['nombre', 'categoria_id']);
     }
 
     public function test_crear_editar_eliminar_y_restaurar(): void

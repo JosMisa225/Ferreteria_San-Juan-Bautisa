@@ -30,16 +30,16 @@ class CotizacionesSeeder extends Seeder
      * El precio de cada línea es el precio de venta actual del producto.
      */
     private const COTIZACIONES = [
-        ['0601199500101', '2026-11-03', 15, 'Vencida', 'Remodelación de baño', [['FO-001', 6], ['FO-002', 12], ['FO-004', 1]]],
-        ['0601198800202', '2026-11-20', 15, 'Rechazada', 'Herramienta para taller', [['HE-001', 1], ['HE-002', 1]]],
-        ['0601199200303', '2026-12-01', 15, 'Aprobada', 'Pintura de casa', [['PI-001', 4], ['PI-003', 2], ['PI-004', 1]]],
-        ['0601198500404', '2026-12-02', 15, 'Pendiente', 'Instalación eléctrica de cocina', [['EL-001', 50], ['EL-002', 4], ['EL-003', 3], ['EL-004', 6]]],
-        ['0601200000505', '2026-12-04', 15, 'Pendiente', 'Cambio de llaves', [['FO-003', 2]]],
-        ['0601197900606', '2026-12-05', 15, 'Aprobada', 'Muro perimetral', [['CO-001', 20], ['CO-004', 300], ['CO-003', 15]]],
-        ['0601199700707', '2026-12-08', 15, 'Pendiente', 'Mantenimiento de portón', [['PI-002', 1], ['PI-003', 1]]],
-        ['06019012345601', '2026-12-09', 30, 'Pendiente', 'Proyecto residencial, primera etapa', [['CO-001', 120], ['CO-002', 8], ['CO-003', 80], ['CO-004', 1500]]],
-        ['06019012345602', '2026-12-10', 30, 'Aprobada', 'Equipo para cuadrilla', [['HE-003', 2], ['HE-004', 1]]],
-        ['06019012345603', '2026-12-11', 30, 'Pendiente', 'Obra de fontanería y electricidad', [['FO-001', 30], ['FO-002', 60], ['EL-001', 200], ['EL-002', 15]]],
+        ['0601199500101', '2026-11-03', 15, 'Vencida', 'Remodelación de baño', [['FO-0001', 6], ['FO-0002', 12], ['FO-0004', 1]]],
+        ['0601198800202', '2026-11-20', 15, 'Rechazada', 'Herramienta para taller', [['HE-0001', 1], ['HE-0002', 1]]],
+        ['0601199200303', '2026-12-01', 15, 'Aprobada', 'Pintura de casa', [['PI-0001', 4], ['PI-0003', 2], ['PI-0004', 1]]],
+        ['0601198500404', '2026-12-02', 15, 'Pendiente', 'Instalación eléctrica de cocina', [['EL-0001', 50], ['EL-0002', 4], ['EL-0003', 3], ['EL-0004', 6]]],
+        ['0601200000505', '2026-12-04', 15, 'Pendiente', 'Cambio de llaves', [['FO-0003', 2]]],
+        ['0601197900606', '2026-12-05', 15, 'Aprobada', 'Muro perimetral', [['CO-0001', 20], ['CO-0004', 300], ['CO-0003', 15]]],
+        ['0601199700707', '2026-12-08', 15, 'Pendiente', 'Mantenimiento de portón', [['PI-0002', 1], ['PI-0003', 1]]],
+        ['06019012345601', '2026-12-09', 30, 'Pendiente', 'Proyecto residencial, primera etapa', [['CO-0001', 120], ['CO-0002', 8], ['CO-0003', 80], ['CO-0004', 1500]]],
+        ['06019012345602', '2026-12-10', 30, 'Aprobada', 'Equipo para cuadrilla', [['HE-0003', 2], ['HE-0004', 1]]],
+        ['06019012345603', '2026-12-11', 30, 'Pendiente', 'Obra de fontanería y electricidad', [['FO-0001', 30], ['FO-0002', 60], ['EL-0001', 200], ['EL-0002', 15]]],
     ];
 
     public function run(CotizacionService $servicio): void

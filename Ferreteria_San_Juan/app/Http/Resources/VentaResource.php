@@ -31,7 +31,7 @@ class VentaResource extends JsonResource
             ] : null, // null = consumidor final
             'empleado' => $this->whenLoaded('empleado', fn () => $this->empleado ? [
                 'id' => $this->empleado->id,
-                'nombre' => trim(($this->empleado->persona?->nombre ?? '').' '.($this->empleado->persona?->apellido ?? '')),
+                'nombre' => $this->empleado->persona?->nombreCompleto() ?? '',
             ] : null),
             'metodo_pago' => $this->metodoPago ? ['id' => $this->metodoPago->id, 'nombre' => $this->metodoPago->nombre] : null,
             'estado' => $this->estado ? ['id' => $this->estado->id, 'nombre' => $this->estado->nombre] : null,
@@ -43,6 +43,7 @@ class VentaResource extends JsonResource
             'monto_recibido' => $this->monto_recibido, // solo efectivo
             'cambio' => $this->cambio() === null ? null : number_format($this->cambio(), 2, '.', ''),
             'referencia_pago' => $this->referencia_pago, // tarjeta o transferencia
+            'observacion' => $this->observacion,
             'detalles' => $this->whenLoaded('detalles', fn () => $this->detalles->map(fn ($d) => [
                 'id' => $d->id,
                 'producto' => $d->producto ? ['id' => $d->producto->id, 'codigo' => $d->producto->codigo, 'nombre' => $d->producto->nombre] : null,

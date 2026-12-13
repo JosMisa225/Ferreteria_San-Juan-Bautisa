@@ -43,6 +43,7 @@ class Venta extends ModelBase
         'total',
         'monto_recibido',
         'referencia_pago',
+        'observacion',
     ];
 
     protected function casts(): array

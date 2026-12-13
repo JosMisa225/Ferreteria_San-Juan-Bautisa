@@ -5,13 +5,16 @@
 --}}
 @php
     $origen = $tipo === 'natural' ? $cliente->persona : $cliente->empresa;
-    $valor = fn ($nombre) => old($nombre, $origen?->$nombre);
+    $valor = fn ($nombre) => old($nombre, $origen?->$nombre instanceof \DateTimeInterface ? $origen->$nombre->format('Y-m-d') : $origen?->$nombre);
     $campos = $tipo === 'natural'
         ? [
             ['dni', 'DNI (13 dígitos)', 'text', 13, true, 'numeric'],
             ['rtn', 'RTN (14 dígitos)', 'text', 14, false, 'numeric'],
-            ['nombre', 'Nombre', 'text', 100, true, null],
-            ['apellido', 'Apellido', 'text', 100, true, null],
+            ['primer_nombre', 'Primer nombre', 'text', 50, true, null],
+            ['segundo_nombre', 'Segundo nombre', 'text', 50, false, null],
+            ['primer_apellido', 'Primer apellido', 'text', 50, true, null],
+            ['segundo_apellido', 'Segundo apellido', 'text', 50, false, null],
+            ['fecha_nacimiento', 'Fecha de nacimiento', 'date', 10, true, null],
             ['correo', 'Correo', 'email', 150, false, null],
         ]
         : [
@@ -31,6 +34,7 @@
         <div>
             <label for="{{ $nombre }}" class="etiqueta">{{ $etiqueta }} @if ($requerido)<span class="text-red-600" aria-hidden="true">*</span>@endif</label>
             <input id="{{ $nombre }}" name="{{ $nombre }}" type="{{ $tipoInput }}" maxlength="{{ $max }}" @required($requerido)
+                   @if ($tipoInput === 'date') min="1900-01-01" max="{{ now()->subYears(\App\Models\Persona::EDAD_MINIMA)->toDateString() }}" @endif
                    @if ($modo) inputmode="{{ $modo }}" @endif
                    value="{{ $valor($nombre) }}" class="campo"
                    @error($nombre) aria-invalid="true" aria-describedby="{{ $nombre }}-error" @enderror>

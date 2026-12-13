@@ -106,12 +106,13 @@ Las listas largas de los formularios (clientes, productos y proveedores en venta
 
 ## Diseño de las pantallas
 
-Azul marino y naranja del logo (`#0b2545` y `#f7770f`), definido con la skill `ui-ux-pro-max`. Blade y Tailwind, sin librerías de componentes. Los botones usan un naranja más oscuro (`#c2410c`) para que el texto blanco tenga buen contraste.
+Azul marino y naranja del logo (`#0b2545` y `#f7770f`), definido con la skill `ui-ux-pro-max`. Blade y Tailwind, sin librerías de componentes. El azul marino da la estructura (menú, encabezados de tabla, pestañas, banda de bienvenida) y el naranja la acción (botón principal en degradado, pestaña activa, barra bajo cada título); el blanco queda para tarjetas y campos, sobre un fondo azulado con retícula de puntos. Los botones usan un naranja más oscuro (`#c2410c`) para que el texto blanco tenga buen contraste.
 
 | Pieza | Archivo |
 |---|---|
-| Colores, tipografía y clases comunes | `resources/css/app.css` (`btn`, `btn-primario`, `btn-secundario`, `btn-peligro`, `titulo`, `tarjeta`, `etiqueta`, `campo`, `campo-error`, `tabla`, `tabla-accion`, `enlace`, `aviso-exito`, `aviso-error`, `aviso-atencion`, `insignia`, `placa`) |
-| Menú lateral (desplegable en celular) | `resources/views/layouts/{app,_menu,_cuenta}.blade.php`; los enlaces nuevos se agregan en `_menu` |
+| Colores, tipografía y clases comunes | `resources/css/app.css` (`btn`, `btn-primario`, `btn-secundario`, `btn-peligro`, `btn-exito`, `titulo`, `tarjeta`, `tarjeta-marca`, `cifra`, `pestanas`, `pestana`, `etiqueta`, `campo`, `campo-error`, `tabla`, `tabla-accion`, `enlace`, `aviso-exito`, `aviso-error`, `aviso-atencion`, `insignia`, `placa`) |
+| Módulos y pestañas | `app/Support/Modulos.php`. El menú lateral (`layouts/_menu`) muestra solo los módulos, numerados como en el planteamiento: 1 Productos, 2 Clientes, 3 Cotizaciones, 4 Ventas (POS), 5 Pedidos a domicilio, 6 Compras y 7 Empleados. Cada módulo agrupa sus catálogos y paneles como pestañas arriba de la página (`layouts/_pestanas`): Productos · Kardex; Clientes · Direcciones; Ventas · CAI; Pedidos · Rutas · Vehículos; Compras · Proveedores. Solo aparecen las pestañas que el rol puede usar. Un panel nuevo se agrega en `Modulos::LISTA` |
+| Menú lateral (desplegable en celular) | `resources/views/layouts/{app,_menu,_cuenta}.blade.php` |
 | Iconos | `<x-icono nombre="camion" />` (`resources/views/components/icono.blade.php`, Heroicons) |
 | Nombre del negocio | `config('ferreteria.nombre')` |
 | Logo | `public/img/logo.webp` (login y pestaña del navegador); `<x-emblema />` recorta el hexágono para el menú (`resources/views/components/emblema.blade.php`) |
@@ -152,6 +153,7 @@ CRUD completo sobre la migración `2026_12_12_200022_create_productos_table.php`
 - **Búsqueda al escribir** (300 ms) en código, nombre, modelo y marca; **filtros** por categoría, estado, existencia bajo el mínimo y papelera; paginación de 15 (en la API, `per_page` admite 10/15/25/50) que conserva los criterios. Sin JavaScript funciona como formulario GET normal.
 - **Rutas web** (`auth`): `/productos`, `/productos/create`, `/productos/{id}`, `/productos/{id}/edit`, `POST /productos/{id}/restaurar`.
 - **Rutas API** (`auth:sanctum`, 60/min): `GET|POST /api/productos`, `GET|PUT|DELETE /api/productos/{id}`, `POST /api/productos/{id}/restaurar`. Papelera: `GET /api/productos?ver=eliminados`.
+- **Código sugerido por categoría**: cada categoría tiene un `prefijo` (Herramientas eléctricas → HE, Fontanería → FO…; si no se escribe, se toma de las 2 primeras letras del nombre). Al elegir la categoría en «Nuevo producto» se propone el siguiente código libre con 4 dígitos, `HE-0005` (`Categoria::siguienteCodigo()`, `resources/js/producto-form.js`, `GET /productos/siguiente-codigo?categoria_id=`). Se puede cambiar; si se deja vacío, el servidor asigna el siguiente al guardar.
 - `existencia` no se edita en el CRUD: inicia en 0 y cambiará con compras, ventas y ajustes (kardex). `codigo` es único incluso frente a productos en la papelera (restaure en vez de duplicar).
 - Un producto solo puede referenciar catálogos activos, y no se restaura si alguno de ellos está eliminado.
 - **Foto** (opcional, columna `imagen`): JPG, PNG o WebP de hasta 2 MB. Se guarda en el disco privado `storage/app/private/productos` (no hace falta `php artisan storage:link`) y se muestra con `GET /productos/{id}/imagen` (en la API, `/api/productos/{id}/imagen`), así que solo la ven usuarios con sesión o token. El recurso trae `imagen_url`. Al cambiarla o marcar «Quitar la foto» se borra el archivo anterior. Por la API se envía como form-data; para editar con foto use `POST` con `_method=PUT`.
@@ -235,7 +237,8 @@ CRUD sobre las migraciones `empleados`, `personas` y `users`. Cardinalidades: Em
 - **El acceso sigue al empleado**: `users` no tiene papelera ni auditoría, así que la cuenta nunca se borra (su id sigue siendo válido en `created_by`). Dar de baja al empleado revoca tokens, cierra sesiones y el middleware `acceso` bloquea cualquier sesión o token que quede; restaurarlo devuelve el acceso.
 - Nadie puede darse de baja ni quitarse el rol de administrador a sí mismo: siempre queda al menos un administrador.
 - Si el DNI ya es de una persona registrada (por ejemplo, un cliente), se muestra su nombre y hay que confirmarlo (en la API, repitiendo el DNI en `confirmar_dni`). Se reutiliza la persona **sin cambiar sus datos**.
-- La **fecha de contratación** se registra al crear y no se edita. Nombres y apellidos no admiten números (igual en clientes).
+- La **fecha de contratación** se registra al crear y no se edita.
+- **Nombres de personas** (empleados y clientes naturales, `app/Http/Requests/Concerns/ValidaNombrePersona.php`): primer nombre, segundo nombre, primer apellido y segundo apellido por separado (los segundos son opcionales) y **fecha de nacimiento** obligatoria, mayor de 18 años (`Persona::EDAD_MINIMA`; el DNI se emite a esa edad). No admiten números. `Persona::nombreCompleto()` los une.
 - **Búsqueda al escribir** por nombre, DNI, correo o usuario; **filtros** por cargo, rol, con/sin cuenta y papelera; paginación por apellido.
 - **Rutas web** (`auth`, `acceso`, `permiso`): `/empleados` (CRUD), `POST /empleados/{id}/restaurar`. **API**: las mismas bajo `/api/empleados`.
 
@@ -251,7 +254,7 @@ CRUD sobre la migración `2026_12_12_200025_create_clientes_table.php`: un clien
 | Escrituras | `app/Services/ClienteService.php` (cliente + persona/empresa en una transacción) |
 | Web / API | `Web/ClienteController`, vistas `resources/views/clientes/*`; `Api/ClienteController`, `ClienteResource` |
 
-- **Búsqueda al escribir** por palabras en nombre, apellido, razón social, DNI, RTN y correo; **filtros** por tipo (natural/jurídico) y papelera; 15 por página (en la API, `per_page`: 10/15/25/50).
+- **Búsqueda al escribir** por palabras en cualquiera de los nombres y apellidos, razón social, DNI, RTN y correo; **filtros** por tipo (natural/jurídico) y papelera; 15 por página (en la API, `per_page`: 10/15/25/50).
 - **Rutas web** (`auth`): `/clientes` (CRUD) y `POST /clientes/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/clientes`, `GET|PUT|DELETE /api/clientes/{id}`, `POST /api/clientes/{id}/restaurar`.
 - El tipo se elige al crear y no cambia. Al eliminar un cliente su persona o empresa se conserva (puede ser empleado o proveedor).
 - **Persona o empresa ya registrada**: si el DNI es de un empleado (o el RTN de un proveedor), se pide confirmarlo (`confirmar_dni` / `confirmar_rtn`, con el mismo documento). Se reutiliza sin cambiar sus datos y solo se agregan los teléfonos nuevos (`TelefonoService::agregar`); debe quedar al menos uno. Si ya es cliente (aunque esté en la papelera) se rechaza.
@@ -384,10 +387,10 @@ CRUD sobre las migraciones `ventas` y `detalle_venta`, que además usa `facturas
 - **Imprimir la factura**: botón «Ver factura» en el detalle de la venta, con «Imprimir» y «Descargar PDF» (`resources/views/pdf/factura.blade.php`, dompdf). La hoja es tamaño carta y trae CAI, rango autorizado, fecha límite, ISV y total en letras (`app/Support/MontoEnLetras.php`). Si la venta está anulada, lo dice. Los datos salen de `app/Queries/FacturaQuery.php`.
 - **Datos del negocio en la factura**: RTN, dirección, teléfono y correo se escriben en `.env` (`NEGOCIO_RTN`, `NEGOCIO_DIRECCION`, `NEGOCIO_TELEFONO`, `NEGOCIO_CORREO`). Mientras falte alguno, la pantalla avisa.
 - **Cotización → venta**: botón «Convertir en venta» en el detalle de una cotización Pendiente o Aprobada; pasa a Convertida.
-- **El cobro no se edita**: no hay «Editar» ni `PUT /ventas/{id}`. Si hubo un error se anula y se registra de nuevo. Solo se eliminan (papelera) ventas anuladas. Con entregas pendientes no se puede anular.
+- **Editar** (solo ventas pagadas) corrige el cobro (método, monto recibido o referencia) y la **observación**. Los productos y montos no cambian, porque ya movieron el inventario y la factura se emitió con su correlativo: para eso se anula. Solo se eliminan (papelera) ventas anuladas. Con entregas pendientes no se puede anular.
 - **Entregas**: el detalle de la venta lista sus pedidos con los productos y cantidades de cada entrega.
 - **Búsqueda al escribir** por número de factura, n.º de venta, cotización o cliente; **filtros** por estado, método de pago, fechas y papelera.
-- **Rutas web** (`auth`): `/ventas` (sin editar), `GET /ventas/{id}/factura`, `GET /ventas/{id}/factura/pdf`, `POST /ventas/{id}/anular`, `POST /ventas/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/ventas`, `GET|DELETE /api/ventas/{id}`, `GET /api/ventas/{id}/factura`, `GET /api/ventas/{id}/factura/pdf`, `POST /api/ventas/{id}/anular`, `POST /api/ventas/{id}/restaurar`.
+- **Rutas web** (`auth`): `/ventas` (CRUD), `GET /ventas/{id}/factura`, `GET /ventas/{id}/factura/pdf`, `POST /ventas/{id}/anular`, `POST /ventas/{id}/restaurar`. **API** (`auth:sanctum`, 60/min): `GET|POST /api/ventas`, `GET|PUT|DELETE /api/ventas/{id}`, `GET /api/ventas/{id}/factura`, `GET /api/ventas/{id}/factura/pdf`, `POST /api/ventas/{id}/anular`, `POST /api/ventas/{id}/restaurar`.
 
 ## Módulo CAI
 

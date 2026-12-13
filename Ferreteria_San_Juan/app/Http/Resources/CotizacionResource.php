@@ -29,7 +29,7 @@ class CotizacionResource extends JsonResource
             ] : null,
             'empleado' => $this->whenLoaded('empleado', fn () => $this->empleado ? [
                 'id' => $this->empleado->id,
-                'nombre' => trim(($this->empleado->persona?->nombre ?? '').' '.($this->empleado->persona?->apellido ?? '')),
+                'nombre' => $this->empleado->persona?->nombreCompleto() ?? '',
             ] : null),
             'estado' => $this->estado ? ['id' => $this->estado->id, 'nombre' => $this->estado->nombre] : null,
             'fecha' => $this->fecha?->toDateString(),

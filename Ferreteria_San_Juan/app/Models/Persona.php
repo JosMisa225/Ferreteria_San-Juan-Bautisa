@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -18,7 +19,33 @@ class Persona extends ModelBase
     /** Nombres y apellidos: letras, espacios, guion, punto y apóstrofo; sin números. */
     public const REGEX_NOMBRE = "/^\p{L}[\p{L}\p{M} .'’-]*$/u";
 
-    protected $fillable = ['dni', 'rtn', 'nombre', 'apellido', 'sexo', 'correo'];
+    /** Edad mínima de clientes y empleados: el DNI hondureño se emite a los 18. */
+    public const EDAD_MINIMA = 18;
+
+    /** Campos de nombre en el orden en que se escriben. */
+    public const CAMPOS_NOMBRE = ['primer_nombre', 'segundo_nombre', 'primer_apellido', 'segundo_apellido'];
+
+    protected $fillable = [
+        'dni', 'rtn', 'primer_nombre', 'segundo_nombre', 'primer_apellido', 'segundo_apellido',
+        'fecha_nacimiento', 'sexo', 'correo',
+    ];
+
+    protected function casts(): array
+    {
+        return ['fecha_nacimiento' => 'date'];
+    }
+
+    /** «José Luis»: primer y segundo nombre (el segundo puede faltar). */
+    protected function nombres(): Attribute
+    {
+        return Attribute::get(fn () => trim($this->primer_nombre.' '.$this->segundo_nombre));
+    }
+
+    /** «Mejía Cruz»: primer y segundo apellido. */
+    protected function apellidos(): Attribute
+    {
+        return Attribute::get(fn () => trim($this->primer_apellido.' '.$this->segundo_apellido));
+    }
 
     /** Devuelve el Empleado o null. */
     public function empleado(): HasOne
@@ -39,6 +66,6 @@ class Persona extends ModelBase
 
     public function nombreCompleto(): string
     {
-        return trim($this->nombre.' '.$this->apellido);
+        return trim($this->nombres.' '.$this->apellidos);
     }
 }

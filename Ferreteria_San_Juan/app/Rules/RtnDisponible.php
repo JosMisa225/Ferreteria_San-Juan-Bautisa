@@ -25,9 +25,9 @@ class RtnDisponible implements ValidationRule
         }
 
         if ($this->para === 'empresa') {
-            $persona = DB::table('personas')->where('rtn', $value)->first(['nombre', 'apellido']);
+            $persona = DB::table('personas')->where('rtn', $value)->first(['primer_nombre', 'primer_apellido']);
             if ($persona !== null) {
-                $fail("Este RTN ya es de {$persona->nombre} {$persona->apellido}, registrado como persona (cliente natural). Un proveedor o cliente jurídico necesita el RTN de una empresa.");
+                $fail("Este RTN ya es de {$persona->primer_nombre} {$persona->primer_apellido}, registrado como persona (cliente natural). Un proveedor o cliente jurídico necesita el RTN de una empresa.");
             }
 
             return;

@@ -25,8 +25,11 @@
                         @foreach ([
                             ['dni', 'DNI (13 dígitos)', 'natural', 13, 'numeric', 'text'],
                             ['rtn', 'RTN (14 dígitos)', 'juridico', 14, 'numeric', 'text'],
-                            ['nombre', 'Nombre', 'natural', 100, null, 'text'],
-                            ['apellido', 'Apellido', 'natural', 100, null, 'text'],
+                            ['primer_nombre', 'Primer nombre', 'natural', 50, null, 'text'],
+                            ['segundo_nombre', 'Segundo nombre (opcional)', 'natural', 50, null, 'text'],
+                            ['primer_apellido', 'Primer apellido', 'natural', 50, null, 'text'],
+                            ['segundo_apellido', 'Segundo apellido (opcional)', 'natural', 50, null, 'text'],
+                            ['fecha_nacimiento', 'Fecha de nacimiento', 'natural', 10, null, 'date'],
                             ['razon_social', 'Razón social', 'juridico', 150, null, 'text'],
                             ['telefonos[]', 'Teléfono (8 dígitos)', null, 15, 'tel', 'tel'],
                             ['correo', 'Correo (opcional)', null, 150, null, 'email'],
@@ -35,6 +38,7 @@
                             <div @if ($solo) data-solo="{{ $solo }}" @endif @class(['sm:col-span-2' => $nombre === 'razon_social'])>
                                 <label for="{{ $id }}" class="etiqueta">{{ $etiqueta }}</label>
                                 <input id="{{ $id }}" name="{{ $nombre }}" type="{{ $tipoCampo }}" maxlength="{{ $max }}" class="campo"
+                                       @if ($tipoCampo === 'date') max="{{ now()->subYears(\App\Models\Persona::EDAD_MINIMA)->toDateString() }}" @endif
                                        @if ($modo) inputmode="{{ $modo }}" @endif aria-describedby="{{ $id }}-error">
                                 <p id="{{ $id }}-error" data-error-de="{{ rtrim($nombre, '[]') }}" class="campo-error" hidden></p>
                             </div>

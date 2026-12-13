@@ -49,13 +49,31 @@ class ProductoApiTest extends TestCase
             ->assertJsonPath('data.bajo_existencia', true);
     }
 
+    public function test_sugiere_el_codigo_segun_la_categoria(): void
+    {
+        Sanctum::actingAs($this->a);
+        $categoria = $this->herramientas; // «Herramientas» → prefijo HE
+        $this->assertSame('HE', $categoria->prefijo);
+
+        $this->getJson('/api/productos/siguiente-codigo?categoria_id='.$categoria->id)->assertOk()->assertJsonPath('codigo', 'HE-0001');
+
+        // Sin código, el servidor asigna el siguiente; los de otro formato no cuentan.
+        $this->postJson('/api/productos', $this->datosProducto(['codigo' => 'HE-0007']))->assertCreated();
+        $this->postJson('/api/productos', $this->datosProducto(['codigo' => 'HER-0100', 'nombre' => 'Otro']))->assertCreated();
+        $this->postJson('/api/productos', $this->datosProducto(['codigo' => '', 'nombre' => 'Sin código']))
+            ->assertCreated()->assertJsonPath('data.codigo', 'HE-0008');
+        $this->getJson('/api/productos/siguiente-codigo?categoria_id='.$categoria->id)->assertJsonPath('codigo', 'HE-0009');
+
+        $this->getJson('/api/productos/siguiente-codigo?categoria_id=999')->assertUnprocessable();
+    }
+
     public function test_validaciones_responden_422(): void
     {
         Sanctum::actingAs($this->a);
 
         $this->postJson('/api/productos', [])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['codigo', 'nombre', 'categoria_id', 'unidad_medida_id', 'estado_producto_id', 'precio_venta', 'existencia_minima']);
+            ->assertJsonValidationErrors(['nombre', 'categoria_id', 'unidad_medida_id', 'estado_producto_id', 'precio_venta', 'existencia_minima']);
 
         $this->postJson('/api/productos', $this->datosProducto(['precio_venta' => -1, 'categoria_id' => 999999]))
             ->assertStatus(422)
