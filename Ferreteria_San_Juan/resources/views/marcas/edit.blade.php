@@ -5,7 +5,7 @@
 @section('content')
     <h1 class="mb-6 titulo">Editar marca</h1>
 
-    <form method="POST" action="{{ route('marcas.update', $marca->id) }}" class="space-y-6 tarjeta" novalidate>
+    <form method="POST" action="{{ route('marcas.update', $marca->id) }}" class="space-y-6 tarjeta" novalidate data-validar>
         @csrf
         @method('PUT')
         @include('marcas._form')

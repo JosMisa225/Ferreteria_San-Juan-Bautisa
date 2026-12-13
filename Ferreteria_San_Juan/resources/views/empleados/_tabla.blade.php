@@ -2,16 +2,16 @@
     $papelera = ($filtros['ver'] ?? null) === 'eliminados';
 @endphp
 
-<p class="mb-2 text-sm text-tinta-suave">
+<p class="listado-resumen">
     {{ $empleados->total() }} {{ $empleados->total() === 1 ? 'empleado' : 'empleados' }}{{ $papelera ? ' en la papelera' : '' }}
 </p>
 
 @if ($empleados->isEmpty())
-    <p class="rounded border border-dashed border-linea p-6 text-center text-tinta-suave">
+    <p class="listado-vacio">
         No se encontraron empleados con esos criterios.
     </p>
 @else
-    <div class="overflow-x-auto">
+    <div class="listado-tabla overflow-x-auto">
         <table class="tabla">
             <caption class="sr-only">Listado de empleados</caption>
             <thead>
@@ -41,16 +41,16 @@
                             @endif
                         </td>
                         <td>
-                            <div class="flex justify-end gap-1">
+                            <div class="acciones">
                                 @if ($papelera)
                                     <form method="POST" action="{{ route('empleados.restore', $empleado->id) }}"
                                           onsubmit="return confirm('¿Restaurar a {{ $empleado->persona?->nombreCompleto() }}? Su cuenta volverá a tener acceso.')">
                                         @csrf
-                                        <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
+                                        <button type="submit" class="btn btn-secundario btn-restaurar"><x-icono nombre="restaurar" class="size-4" /> Restaurar</button>
                                     </form>
                                 @else
-                                    <a href="{{ route('empleados.show', $empleado->id) }}" class="tabla-accion text-marca">Ver</a>
-                                    <a href="{{ route('empleados.edit', $empleado->id) }}" class="tabla-accion text-marca">Editar</a>
+                                    <a href="{{ route('empleados.show', $empleado->id) }}" class="btn-icono" title="Ver"><x-icono nombre="ojo" /><span class="sr-only">Ver</span></a>
+                                    <a href="{{ route('empleados.edit', $empleado->id) }}" class="btn-icono hover:text-marca" title="Editar"><x-icono nombre="lapiz" /><span class="sr-only">Editar</span></a>
                                     @if ($empleado->usuario?->id !== auth()->id())
                                         <form method="POST" action="{{ route('empleados.destroy', $empleado->id) }}"
                                               onsubmit="return confirm('¿Dar de baja a {{ $empleado->persona?->nombreCompleto() }}? Su cuenta perderá el acceso de inmediato.')">
@@ -68,7 +68,7 @@
         </table>
     </div>
 
-    <div class="mt-4">
+    <div class="listado-paginas">
         {{ $empleados->links() }}
     </div>
 @endif

@@ -1,15 +1,15 @@
 @php($papelera = ($filtros['ver'] ?? null) === 'eliminados')
 
-<p class="mb-2 text-sm text-tinta-suave">
+<p class="listado-resumen">
     {{ $proveedores->total() }} {{ $proveedores->total() === 1 ? 'proveedor' : 'proveedores' }}{{ $papelera ? ' en la papelera' : '' }}
 </p>
 
 @if ($proveedores->isEmpty())
-    <p class="rounded border border-dashed border-linea p-6 text-center text-tinta-suave">
+    <p class="listado-vacio">
         No se encontraron proveedores con esos criterios.
     </p>
 @else
-    <div class="overflow-x-auto">
+    <div class="listado-tabla overflow-x-auto">
         <table class="tabla">
             <caption class="sr-only">Listado de proveedores</caption>
             <thead>
@@ -36,20 +36,20 @@
                         <td>{{ $proveedor->empresa->correo ?? '—' }}</td>
                         <td class="min-w-40 text-sm">{{ $proveedor->categorias->pluck('nombre')->join(', ') ?: '—' }}</td>
                         <td>
-                            <div class="flex justify-end gap-1">
+                            <div class="acciones">
                                 @if ($papelera)
                                     <form method="POST" action="{{ route('proveedores.restore', $proveedor->id) }}">
                                         @csrf
-                                        <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
+                                        <button type="submit" class="btn btn-secundario btn-restaurar"><x-icono nombre="restaurar" class="size-4" /> Restaurar</button>
                                     </form>
                                 @else
-                                    <a href="{{ route('proveedores.show', $proveedor->id) }}" class="tabla-accion text-marca">Ver</a>
-                                    <a href="{{ route('proveedores.edit', $proveedor->id) }}" class="tabla-accion text-marca">Editar</a>
+                                    <a href="{{ route('proveedores.show', $proveedor->id) }}" class="btn-icono" title="Ver"><x-icono nombre="ojo" /><span class="sr-only">Ver</span></a>
+                                    <a href="{{ route('proveedores.edit', $proveedor->id) }}" class="btn-icono hover:text-marca" title="Editar"><x-icono nombre="lapiz" /><span class="sr-only">Editar</span></a>
                                     <form method="POST" action="{{ route('proveedores.destroy', $proveedor->id) }}"
                                           onsubmit="return confirm('¿Enviar el proveedor {{ $proveedor->empresa->razon_social }} a la papelera?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
+                                        <button type="submit" class="btn-icono hover:bg-red-50 hover:text-red-700" title="Eliminar"><x-icono nombre="papelera" /><span class="sr-only">Eliminar</span></button>
                                     </form>
                                 @endif
                             </div>
@@ -60,7 +60,7 @@
         </table>
     </div>
 
-    <div class="mt-4">
+    <div class="listado-paginas">
         {{ $proveedores->links() }}
     </div>
 @endif

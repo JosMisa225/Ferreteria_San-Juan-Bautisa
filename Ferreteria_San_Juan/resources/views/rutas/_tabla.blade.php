@@ -2,16 +2,16 @@
     $papelera = ($filtros['ver'] ?? null) === 'eliminados';
 @endphp
 
-<p class="mb-2 text-sm text-tinta-suave">
+<p class="listado-resumen">
     {{ $rutas->total() }} {{ $rutas->total() === 1 ? 'ruta' : 'rutas' }}{{ $papelera ? ' en la papelera' : '' }}
 </p>
 
 @if ($rutas->isEmpty())
-    <p class="rounded border border-dashed border-linea p-6 text-center text-tinta-suave">
+    <p class="listado-vacio">
         No se encontraron rutas con esos criterios.
     </p>
 @else
-    <div class="overflow-x-auto">
+    <div class="listado-tabla overflow-x-auto">
         <table class="tabla">
             <caption class="sr-only">Listado de rutas de reparto</caption>
             <thead>
@@ -41,19 +41,19 @@
                         <td>{{ $ruta->hora_regreso?->format('H:i') ?? '—' }}</td>
                         <td>@include('rutas._estado', ['estado' => $ruta->estado])</td>
                         <td>
-                            <div class="flex justify-end gap-1">
+                            <div class="acciones">
                                 @if ($papelera)
                                     @can('usar', 'rutas.restore')
                                         <form method="POST" action="{{ route('rutas.restore', $ruta->id) }}">
                                             @csrf
-                                            <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
+                                            <button type="submit" class="btn btn-secundario btn-restaurar"><x-icono nombre="restaurar" class="size-4" /> Restaurar</button>
                                         </form>
                                     @endcan
                                 @else
-                                    <a href="{{ route('rutas.show', $ruta->id) }}" class="tabla-accion text-marca">Ver</a>
+                                    <a href="{{ route('rutas.show', $ruta->id) }}" class="btn-icono" title="Ver"><x-icono nombre="ojo" /><span class="sr-only">Ver</span></a>
                                     @if ($ruta->tieneEstado('Programada'))
                                         @can('usar', 'rutas.edit')
-                                            <a href="{{ route('rutas.edit', $ruta->id) }}" class="tabla-accion text-marca">Editar</a>
+                                            <a href="{{ route('rutas.edit', $ruta->id) }}" class="btn-icono hover:text-marca" title="Editar"><x-icono nombre="lapiz" /><span class="sr-only">Editar</span></a>
                                         @endcan
                                     @endif
                                     @if ($ruta->tieneEstado('Programada', 'Cancelada'))
@@ -62,7 +62,7 @@
                                                   onsubmit="return confirm('¿Enviar esta ruta a la papelera?')">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
+                                                <button type="submit" class="btn-icono hover:bg-red-50 hover:text-red-700" title="Eliminar"><x-icono nombre="papelera" /><span class="sr-only">Eliminar</span></button>
                                             </form>
                                         @endcan
                                     @endif
@@ -75,7 +75,7 @@
         </table>
     </div>
 
-    <div class="mt-4">
+    <div class="listado-paginas">
         {{ $rutas->links() }}
     </div>
 @endif

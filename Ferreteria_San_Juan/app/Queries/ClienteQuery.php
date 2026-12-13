@@ -55,4 +55,26 @@ class ClienteQuery
             ->paginate((int) ($filtros['per_page'] ?? self::POR_PAGINA))
             ->appends($filtros);
     }
+
+    /**
+     * Cifras del encabezado del listado (clientes activos, sin la papelera).
+     *
+     * @return array{registrados:int, naturales:int, juridicos:int, nuevos_mes:int}
+     */
+    public function indicadores(): array
+    {
+        $fila = Cliente::query()->toBase()
+            ->selectRaw('COUNT(*) AS registrados')
+            ->selectRaw('SUM(CASE WHEN persona_id IS NOT NULL THEN 1 ELSE 0 END) AS naturales')
+            ->selectRaw('SUM(CASE WHEN empresa_id IS NOT NULL THEN 1 ELSE 0 END) AS juridicos')
+            ->selectRaw('SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS nuevos_mes', [now()->startOfMonth()])
+            ->first();
+
+        return [
+            'registrados' => (int) $fila->registrados,
+            'naturales' => (int) $fila->naturales,
+            'juridicos' => (int) $fila->juridicos,
+            'nuevos_mes' => (int) $fila->nuevos_mes,
+        ];
+    }
 }

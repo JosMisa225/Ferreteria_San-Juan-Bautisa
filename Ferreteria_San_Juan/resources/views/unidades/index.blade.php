@@ -3,34 +3,33 @@
 @section('title', 'Unidades de medida')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="titulo">Unidades de medida</h1>
-            <p class="mt-1 text-tinta-suave">En qué se vende cada producto: unidad, metro, libra, galón…</p>
-        </div>
+    <x-encabezado titulo="Unidades de medida" descripcion="En qué se vende cada producto: unidad, metro, libra, galón…">
         <a href="{{ route('unidades.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nueva unidad</a>
-    </div>
+    </x-encabezado>
 
     @error('unidad')
         <div class="aviso-error" role="alert">{{ $message }}</div>
     @enderror
 
-    <section class="tarjeta">
+    <section class="listado">
         <form method="GET" action="{{ route('unidades.index') }}" data-list-form data-region="unidades-region"
-              class="mb-2 grid grid-cols-2 gap-3 lg:grid-cols-3" role="search" aria-label="Buscar unidades de medida">
+              class="listado-filtros grid grid-cols-2 gap-3 lg:grid-cols-3" role="search" aria-label="Buscar unidades de medida">
             <div class="col-span-2 lg:col-span-1">
                 <label for="q" class="etiqueta">Buscar</label>
-                <input id="q" name="q" type="search" value="{{ $filtros['q'] ?? '' }}" maxlength="50" autocomplete="off"
-                       placeholder="Nombre o abreviatura" class="campo">
+                <div class="relative">
+                    <x-icono nombre="buscar" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+                    <input id="q" name="q" type="search" value="{{ $filtros['q'] ?? '' }}" maxlength="50" autocomplete="off"
+                       placeholder="Nombre o abreviatura" class="campo pl-9">
+                </div>
             </div>
-            <div class="col-span-full flex flex-wrap items-end gap-2">
+            <div class="col-span-full flex flex-wrap items-center gap-2">
                 <button type="submit" class="btn btn-secundario">Buscar</button>
                 <a href="{{ route('unidades.index') }}" data-list-clear class="btn btn-secundario">Limpiar</a>
                 <x-ver-eliminados :filtros="$filtros" />
             </div>
         </form>
 
-        <p data-list-status aria-live="polite" class="mb-2 min-h-5 text-sm text-tinta-suave"></p>
+        <p data-list-status aria-live="polite" class="listado-estado"></p>
 
         <div id="unidades-region" data-list-region>
             @include('unidades._tabla')

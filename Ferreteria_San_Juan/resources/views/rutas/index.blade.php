@@ -3,8 +3,7 @@
 @section('title', 'Rutas')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="titulo">Rutas de reparto</h1>
+    <x-encabezado titulo="Rutas de reparto" descripcion="Viajes de reparto con su vehículo y su personal.">
         @can('usar', 'rutas.create')
             @if ($faltaPersonal)
                 {{-- Sin conductor o sin repartidor libres hoy no hay viaje: el botón no lleva a ningún lado. --}}
@@ -15,7 +14,7 @@
                 <a href="{{ route('rutas.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nueva ruta</a>
             @endif
         @endcan
-    </div>
+    </x-encabezado>
 
     @error('ruta')
         <div class="aviso-error" role="alert">{{ $message }}</div>
@@ -24,13 +23,16 @@
         <div id="falta-personal" class="aviso-atencion mb-6" role="status">{{ $faltaPersonal }} Vea el personal de hoy debajo de la tabla.</div>
     @endif
 
-    <section class="tarjeta">
+    <section class="listado">
         <form method="GET" action="{{ route('rutas.index') }}" data-list-form data-region="rutas-region"
-              class="mb-2 grid grid-cols-2 gap-3 lg:grid-cols-6" role="search" aria-label="Buscar rutas">
+              class="listado-filtros grid grid-cols-2 gap-3 lg:grid-cols-6" role="search" aria-label="Buscar rutas">
             <div class="col-span-2">
                 <label for="q" class="etiqueta">Buscar</label>
-                <input id="q" name="q" type="search" value="{{ $filtros['q'] ?? '' }}" maxlength="100" autocomplete="off"
-                       placeholder="Código, placa, personal u observación" class="campo">
+                <div class="relative">
+                    <x-icono nombre="buscar" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+                    <input id="q" name="q" type="search" value="{{ $filtros['q'] ?? '' }}" maxlength="100" autocomplete="off"
+                       placeholder="Código, placa, personal u observación" class="campo pl-9">
+                </div>
             </div>
             <div>
                 <label for="estado_ruta_id" class="etiqueta">Estado</label>
@@ -58,14 +60,14 @@
                 <label for="fecha_hasta" class="etiqueta">Hasta</label>
                 <input id="fecha_hasta" name="fecha_hasta" type="date" value="{{ $filtros['fecha_hasta'] ?? '' }}" class="campo">
             </div>
-            <div class="col-span-full flex flex-wrap items-end gap-2">
+            <div class="col-span-full flex flex-wrap items-center gap-2">
                 <button type="submit" class="btn btn-secundario">Buscar</button>
                 <a href="{{ route('rutas.index') }}" data-list-clear class="btn btn-secundario">Limpiar</a>
                 <x-ver-eliminados :filtros="$filtros" />
             </div>
         </form>
 
-        <p data-list-status aria-live="polite" class="mb-2 min-h-5 text-sm text-tinta-suave"></p>
+        <p data-list-status aria-live="polite" class="listado-estado"></p>
 
         <div id="rutas-region" data-list-region>
             @include('rutas._tabla')

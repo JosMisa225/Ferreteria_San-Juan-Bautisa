@@ -1,15 +1,15 @@
 @php($papelera = ($filtros['ver'] ?? null) === 'eliminados')
 
-<p class="mb-2 text-sm text-tinta-suave">
+<p class="listado-resumen">
     {{ $cais->total() }} CAI{{ $papelera ? ' en la papelera' : '' }}
 </p>
 
 @if ($cais->isEmpty())
-    <p class="rounded border border-dashed border-linea p-6 text-center text-tinta-suave">
+    <p class="listado-vacio">
         No se encontraron CAI con esos criterios.
     </p>
 @else
-    <div class="overflow-x-auto">
+    <div class="listado-tabla overflow-x-auto">
         <table class="tabla">
             <caption class="sr-only">Listado de CAI</caption>
             <thead>
@@ -38,15 +38,15 @@
                             @endif
                         </td>
                         <td>
-                            <div class="flex justify-end gap-1">
+                            <div class="acciones">
                                 @if ($papelera)
                                     <form method="POST" action="{{ route('cai.restore', $cai->id) }}">
                                         @csrf
-                                        <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
+                                        <button type="submit" class="btn btn-secundario btn-restaurar"><x-icono nombre="restaurar" class="size-4" /> Restaurar</button>
                                     </form>
                                 @else
-                                    <a href="{{ route('cai.show', $cai->id) }}" class="tabla-accion text-marca">Ver</a>
-                                    <a href="{{ route('cai.edit', $cai->id) }}" class="tabla-accion text-marca">Editar</a>
+                                    <a href="{{ route('cai.show', $cai->id) }}" class="btn-icono" title="Ver"><x-icono nombre="ojo" /><span class="sr-only">Ver</span></a>
+                                    <a href="{{ route('cai.edit', $cai->id) }}" class="btn-icono hover:text-marca" title="Editar"><x-icono nombre="lapiz" /><span class="sr-only">Editar</span></a>
                                     @if ($cai->situacion() === 'Inactivo')
                                         <form method="POST" action="{{ route('cai.activar', $cai->id) }}"
                                               onsubmit="return confirm('¿Activar el CAI {{ $cai->codigo }}? El CAI activo actual se desactivará.')">
@@ -59,7 +59,7 @@
                                               onsubmit="return confirm('¿Enviar el CAI {{ $cai->codigo }} a la papelera?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
+                                            <button type="submit" class="btn-icono hover:bg-red-50 hover:text-red-700" title="Eliminar"><x-icono nombre="papelera" /><span class="sr-only">Eliminar</span></button>
                                         </form>
                                     @endunless
                                 @endif
@@ -71,7 +71,7 @@
         </table>
     </div>
 
-    <div class="mt-4">
+    <div class="listado-paginas">
         {{ $cais->links() }}
     </div>
 @endif

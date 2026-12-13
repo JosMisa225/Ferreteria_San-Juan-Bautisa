@@ -29,7 +29,11 @@ class ClienteController extends Controller
         $filtros = $request->filtros();
         $clientes = $this->consulta->paginar($filtros);
 
-        return view($request->ajax() ? 'clientes._tabla' : 'clientes.index', compact('clientes', 'filtros'));
+        if ($request->ajax()) {
+            return view('clientes._tabla', compact('clientes', 'filtros'));
+        }
+
+        return view('clientes.index', compact('clientes', 'filtros') + ['indicadores' => $this->consulta->indicadores()]);
     }
 
     public function create(): View

@@ -3,24 +3,26 @@
 @section('title', 'Pedidos')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="titulo">Pedidos</h1>
+    <x-encabezado titulo="Pedidos" descripcion="Encargos para entregar a domicilio o retirar en tienda.">
         @can('usar', 'pedidos.create')
             <a href="{{ route('pedidos.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nuevo pedido</a>
         @endcan
-    </div>
+    </x-encabezado>
 
     @error('pedido')
         <div class="aviso-error" role="alert">{{ $message }}</div>
     @enderror
 
-    <section class="tarjeta">
+    <section class="listado">
         <form method="GET" action="{{ route('pedidos.index') }}" data-list-form data-region="pedidos-region"
-              class="mb-2 grid grid-cols-2 gap-3 lg:grid-cols-4" role="search" aria-label="Buscar pedidos">
+              class="listado-filtros grid grid-cols-2 gap-3 lg:grid-cols-4" role="search" aria-label="Buscar pedidos">
             <div class="col-span-2">
                 <label for="q" class="etiqueta">Buscar</label>
-                <input id="q" name="q" type="search" value="{{ $filtros['q'] ?? '' }}" maxlength="100" autocomplete="off"
-                       placeholder="Código, cliente, DNI, RTN, dirección o ruta" class="campo">
+                <div class="relative">
+                    <x-icono nombre="buscar" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+                    <input id="q" name="q" type="search" value="{{ $filtros['q'] ?? '' }}" maxlength="100" autocomplete="off"
+                       placeholder="Código, cliente, DNI, RTN, dirección o ruta" class="campo pl-9">
+                </div>
             </div>
             <div>
                 <label for="estado_pedido_id" class="etiqueta">Estado</label>
@@ -56,14 +58,14 @@
                 <label for="fecha_hasta" class="etiqueta">Hasta</label>
                 <input id="fecha_hasta" name="fecha_hasta" type="date" value="{{ $filtros['fecha_hasta'] ?? '' }}" class="campo">
             </div>
-            <div class="col-span-full flex flex-wrap items-end gap-2">
+            <div class="col-span-full flex flex-wrap items-center gap-2">
                 <button type="submit" class="btn btn-secundario">Buscar</button>
                 <a href="{{ route('pedidos.index') }}" data-list-clear class="btn btn-secundario">Limpiar</a>
                 <x-ver-eliminados :filtros="$filtros" />
             </div>
         </form>
 
-        <p data-list-status aria-live="polite" class="mb-2 min-h-5 text-sm text-tinta-suave"></p>
+        <p data-list-status aria-live="polite" class="listado-estado"></p>
 
         <div id="pedidos-region" data-list-region>
             @include('pedidos._tabla')

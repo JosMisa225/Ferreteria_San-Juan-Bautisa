@@ -3,7 +3,7 @@
     $num = fn ($valor) => rtrim(rtrim(number_format((float) $valor, 2, '.', ','), '0'), '.');
 @endphp
 
-<p class="mb-2 text-sm text-tinta-suave">
+<p class="listado-resumen">
     {{ $movimientos->total() }} {{ $movimientos->total() === 1 ? 'movimiento' : 'movimientos' }}{{ $papelera ? ' en la papelera' : '' }}
     @if ($producto && ! $papelera)
         · Existencia actual de <strong>{{ $producto->nombre }}</strong>: {{ $num($producto->existencia) }} {{ $producto->unidadMedida?->abreviatura }}
@@ -11,11 +11,11 @@
 </p>
 
 @if ($movimientos->isEmpty())
-    <p class="rounded border border-dashed border-linea p-6 text-center text-tinta-suave">
+    <p class="listado-vacio">
         No se encontraron movimientos con esos criterios.
     </p>
 @else
-    <div class="overflow-x-auto">
+    <div class="listado-tabla overflow-x-auto">
         <table class="tabla">
             <caption class="sr-only">Movimientos de inventario</caption>
             <thead>
@@ -60,22 +60,22 @@
                         </td>
                         <td class="text-tinta-suave">{{ $movimiento->observacion ?? '—' }}</td>
                         <td>
-                            <div class="flex justify-end gap-1">
+                            <div class="acciones">
                                 @if ($papelera)
                                     <form method="POST" action="{{ route('inventario.restore', $movimiento->id) }}"
                                           onsubmit="return confirm('¿Restaurar este ajuste? Se aplicará de nuevo a la existencia.')">
                                         @csrf
-                                        <button type="submit" class="tabla-accion text-green-800">Restaurar</button>
+                                        <button type="submit" class="btn btn-secundario btn-restaurar"><x-icono nombre="restaurar" class="size-4" /> Restaurar</button>
                                     </form>
                                 @else
-                                    <a href="{{ route('inventario.show', $movimiento->id) }}" class="tabla-accion text-marca">Ver</a>
+                                    <a href="{{ route('inventario.show', $movimiento->id) }}" class="btn-icono" title="Ver"><x-icono nombre="ojo" /><span class="sr-only">Ver</span></a>
                                     @if ($movimiento->esAjusteManual())
-                                        <a href="{{ route('inventario.edit', $movimiento->id) }}" class="tabla-accion text-marca">Editar</a>
+                                        <a href="{{ route('inventario.edit', $movimiento->id) }}" class="btn-icono hover:text-marca" title="Editar"><x-icono nombre="lapiz" /><span class="sr-only">Editar</span></a>
                                         <form method="POST" action="{{ route('inventario.destroy', $movimiento->id) }}"
                                               onsubmit="return confirm('¿Enviar este ajuste a la papelera? Su efecto en la existencia se deshará.')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="tabla-accion text-red-700">Eliminar</button>
+                                            <button type="submit" class="btn-icono hover:bg-red-50 hover:text-red-700" title="Eliminar"><x-icono nombre="papelera" /><span class="sr-only">Eliminar</span></button>
                                         </form>
                                     @endif
                                 @endif
@@ -87,7 +87,7 @@
         </table>
     </div>
 
-    <div class="mt-4">
+    <div class="listado-paginas">
         {{ $movimientos->links() }}
     </div>
 @endif

@@ -240,6 +240,49 @@
         @apply hover:border-acero/30 hover:bg-slate-50;
     }
 
+    /*
+     | Listados con búsqueda (index de cada módulo): un solo bloque con los
+     | filtros arriba, el resumen, la tabla a todo el ancho y la paginación.
+     */
+    .listado {
+        @apply rounded-xl border border-linea bg-superficie;
+    }
+    .listado-filtros {
+        @apply gap-3 border-b border-linea p-4;
+    }
+    .listado-estado {
+        @apply px-4 pt-3 text-sm text-tinta-suave empty:hidden;
+    }
+    .listado-resumen {
+        @apply px-4 py-3 text-sm text-tinta-suave;
+    }
+    .listado-vacio {
+        @apply mx-4 mb-4 rounded-lg border border-dashed border-linea-fuerte px-6 py-10 text-center text-tinta-suave;
+    }
+    .listado-tabla {
+        @apply border-t border-linea;
+    }
+    .listado-tabla .tabla :is(th, td):first-child {
+        @apply pl-4;
+    }
+    .listado-tabla .tabla :is(th, td):last-child {
+        @apply pr-4;
+    }
+    .listado-paginas {
+        @apply border-t border-linea px-4 py-3;
+    }
+    .listado-paginas:not(:has(nav)) {
+        @apply hidden;
+    }
+    /* Contenedor de las acciones de una fila (ver, editar, eliminar). */
+    .acciones {
+        @apply flex items-center justify-end gap-0.5;
+    }
+    /* Se usa junto a «btn btn-secundario». */
+    .btn-restaurar {
+        @apply min-h-9 px-3 text-green-800 lg:min-h-9;
+    }
+
     /* Menú desplegable (<details data-desplegable>): panel flotante. */
     .desplegable {
         @apply absolute right-0 z-40 mt-2 w-64 rounded-xl border border-linea bg-superficie p-1.5 text-tinta shadow-lg shadow-acero/10;

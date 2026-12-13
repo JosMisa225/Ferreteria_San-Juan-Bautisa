@@ -44,6 +44,8 @@ class VentaController extends Controller
             'filtros' => $filtros,
             'estados' => EstadoVenta::orderBy('id')->get(['id', 'nombre']),
             'metodos' => MetodoPago::orderBy('id')->get(['id', 'nombre']),
+            'indicadores' => $this->consulta->indicadores(),
+            'anulada' => EstadoVenta::where('nombre', Venta::ANULADA)->value('id'),
         ]);
     }
 

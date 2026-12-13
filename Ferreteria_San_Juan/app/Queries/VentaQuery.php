@@ -62,4 +62,27 @@ class VentaQuery
             ->paginate((int) ($filtros['per_page'] ?? self::POR_PAGINA))
             ->appends($filtros);
     }
+
+    /**
+     * Cifras del encabezado del listado: lo vendido hoy y en el mes (solo
+     * ventas pagadas, ISV incluido) y las anuladas del mes.
+     *
+     * @return array{hoy: array{cantidad:int,total:float}, mes: array{cantidad:int,total:float}, anuladas_mes: array{cantidad:int,total:float}}
+     */
+    public function indicadores(): array
+    {
+        $resumen = function (string $estado, $desde) {
+            $fila = Venta::query()->whereHas('estado', fn ($e) => $e->where('nombre', $estado))
+                ->where('fecha', '>=', $desde)->toBase()
+                ->selectRaw('COUNT(*) AS cantidad, COALESCE(SUM(total), 0) AS total')->first();
+
+            return ['cantidad' => (int) $fila->cantidad, 'total' => (float) $fila->total];
+        };
+
+        return [
+            'hoy' => $resumen(Venta::PAGADA, today()),
+            'mes' => $resumen(Venta::PAGADA, today()->startOfMonth()),
+            'anuladas_mes' => $resumen(Venta::ANULADA, today()->startOfMonth()),
+        ];
+    }
 }

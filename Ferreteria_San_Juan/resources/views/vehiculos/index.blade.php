@@ -3,25 +3,27 @@
 @section('title', 'Vehículos')
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="titulo">Vehículos de reparto</h1>
+    <x-encabezado titulo="Vehículos de reparto" descripcion="Camiones y motos para repartir los pedidos.">
         @can('usar', 'vehiculos.create')
             <a href="{{ route('vehiculos.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nuevo vehículo</a>
         @endcan
-    </div>
+    </x-encabezado>
 
     @error('vehiculo')
         <div class="aviso-error" role="alert">{{ $message }}</div>
     @enderror
 
-    <section class="tarjeta">
+    <section class="listado">
         <form method="GET" action="{{ route('vehiculos.index') }}" data-list-form data-region="vehiculos-region"
-              class="mb-2 grid grid-cols-2 gap-3 lg:grid-cols-4" role="search" aria-label="Buscar vehículos">
+              class="listado-filtros grid grid-cols-2 gap-3 lg:grid-cols-4" role="search" aria-label="Buscar vehículos">
             <div class="col-span-2">
                 <label for="q" class="etiqueta">Buscar</label>
-                <input id="q" name="q" type="search" value="{{ $filtros['q'] ?? '' }}" maxlength="100" autocomplete="off"
+                <div class="relative">
+                    <x-icono nombre="buscar" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+                    <input id="q" name="q" type="search" value="{{ $filtros['q'] ?? '' }}" maxlength="100" autocomplete="off"
                        placeholder="Placa, marca, modelo o color"
-                       class="campo">
+                       class="campo pl-9">
+                </div>
             </div>
             <div>
                 <label for="tipo_vehiculo_id" class="etiqueta">Tipo</label>
@@ -41,14 +43,14 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-span-full flex flex-wrap items-end gap-2">
+            <div class="col-span-full flex flex-wrap items-center gap-2">
                 <button type="submit" class="btn btn-secundario">Buscar</button>
                 <a href="{{ route('vehiculos.index') }}" data-list-clear class="btn btn-secundario">Limpiar</a>
                 <x-ver-eliminados :filtros="$filtros" />
             </div>
         </form>
 
-        <p data-list-status aria-live="polite" class="mb-2 min-h-5 text-sm text-tinta-suave"></p>
+        <p data-list-status aria-live="polite" class="listado-estado"></p>
 
         <div id="vehiculos-region" data-list-region>
             @include('vehiculos._tabla')

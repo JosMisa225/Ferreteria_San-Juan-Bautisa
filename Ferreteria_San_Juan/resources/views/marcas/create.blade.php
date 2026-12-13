@@ -5,7 +5,7 @@
 @section('content')
     <h1 class="mb-6 titulo">Nueva marca</h1>
 
-    <form method="POST" action="{{ route('marcas.store') }}" class="space-y-6 tarjeta" novalidate>
+    <form method="POST" action="{{ route('marcas.store') }}" class="space-y-6 tarjeta" novalidate data-validar>
         @csrf
         @include('marcas._form')
         <div class="flex gap-3">

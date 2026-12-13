@@ -5,7 +5,7 @@
 @section('content')
     <h1 class="mb-6 titulo">Nuevo CAI</h1>
 
-    <form method="POST" action="{{ route('cai.store') }}" class="space-y-6 tarjeta" novalidate>
+    <form method="POST" action="{{ route('cai.store') }}" class="space-y-6 tarjeta" novalidate data-validar>
         @csrf
         @include('cai._form')
         <div class="flex gap-3">
