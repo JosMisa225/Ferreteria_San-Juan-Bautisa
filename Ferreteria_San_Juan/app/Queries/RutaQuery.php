@@ -78,18 +78,18 @@ class RutaQuery
             ->whereHas('rutas', fn ($r) => $r->withTrashed())->orderBy('placa')->get();
     }
 
-    /** IDs de los cargos que pueden ir como conductor o como repartidor (config/ferreteria.php). */
+    /** IDs de los cargos que pueden ir como conductor o como ayudante (config/ferreteria.php). */
     public function cargos(string $rol): Collection
     {
         return Cargo::whereIn('nombre', config("ferreteria.rutas.cargos_$rol", []))->pluck('id');
     }
 
     /**
-     * Qué vehículos, conductores y repartidores están libres en una fecha. Un
+     * Qué vehículos, conductores y ayudantes están libres en una fecha. Un
      * vehículo o empleado está ocupado si ya va en otra ruta programada o en
      * curso ese día; $rutaId es la ruta que se edita (no se cuenta a sí misma).
      *
-     * @return array{vehiculos: Collection, conductores: Collection, repartidores: Collection}
+     * @return array{vehiculos: Collection, conductores: Collection, ayudantes: Collection}
      */
     public function disponibilidad(?string $fecha, ?int $rutaId = null): array
     {
@@ -122,7 +122,7 @@ class RutaQuery
                 'ocupado' => $vehiculoOcupado[$v->id] ?? null,
             ]),
             'conductores' => $empleados('conductor'),
-            'repartidores' => $empleados('repartidor'),
+            'ayudantes' => $empleados('ayudante'),
         ];
     }
 
@@ -152,9 +152,9 @@ class RutaQuery
 
     /**
      * Por qué no se puede programar una ruta en esa fecha, o null si se puede:
-     * hace falta al menos un conductor y un repartidor que no vayan en otra ruta.
+     * hace falta al menos un conductor y un ayudante que no vayan en otra ruta.
      *
-     * @param  array{conductores: Collection, repartidores: Collection}|null  $disponibilidad
+     * @param  array{conductores: Collection, ayudantes: Collection}|null  $disponibilidad
      */
     public function faltaPersonal(string $fecha, ?array $disponibilidad = null): ?string
     {
@@ -163,7 +163,7 @@ class RutaQuery
 
         return match (true) {
             $libres('conductores') === 0 => 'No hay conductores disponibles: sin conductor no se puede programar el viaje.',
-            $libres('repartidores') === 0 => 'No hay repartidores disponibles: el conductor no puede salir solo.',
+            $libres('ayudantes') === 0 => 'No hay ayudantes disponibles: el conductor no puede salir solo.',
             default => null,
         };
     }

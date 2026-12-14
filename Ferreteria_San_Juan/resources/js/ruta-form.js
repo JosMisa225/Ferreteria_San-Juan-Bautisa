@@ -9,7 +9,7 @@ export function iniciarRuta(form) {
     const estado = form.querySelector('[data-ruta-estado]');
     const vehiculo = form.querySelector('[data-lista="vehiculos"]');
     const conductor = form.querySelector('[data-lista="conductores"]');
-    const repartidores = form.querySelector('[data-lista="repartidores"]');
+    const ayudantes = form.querySelector('[data-lista="ayudantes"]');
     let turno = 0;
 
     const etiqueta = item => item.texto + (item.ocupado ? ` — ocupado en ${item.ocupado}` : '');
@@ -43,7 +43,7 @@ export function iniciarRuta(form) {
             const chocan = [
                 llenarSelect(vehiculo, data.vehiculos, true) && 'el vehículo',
                 llenarSelect(conductor, data.conductores),
-                ...reemplazarOpciones(repartidores, data.repartidores),
+                ...reemplazarOpciones(ayudantes, data.ayudantes),
             ].filter(Boolean);
             estado.textContent = chocan.length ? `Ese día ya van en otra ruta: ${chocan.join(', ')}.` : '';
         } catch {

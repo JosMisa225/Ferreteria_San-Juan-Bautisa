@@ -13,10 +13,7 @@ class RolRuta extends ModelBase
     /** Toda ruta lleva exactamente un empleado con este rol. */
     public const CONDUCTOR = 'Conductor';
 
-    /** Rol de los demás empleados de la ruta. */
-    public const REPARTIDOR = 'Repartidor';
-
-    /** Va a cargar y descargar; su cargo no tiene cuenta en el sistema. */
+    /** Los demás empleados de la ruta: ayudantes que entregan, cargan y descargan (sin cuenta en el sistema). */
     public const AYUDANTE = 'Ayudante';
 
     protected $table = 'roles_ruta';

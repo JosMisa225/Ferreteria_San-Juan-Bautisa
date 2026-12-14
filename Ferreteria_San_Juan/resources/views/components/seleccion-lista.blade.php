@@ -1,7 +1,7 @@
 {{--
     Varios elegidos de una lista desplegable (resources/js/seleccion-lista.js): se elige en la lista, igual que
     el conductor, y cada uno queda como etiqueta con su botón para quitarlo; envía {name}[]. Sirve cuando las
-    opciones ya se conocen (repartidores libres ese día, pedidos que puede llevar una ruta).
+    opciones ya se conocen (ayudantes libres ese día, pedidos que puede llevar una ruta).
     Props:
       name, id, opciones: lista de {id, texto, detalle?, ocupado?, grupo?, ciudad?}, elegidos: ids elegidos,
       placeholder, vacio (texto sin elegidos), maximo (0 = sin límite), error,

@@ -44,9 +44,9 @@ class FlujoPorRolTest extends TestCase
         $this->conductor = $this->crearUsuario()->empleado; // la cuenta no importa: va como personal
 
         $this->comoActor($this->usuario, function () {
-            $this->repartidor->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Repartidor'])->id]);
+            $this->repartidor->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Ayudante'])->id]);
             $this->conductor->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Conductor'])->id]);
-            foreach (['Conductor', 'Repartidor'] as $nombre) {
+            foreach (['Conductor', 'Ayudante'] as $nombre) {
                 RolRuta::firstOrCreate(['nombre' => $nombre]);
             }
         });
@@ -62,7 +62,7 @@ class FlujoPorRolTest extends TestCase
             ])->id,
             'fecha' => today()->toDateString(),
             'conductor_id' => $this->conductor->id,
-            'repartidores' => [$this->repartidor->id],
+            'ayudantes' => [$this->repartidor->id],
         ]));
     }
 
@@ -71,7 +71,7 @@ class FlujoPorRolTest extends TestCase
     {
         return [
             'vehiculo_id' => $ruta->vehiculo_id, 'fecha' => $ruta->fecha->toDateString(),
-            'conductor_id' => $this->conductor->id, 'repartidores' => [$this->repartidor->id], 'pedidos' => $pedidos,
+            'conductor_id' => $this->conductor->id, 'ayudantes' => [$this->repartidor->id], 'pedidos' => $pedidos,
         ];
     }
 
@@ -101,7 +101,7 @@ class FlujoPorRolTest extends TestCase
         // El cajero no marca entregas a domicilio.
         $this->actingAs($this->cajero)->post(route('pedidos.no-recibido', $pedido->id))->assertForbidden();
 
-        // Al regresar, bodega marca lo que reportan los repartidores, desde la ruta, y vuelve a ella.
+        // Al regresar, bodega marca lo que reportan los ayudantes, desde la ruta, y vuelve a ella.
         $verRuta = route('rutas.show', $ruta->id);
         $this->actingAs($this->bodeguero)->get($verRuta)->assertOk()->assertSee('PED-000001')->assertSee('Marcar no recibido')->assertSee('0 de 1');
         $this->post(route('pedidos.no-recibido', $pedido->id), ['observacion' => 'Nadie en casa', 'volver' => 'ruta'])

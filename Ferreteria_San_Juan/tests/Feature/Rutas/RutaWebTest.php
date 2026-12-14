@@ -24,7 +24,7 @@ class RutaWebTest extends TestCase
 
     public function test_ciclo_completo_en_pantalla(): void
     {
-        // Conductor y repartidores en listas desplegables, filtradas por cargo (los repartidores se agregan como etiquetas).
+        // Conductor y ayudantes en listas desplegables, filtradas por cargo (los ayudantes se agregan como etiquetas).
         $this->actingAs($this->usuario)->get(route('rutas.create'))->assertOk()->assertSee('HAA1111')
             ->assertSee('name="conductor_id"', false)->assertSee('data-lista-chips', false)
             ->assertSee('<option value="'.$this->kevin->id.'" data-texto', false)
@@ -33,7 +33,7 @@ class RutaWebTest extends TestCase
 
         // Una fila vacía se ignora.
         $datos = $this->datos();
-        $datos['repartidores'][] = '';
+        $datos['ayudantes'][] = '';
         $this->post(route('rutas.store'), $datos)->assertSessionHasNoErrors();
         $ruta = Ruta::sole();
         $this->assertSame(2, $ruta->personal()->count());
@@ -75,15 +75,15 @@ class RutaWebTest extends TestCase
             ->assertSee('Conductores')->assertSee('2 de 2 disponibles')->assertSee('href="'.route('rutas.create').'"', false);
 
         // Rosa sale con Kevin y Elvin: Marvin queda libre, pero solo, sin repartidor.
-        $this->post(route('rutas.store'), $this->datos(['repartidores' => [$this->kevin->id, $this->elvin->id]]));
-        $this->get(route('rutas.index'))->assertSee('No hay repartidores disponibles')->assertSee('En RUT-000001')
+        $this->post(route('rutas.store'), $this->datos(['ayudantes' => [$this->kevin->id, $this->elvin->id]]));
+        $this->get(route('rutas.index'))->assertSee('No hay ayudantes disponibles')->assertSee('En RUT-000001')
             ->assertSee('1 de 2 disponibles')->assertSee('0 de 2 disponibles')
             ->assertDontSee('href="'.route('rutas.create').'"', false);
-        $this->get(route('rutas.create'))->assertRedirect(route('rutas.index'))->assertSessionHasErrors(['ruta' => 'No hay repartidores disponibles: el conductor no puede salir solo.']);
+        $this->get(route('rutas.create'))->assertRedirect(route('rutas.index'))->assertSessionHasErrors(['ruta' => 'No hay ayudantes disponibles: el conductor no puede salir solo.']);
 
         // Con Marvin también ocupado, falta conductor.
-        $this->post(route('rutas.update', Ruta::sole()->id), ['_method' => 'PUT'] + $this->datos(['repartidores' => [$this->kevin->id]]));
-        $this->post(route('rutas.store'), $this->datos(['vehiculo_id' => $this->pickup->id, 'conductor_id' => $this->marvin->id, 'repartidores' => [$this->elvin->id]]));
+        $this->post(route('rutas.update', Ruta::sole()->id), ['_method' => 'PUT'] + $this->datos(['ayudantes' => [$this->kevin->id]]));
+        $this->post(route('rutas.store'), $this->datos(['vehiculo_id' => $this->pickup->id, 'conductor_id' => $this->marvin->id, 'ayudantes' => [$this->elvin->id]]));
         $this->get(route('rutas.index'))->assertSee('No hay conductores disponibles');
 
         // Al cancelar una, su personal vuelve a estar libre.
@@ -94,7 +94,7 @@ class RutaWebTest extends TestCase
     public function test_errores_cancelar_eliminar_y_restaurar(): void
     {
         $this->actingAs($this->usuario)->from(route('rutas.create'))->post(route('rutas.store'), [])
-            ->assertSessionHasErrors(['vehiculo_id' => 'El campo vehículo es obligatorio.', 'fecha', 'conductor_id', 'repartidores']);
+            ->assertSessionHasErrors(['vehiculo_id' => 'El campo vehículo es obligatorio.', 'fecha', 'conductor_id', 'ayudantes']);
 
         $this->post(route('rutas.store'), $this->datos());
         $ruta = Ruta::sole();
@@ -105,15 +105,16 @@ class RutaWebTest extends TestCase
         $this->assertTrue($ruta->fresh()->tieneEstado(Ruta::CANCELADA));
     }
 
-    public function test_el_ayudante_no_sale_en_ruta_y_pedidos_vacio_se_acepta(): void
+    public function test_solo_ayudantes_salen_con_el_conductor_y_pedidos_vacio_se_acepta(): void
     {
-        $ayudante = $this->crearUsuario()->empleado;
-        $this->comoActor(fn () => $ayudante->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Ayudante'])->id]));
+        $bodeguero = $this->crearUsuario()->empleado;
+        $this->comoActor(fn () => $bodeguero->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Bodeguero'])->id]));
 
         $this->actingAs($this->usuario)->get(route('rutas.create'))->assertOk()
-            ->assertDontSee('<option value="'.$ayudante->id.'" data-texto', false)->assertSee('Agregar pedido');
-        $this->post(route('rutas.store'), $this->datos(['repartidores' => [$this->kevin->id, $ayudante->id]]))
-            ->assertSessionHasErrors('repartidores.1');
+            ->assertSee('Agregar ayudante')->assertSee('<option value="'.$this->kevin->id.'" data-texto', false)
+            ->assertDontSee('<option value="'.$bodeguero->id.'" data-texto', false)->assertSee('Agregar pedido');
+        $this->post(route('rutas.store'), $this->datos(['ayudantes' => [$this->kevin->id, $bodeguero->id]]))
+            ->assertSessionHasErrors('ayudantes.1');
 
         // Sin pedidos (solo el campo oculto vacío) también se guarda: se agregan después.
         $this->post(route('rutas.store'), $this->datos(['pedidos' => '']))->assertSessionHasNoErrors();

@@ -126,7 +126,7 @@ class VentaService
             'subtotal' => $pedido->subtotal(),
             'impuesto' => $pedido->impuesto(),
             'total' => $total,
-            'monto_recibido' => $efectivo ? $total : null, // el repartidor cobró el total
+            'monto_recibido' => $efectivo ? $total : null, // se cobró el total al entregar
         ]);
         foreach ($pedido->detalles as $linea) {
             $venta->detalles()->create($linea->only(['producto_id', 'cantidad', 'precio_unitario']));

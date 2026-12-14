@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Pedidos;
 
+use App\Models\Cargo;
 use App\Models\Pedido;
+use App\Models\Rol;
 use App\Services\DireccionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -10,7 +12,7 @@ use Tests\TestCase;
 
 /**
  * Una ruta lleva pedidos de una sola ciudad, y bodega marca cada entrega desde
- * la ruta con lo que reportan los repartidores (ellos no tienen cuenta).
+ * la ruta con lo que reportan los ayudantes (ellos no tienen cuenta).
  */
 class RutaEntregasTest extends TestCase
 {
@@ -75,19 +77,33 @@ class RutaEntregasTest extends TestCase
 
     public function test_una_cuenta_antigua_de_repartidor_ya_no_entra(): void
     {
-        $antigua = $this->crearUsuario(['password' => 'clave-antigua1'], rol: 'Repartidor');
+        $antigua = $this->crearUsuario(['password' => 'clave-antigua1'], rol: 'Repartidor'); // rol de las cuentas antiguas
         $this->post(route('login'), ['email' => $antigua->email, 'password' => 'clave-antigua1'])->assertSessionHasErrors();
         $this->assertGuest();
         $this->actingAs($antigua)->get(route('dashboard'))->assertRedirect(route('login'));
 
         // Su empleado (ahora repartidor sin cuenta) se sigue editando sin pedir datos de cuenta.
         $empleado = $antigua->empleado;
-        $this->comoActor($this->usuario, fn () => $empleado->update(['cargo_id' => \App\Models\Cargo::firstOrCreate(['nombre' => 'Repartidor'])->id]));
+        $this->comoActor($this->usuario, fn () => $empleado->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Ayudante'])->id]));
         $this->actingAs($this->usuario)->get(route('empleados.edit', $empleado->id))->assertOk()->assertDontSee('Nueva contraseña');
         $this->put(route('empleados.update', $empleado->id), [
             'dni' => $empleado->persona->dni, 'primer_nombre' => 'Kevin', 'primer_apellido' => 'Amador',
             'fecha_nacimiento' => '2001-01-01', 'cargo_id' => $empleado->cargo_id,
         ])->assertSessionHasNoErrors();
         $this->get(route('empleados.show', $empleado->id))->assertSee('Sin acceso');
+
+        // Si pasa a un cargo con acceso (Bodeguero), su misma cuenta vuelve a entrar con ese rol.
+        $bodeguero = $this->comoActor($this->usuario, fn () => Cargo::firstOrCreate(['nombre' => 'Bodeguero']));
+        $this->comoActor($this->usuario, fn () => Rol::firstOrCreate(['nombre' => 'Bodeguero']));
+        $this->actingAs($this->usuario)->put(route('empleados.update', $empleado->id), [
+            'dni' => $empleado->persona->dni, 'primer_nombre' => 'Kevin', 'primer_apellido' => 'Amador',
+            'fecha_nacimiento' => '2001-01-01', 'cargo_id' => $bodeguero->id,
+            'usuario' => $antigua->name, 'email' => $antigua->email,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('Bodeguero', $antigua->fresh()->rol->nombre);
+        $this->assertTrue($antigua->fresh()->tieneAcceso());
+        $this->post(route('logout'));
+        $this->post(route('login'), ['email' => $antigua->email, 'password' => 'clave-antigua1']);
+        $this->assertAuthenticatedAs($antigua->fresh());
     }
 }

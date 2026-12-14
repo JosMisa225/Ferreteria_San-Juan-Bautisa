@@ -37,7 +37,7 @@ return [
 
         // Se queda en bodega: prepara pedidos, arma las rutas, las inicia y, cuando el
         // camión regresa, marca cada pedido (entregado o no recibido) según lo que
-        // reportan los repartidores; luego la finaliza. Entrega en tienda (arena, varilla).
+        // reportan los ayudantes; luego la finaliza. Entrega en tienda (arena, varilla).
         // Recibe la mercadería (compras) y hace ajustes de inventario (merma,
         // conteo): los registra y consulta, pero no los edita ni elimina.
         // Productos solo los consulta; vehículos también (no los registra).
@@ -58,9 +58,9 @@ return [
 
     /*
     | Rol de la cuenta según el cargo del empleado. El rol no se elige: sale de
-    | aquí. Un cargo que no aparece (Vendedor, Conductor, Repartidor, Ayudante)
-    | no tiene cuenta: conductores y repartidores salen en las rutas, pero bodega
-    | registra por ellos lo que pasó con cada pedido.
+    | aquí. Un cargo que no aparece (Vendedor, Conductor, Ayudante) no tiene
+    | cuenta: conductores y ayudantes salen en las rutas, pero bodega registra
+    | por ellos lo que pasó con cada pedido.
     */
     'rol_por_cargo' => [
         'Administrador' => 'Administrador',

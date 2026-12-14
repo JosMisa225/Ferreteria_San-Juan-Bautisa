@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * Cuentas para probar los roles (solo entorno local): Óscar como Cajero y
- * Julio como Bodeguero. Laura (vendedora), conductores y repartidores no tienen cuenta. La contraseña sale de
+ * Julio como Bodeguero. Laura (vendedora), conductores y ayudantes no tienen cuenta. La contraseña sale de
  * CUENTAS_PRUEBA_PASSWORD en .env; si está vacía, no crea ninguna.
  * No toca a un empleado que ya tenga cuenta.
  */

@@ -9,13 +9,13 @@ use Illuminate\Validation\Rules\Exists;
 
 /**
  * Programar una ruta (web y API): vehículo, fecha, un conductor y de uno a
- * MAX_REPARTIDORES repartidores, cada uno con un cargo permitido para ese papel
+ * MAX_AYUDANTES ayudantes, cada uno con un cargo permitido para ese papel
  * (config/ferreteria.php). El código, el estado y las horas los asigna el
  * servidor; RutaService comprueba que nadie esté en otra ruta ese día.
  */
 class StoreRutaRequest extends FormRequest
 {
-    public const MAX_REPARTIDORES = 4;
+    public const MAX_AYUDANTES = 4;
 
     public function authorize(): bool
     {
@@ -26,7 +26,7 @@ class StoreRutaRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         // El campo oculto vacío (sin elegir) llega como «» o [«»]: lista vacía.
-        foreach (['repartidores', 'pedidos'] as $campo) {
+        foreach (['ayudantes', 'pedidos'] as $campo) {
             $valor = $this->input($campo);
             if (is_array($valor) || $valor === '') {
                 $this->merge([$campo => array_values(array_filter((array) $valor, 'filled'))]);
@@ -34,7 +34,7 @@ class StoreRutaRequest extends FormRequest
         }
     }
 
-    /** Empleado activo con uno de los cargos del papel ('conductor' o 'repartidor'). */
+    /** Empleado activo con uno de los cargos del papel ('conductor' o 'ayudante'). */
     private function empleadoCon(string $papel): Exists
     {
         return Rule::exists('empleados', 'id')->whereNull('deleted_at')
@@ -51,8 +51,8 @@ class StoreRutaRequest extends FormRequest
             'fecha' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'observacion' => ['nullable', 'string', 'max:2000'],
             'conductor_id' => ['required', 'integer', $this->empleadoCon('conductor')],
-            'repartidores' => ['required', 'array', 'min:1', 'max:'.self::MAX_REPARTIDORES],
-            'repartidores.*' => ['integer', 'distinct', 'different:conductor_id', $this->empleadoCon('repartidor')],
+            'ayudantes' => ['required', 'array', 'min:1', 'max:'.self::MAX_AYUDANTES],
+            'ayudantes.*' => ['integer', 'distinct', 'different:conductor_id', $this->empleadoCon('ayudante')],
             // Pedidos que lleva (opcional; se pueden agregar después). Las reglas de ciudad y estado las revisa PedidoService.
             'pedidos' => ['nullable', 'array'],
             'pedidos.*' => ['integer', 'distinct', Rule::exists('pedidos', 'id')->whereNull('deleted_at')],
@@ -69,8 +69,8 @@ class StoreRutaRequest extends FormRequest
             'fecha' => 'fecha',
             'observacion' => 'observación',
             'conductor_id' => 'conductor',
-            'repartidores' => 'repartidores',
-            'repartidores.*' => 'repartidor',
+            'ayudantes' => 'ayudantes',
+            'ayudantes.*' => 'ayudante',
             'pedidos' => 'pedidos',
             'pedidos.*' => 'pedido',
         ];
@@ -86,14 +86,14 @@ class StoreRutaRequest extends FormRequest
         return [
             'fecha.after_or_equal' => 'La fecha no puede ser anterior a hoy.',
             'conductor_id.required' => 'Elija el conductor: sin conductor no hay viaje.',
-            'repartidores.required' => 'Elija al menos un repartidor: el conductor no sale solo.',
-            'repartidores.min' => 'Elija al menos un repartidor: el conductor no sale solo.',
+            'ayudantes.required' => 'Elija al menos un ayudante: el conductor no sale solo.',
+            'ayudantes.min' => 'Elija al menos un ayudante: el conductor no sale solo.',
             'conductor_id.exists' => 'Elija un empleado activo con cargo '.$cargos('conductor').'.',
-            'repartidores.*.exists' => 'Cada repartidor debe ser un empleado activo con cargo '.$cargos('repartidor').'.',
-            'repartidores.*.distinct' => 'Un repartidor está repetido.',
+            'ayudantes.*.exists' => 'Cada ayudante debe ser un empleado activo con cargo '.$cargos('ayudante').'.',
+            'ayudantes.*.distinct' => 'Un ayudante está repetido.',
             'pedidos.*.exists' => 'Uno de los pedidos elegidos ya no existe.',
-            'repartidores.*.different' => 'El conductor no puede ir también como repartidor.',
-            'repartidores.max' => 'Una ruta lleva como máximo '.self::MAX_REPARTIDORES.' repartidores.',
+            'ayudantes.*.different' => 'El conductor no puede ir también como ayudante.',
+            'ayudantes.max' => 'Una ruta lleva como máximo '.self::MAX_AYUDANTES.' ayudantes.',
         ];
     }
 }

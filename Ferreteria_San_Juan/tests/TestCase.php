@@ -19,7 +19,7 @@ abstract class TestCase extends BaseTestCase
      */
     private ?User $bodegaDePrueba = null;
 
-    /** Cuenta con rol Bodeguero: marca las entregas a domicilio con lo que reportan los repartidores. */
+    /** Cuenta con rol Bodeguero: marca las entregas a domicilio con lo que reportan los ayudantes. */
     protected function bodega(): User
     {
         return $this->bodegaDePrueba ??= $this->crearUsuario(rol: Rol::BODEGUERO);

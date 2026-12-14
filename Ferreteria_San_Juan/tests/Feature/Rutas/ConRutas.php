@@ -38,7 +38,7 @@ trait ConRutas
 
     private RolRuta $conductor;
 
-    private RolRuta $repartidor;
+    private RolRuta $ayudante;
 
     private function prepararRutas(): void
     {
@@ -50,19 +50,19 @@ trait ConRutas
         $this->elvin = $this->crearUsuario()->empleado;
 
         $this->comoActor(function () {
-            // Rosa y Marvin manejan; Kevin y Elvin reparten (config/ferreteria.php: cargos por papel).
+            // Rosa y Marvin manejan; Kevin y Elvin son ayudantes y reparten (config/ferreteria.php: cargos por papel).
             $conductor = Cargo::firstOrCreate(['nombre' => 'Conductor']);
             $this->rosa->update(['cargo_id' => $conductor->id]);
             $this->marvin->update(['cargo_id' => $conductor->id]);
-            $repartidor = Cargo::firstOrCreate(['nombre' => 'Repartidor']);
-            $this->kevin->update(['cargo_id' => $repartidor->id]);
-            $this->elvin->update(['cargo_id' => $repartidor->id]);
+            $ayudante = Cargo::firstOrCreate(['nombre' => 'Ayudante']);
+            $this->kevin->update(['cargo_id' => $ayudante->id]);
+            $this->elvin->update(['cargo_id' => $ayudante->id]);
 
             foreach (['Programada', 'En curso', 'De regreso', 'Finalizada', 'Cancelada'] as $nombre) {
                 EstadoRuta::create(['nombre' => $nombre]);
             }
             $this->conductor = RolRuta::create(['nombre' => 'Conductor']);
-            $this->repartidor = RolRuta::create(['nombre' => 'Repartidor']);
+            $this->ayudante = RolRuta::create(['nombre' => 'Ayudante']);
             $tipo = TipoVehiculo::create(['nombre' => 'Camión']);
             $crear = fn ($placa) => app(VehiculoService::class)->crear([
                 'tipo_vehiculo_id' => $tipo->id, 'marca' => 'Isuzu', 'modelo' => 'NPR', 'placa' => $placa,
@@ -119,7 +119,7 @@ trait ConRutas
             'fecha' => today()->toDateString(),
             'observacion' => 'Zona norte',
             'conductor_id' => $this->rosa->id,
-            'repartidores' => [$this->kevin->id],
+            'ayudantes' => [$this->kevin->id],
         ], $cambios);
     }
 }

@@ -47,7 +47,7 @@ class InicializacionSistemaTest extends TestCase
         $this->assertSame($admin->id, $admin->empleado->persona->created_by);
         $this->assertSame($admin->id, $admin->rol->created_by);
 
-        $this->assertSame(7, Cargo::count());
+        $this->assertSame(6, Cargo::count());
         $this->assertSame(3, Rol::count());
         $this->assertFalse(Auth::check(), 'El seeder no debe dejar un actor autenticado.');
     }
@@ -58,7 +58,7 @@ class InicializacionSistemaTest extends TestCase
         $this->seed();
 
         $this->assertSame(1, User::count());
-        $this->assertSame(7, Cargo::count());
+        $this->assertSame(6, Cargo::count());
     }
 
     public function test_el_administrador_puede_iniciar_sesion_en_la_api(): void

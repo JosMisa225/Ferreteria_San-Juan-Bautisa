@@ -184,7 +184,7 @@ class PedidosSeeder extends Seeder
         if ($dia) {
             Carbon::setTestNow($dia->copy()->setTime(10, 0));
         }
-        // Lo marca quien corre el seeder, como bodega con lo que reportan los repartidores.
+        // Lo marca quien corre el seeder, como bodega con lo que reportan los ayudantes.
         $entregado
             ? $this->pedidos->entregar($pedido->id)
             : $this->pedidos->noRecibido($pedido->id, 'Nadie en casa; el vecino no quiso recibirlo.');
@@ -230,7 +230,7 @@ class PedidosSeeder extends Seeder
             'fecha' => today()->toDateString(),
             'observacion' => self::RUTA_HOY,
             'conductor_id' => $this->empleadoPorDni('0601199300806'),
-            'repartidores' => [$this->empleadoPorDni('0601200100805')],
+            'ayudantes' => [$this->empleadoPorDni('0601200100805')],
         ]);
     }
 }

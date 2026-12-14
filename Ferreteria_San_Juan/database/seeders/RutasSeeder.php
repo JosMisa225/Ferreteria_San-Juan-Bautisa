@@ -29,10 +29,10 @@ class RutasSeeder extends Seeder
     /** Conductor. */
     private const MARVIN = '0601199300806';
 
-    /** Repartidor (los ayudantes trabajan en bodega y no salen en ruta). */
+    /** Ayudante: sale en las rutas a entregar. */
     private const ELVIN = '0601199800807';
 
-    /** [días desde hoy, ¿se cancela?, placa, DNI del conductor, DNI de repartidores, observación] */
+    /** [días desde hoy, ¿se cancela?, placa, DNI del conductor, DNI de ayudantes, observación] */
     private const RUTAS = [
         [-3, false, 'HAA0001', self::ROSA, [self::KEVIN], '[Prueba 1] Entrega de cemento y arena en Choluteca centro'],
         [-1, false, 'MAA0001', self::ROSA, [self::ELVIN], '[Prueba 2] Entrega rápida de accesorios eléctricos'],
@@ -52,7 +52,7 @@ class RutasSeeder extends Seeder
         try {
             Auth::setUser($admin);
 
-            foreach (self::RUTAS as [$dias, $cancelar, $placa, $dniConductor, $dniRepartidores, $observacion]) {
+            foreach (self::RUTAS as [$dias, $cancelar, $placa, $dniConductor, $dniAyudantes, $observacion]) {
                 if (Ruta::withTrashed()->where('observacion', $observacion)->exists()) {
                     continue;
                 }
@@ -63,7 +63,7 @@ class RutasSeeder extends Seeder
                     'fecha' => $fecha->toDateString(),
                     'observacion' => $observacion,
                     'conductor_id' => $this->empleado($dniConductor),
-                    'repartidores' => array_map(fn ($dni) => $this->empleado($dni), $dniRepartidores),
+                    'ayudantes' => array_map(fn ($dni) => $this->empleado($dni), $dniAyudantes),
                 ]);
 
                 if ($cancelar) {

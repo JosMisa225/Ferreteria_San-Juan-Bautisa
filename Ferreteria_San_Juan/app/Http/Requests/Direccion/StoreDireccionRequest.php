@@ -32,7 +32,7 @@ class StoreDireccionRequest extends FormRequest
     protected function reglasDireccion(): array
     {
         return [
-            // Deben llevar palabras: «12345» o «....» no orientan al repartidor.
+            // Deben llevar palabras: «12345» o «....» no orientan a quien entrega.
             'direccion' => ['required', 'string', 'min:5', 'max:255', 'regex:/\p{L}/u'],
             'referencia' => ['nullable', 'string', 'min:3', 'max:255', 'regex:/\p{L}/u'],
             'ciudad' => ['required', 'string', 'min:3', 'max:100', "regex:/^[\p{L} .'-]+$/u"],

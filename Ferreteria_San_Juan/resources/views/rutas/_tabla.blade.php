@@ -28,14 +28,14 @@
             </thead>
             <tbody>
                 @foreach ($rutas as $ruta)
-                    @php($repartidores = $ruta->personal->count() - ($ruta->conductor() ? 1 : 0))
+                    @php($ayudantes = $ruta->personal->count() - ($ruta->conductor() ? 1 : 0))
                     <tr>
                         <td class="font-mono">{{ $ruta->codigo }}</td>
                         <td class="whitespace-nowrap">{{ $ruta->fecha?->format('d/m/Y') }}</td>
                         <td><span class="placa">{{ $ruta->vehiculo?->placa }}</span></td>
                         <td>
                             {{ $ruta->conductor()?->nombreEmpleado() ?? 'Sin conductor' }}
-                            @if ($repartidores > 0)<span class="text-tinta-suave">+ {{ $repartidores }} {{ $repartidores === 1 ? 'repartidor' : 'repartidores' }}</span>@endif
+                            @if ($ayudantes > 0)<span class="text-tinta-suave">+ {{ $ayudantes }} {{ $ayudantes === 1 ? 'ayudante' : 'ayudantes' }}</span>@endif
                         </td>
                         <td>{{ $ruta->hora_salida?->format('H:i') ?? '—' }}</td>
                         <td>{{ $ruta->hora_regreso?->format('H:i') ?? '—' }}</td>

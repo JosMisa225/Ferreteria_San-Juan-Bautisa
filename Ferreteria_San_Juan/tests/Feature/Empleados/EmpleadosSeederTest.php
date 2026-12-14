@@ -31,7 +31,7 @@ class EmpleadosSeederTest extends TestCase
         $this->assertSame(1, User::count()); // ninguna cuenta nueva
         $this->assertSame(7, Empleado::doesntHave('usuario')->count());
         $this->assertSame(
-            ['Bodeguero', 'Cajero', 'Conductor', 'Conductor', 'Repartidor', 'Repartidor', 'Vendedor'],
+            ['Ayudante', 'Ayudante', 'Bodeguero', 'Cajero', 'Conductor', 'Conductor', 'Vendedor'],
             Empleado::doesntHave('usuario')->with('cargo')->get()->pluck('cargo.nombre')->sort()->values()->all(),
         );
         $this->assertSame(0, Empleado::doesntHave('usuario')->where('created_by', '!=', $admin->id)->count());

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Ferretería San Juan Bautista - API",
-    "description": "API protegida con Laravel Sanctum.\n\n1. Ajuste la variable base_url (por defecto http://localhost:8000/api).\n2. Ejecute Autenticación > Login con un usuario existente. El script de prueba guarda el token en la variable token.\n3. Las demás peticiones envían Authorization: Bearer {{token}}.\n\nEl token dura 2 horas. No guarde tokens reales ni contraseñas en esta colección.\n\nCada rol usa solo sus módulos: si no tiene permiso, la API responde 403 «Su rol no tiene permiso para esta acción.» El Administrador puede todo; la lista está en config/permisos.php. Roles: Administrador, Cajero y Bodeguero. El rol sale del cargo del empleado; Vendedor, Conductor, Repartidor y Ayudante no tienen cuenta (bodega marca las entregas con lo que reportan los repartidores).",
+    "description": "API protegida con Laravel Sanctum.\n\n1. Ajuste la variable base_url (por defecto http://localhost:8000/api).\n2. Ejecute Autenticación > Login con un usuario existente. El script de prueba guarda el token en la variable token.\n3. Las demás peticiones envían Authorization: Bearer {{token}}.\n\nEl token dura 2 horas. No guarde tokens reales ni contraseñas en esta colección.\n\nCada rol usa solo sus módulos: si no tiene permiso, la API responde 403 «Su rol no tiene permiso para esta acción.» El Administrador puede todo; la lista está en config/permisos.php. Roles: Administrador, Cajero y Bodeguero. El rol sale del cargo del empleado; Vendedor, Conductor y Ayudante no tienen cuenta (bodega marca las entregas con lo que reportan los ayudantes).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -4352,7 +4352,7 @@
     },
     {
       "name": "Rutas",
-      "description": "Rutas de reparto con su vehículo y personal (conductor, repartidores y ayudantes). Programada → En curso → De regreso (sola, cuando todas sus entregas están marcadas) → Finalizada; o Programada → Cancelada. Para iniciar debe llevar al menos un pedido. Búsqueda q (código, placa, personal, observación), filtros estado_ruta_id, vehiculo_id, fecha_desde, fecha_hasta y ver=eliminados.",
+      "description": "Rutas de reparto con su vehículo y personal (conductor, ayudantes y ayudantes). Programada → En curso → De regreso (sola, cuando todas sus entregas están marcadas) → Finalizada; o Programada → Cancelada. Para iniciar debe llevar al menos un pedido. Búsqueda q (código, placa, personal, observación), filtros estado_ruta_id, vehiculo_id, fecha_desde, fecha_hasta y ver=eliminados.",
       "item": [
         {
           "name": "Listar rutas",
@@ -4479,7 +4479,7 @@
                 }
               ]
             },
-            "description": "Estados, y vehículos, conductores y repartidores (filtrados por cargo, ver config/ferreteria.php) con «ocupado»: el código de la ruta programada o en curso en que ya van esa fecha, o null si están libres."
+            "description": "Estados, y vehículos, conductores y ayudantes (filtrados por cargo, ver config/ferreteria.php) con «ocupado»: el código de la ruta programada o en curso en que ya van esa fecha, o null si están libres."
           },
           "response": []
         },
@@ -4532,9 +4532,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona norte\",\n    \"conductor_id\": 5,\n    \"repartidores\": [\n        6\n    ],\n    \"pedidos\": [\n        1\n    ]\n}"
+              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona norte\",\n    \"conductor_id\": 5,\n    \"ayudantes\": [\n        6\n    ],\n    \"pedidos\": [\n        1\n    ]\n}"
             },
-            "description": "201. Código, estado y horas los asigna el servidor. La fecha no puede ser anterior a hoy. conductor_id es obligatorio (cargo Conductor) y lleva de 1 a 4 repartidores (cargo Repartidor; los ayudantes trabajan en bodega), sin repetir: sin conductor, o con el conductor solo, no hay viaje. Ni el vehículo ni el personal pueden ir en otra ruta programada o en curso ese día. Un usuario con rol Repartidor solo ve las rutas en las que participa. pedidos (opcional): pedidos a domicilio Recibidos, Preparando o No recibidos, todos de la misma ciudad (la ruta va a esa ciudad) y sin otra ruta pendiente."
+            "description": "201. Código, estado y horas los asigna el servidor. La fecha no puede ser anterior a hoy. conductor_id es obligatorio (cargo Conductor) y lleva de 1 a 4 ayudantes (cargo Ayudante), sin repetir: sin conductor, o con el conductor solo, no hay viaje. Ni el vehículo ni el personal pueden ir en otra ruta programada o en curso ese día. pedidos (opcional): pedidos a domicilio Recibidos, Preparando o No recibidos, todos de la misma ciudad (la ruta va a esa ciudad) y sin otra ruta pendiente."
           },
           "response": [
             {
@@ -4577,7 +4577,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona sur\",\n    \"conductor_id\": 5,\n    \"repartidores\": [\n        6\n    ],\n    \"pedidos\": [\n        1\n    ]\n}"
+              "raw": "{\n    \"vehiculo_id\": 3,\n    \"fecha\": \"2027-01-15\",\n    \"observacion\": \"Entregas zona sur\",\n    \"conductor_id\": 5,\n    \"ayudantes\": [\n        6\n    ],\n    \"pedidos\": [\n        1\n    ]\n}"
             },
             "description": "Reemplazo completo, personal incluido. Solo rutas programadas. La propia ruta no cuenta como ocupación. pedidos deja exactamente esos pedidos en la ruta (los que se quitan quedan libres); si no se envía, no cambian."
           },
@@ -5112,7 +5112,7 @@
                 "entregar"
               ]
             },
-            "description": "A domicilio: solo En ruta con la ruta en curso; lo marca bodega (o el administrador) con lo que reportan los repartidores. Retiro en tienda: Preparando; lo entrega el cajero o el bodeguero. Genera la venta si se paga al recibir. 403 si a su rol no le toca."
+            "description": "A domicilio: solo En ruta con la ruta en curso; lo marca bodega (o el administrador) con lo que reportan los ayudantes. Retiro en tienda: Preparando; lo entrega el cajero o el bodeguero. Genera la venta si se paga al recibir. 403 si a su rol no le toca."
           },
           "response": [
             {
@@ -5158,7 +5158,7 @@
                 "no-recibido"
               ]
             },
-            "description": "Solo En ruta, con su ruta en curso. Lo marca bodega (o el administrador) con lo que reportan los repartidores. observacion: opcional, máx. 255. El pedido queda No recibido: sin entregar ni cobrar, con los productos apartados; bodega puede agregarlo a otra ruta (campo pedidos de PUT /rutas/{id}) o cancelarlo (devuelve los productos). Cuando todas las entregas de la ruta tienen resultado, la ruta pasa a De regreso."
+            "description": "Solo En ruta, con su ruta en curso. Lo marca bodega (o el administrador) con lo que reportan los ayudantes. observacion: opcional, máx. 255. El pedido queda No recibido: sin entregar ni cobrar, con los productos apartados; bodega puede agregarlo a otra ruta (campo pedidos de PUT /rutas/{id}) o cancelarlo (devuelve los productos). Cuando todas las entregas de la ruta tienen resultado, la ruta pasa a De regreso."
           },
           "response": []
         },
@@ -5356,7 +5356,7 @@
                 "empleados"
               ]
             },
-            "description": "201. La cuenta (usuario, email, password) es obligatoria si el cargo da acceso al sistema; para los demás se ignora. El rol no se envía: sale del cargo (Administrador, Cajero, Bodeguero). Vendedor, Conductor, Repartidor y Ayudante no tienen cuenta. Si el DNI ya es de otra persona responde 422; para usarla sin cambiar sus datos, repita el DNI en confirmar_dni. Primer nombre, primer apellido y fecha de nacimiento (mayor de 18 años) son obligatorios; segundo nombre y segundo apellido, opcionales."
+            "description": "201. La cuenta (usuario, email, password) es obligatoria si el cargo da acceso al sistema; para los demás se ignora. El rol no se envía: sale del cargo (Administrador, Cajero, Bodeguero). Vendedor, Conductor y Ayudante no tienen cuenta. Si el DNI ya es de otra persona responde 422; para usarla sin cambiar sus datos, repita el DNI en confirmar_dni. Primer nombre, primer apellido y fecha de nacimiento (mayor de 18 años) son obligatorios; segundo nombre y segundo apellido, opcionales."
           },
           "response": [
             {

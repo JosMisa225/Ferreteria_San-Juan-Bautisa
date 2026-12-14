@@ -1,11 +1,11 @@
 {{--
-    Campos de la ruta (crear y editar). Vehículo, conductor y repartidores se listan según la fecha: solo
+    Campos de la ruta (crear y editar). Vehículo, conductor y ayudantes se listan según la fecha: solo
     aparece lo libre ese día (lo que va en otra ruta abierta no se muestra), más lo ya elegido en esta ruta.
     Al cambiar la fecha, resources/js/ruta-form.js pide de nuevo la disponibilidad y CONSERVA lo elegido (si
     quedó ocupado se marca; el servidor lo rechaza al guardar). Los pedidos se agregan aquí, en la ruta: solo de una ciudad (RutaQuery::pedidosDisponibles).
 --}}
 @php
-    $maximo = \App\Http\Requests\Ruta\StoreRutaRequest::MAX_REPARTIDORES;
+    $maximo = \App\Http\Requests\Ruta\StoreRutaRequest::MAX_AYUDANTES;
     $consulta = app(\App\Queries\RutaQuery::class);
     $fecha = old('fecha', $ruta->fecha?->toDateString());
     $fechaValida = is_string($fecha) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) ? $fecha : null;
@@ -13,7 +13,7 @@
     $conductorActual = $ruta->conductor()?->empleado_id;
     $vehiculoElegido = (string) old('vehiculo_id', $ruta->vehiculo_id);
     $conductorElegido = (string) old('conductor_id', $conductorActual);
-    $repartidoresElegidos = old('repartidores', $ruta->personal->pluck('empleado_id')->reject(fn ($id) => $id === $conductorActual)->all());
+    $ayudantesElegidos = old('ayudantes', $ruta->personal->pluck('empleado_id')->reject(fn ($id) => $id === $conductorActual)->all());
     $pedidosElegidos = old('pedidos', $ruta->exists ? \App\Models\EntregaRuta::where('ruta_id', $ruta->id)->pendientes()->pluck('pedido_id')->all() : []);
     // Solo lo libre; lo ya elegido se conserva aunque esté ocupado (se marca y el servidor explica el choque al guardar).
     $etiqueta = fn ($item) => $item['texto'].($item['ocupado'] ? " — ocupado en {$item['ocupado']}" : '');
@@ -21,7 +21,7 @@
         ->filter(fn ($item) => ! $item['ocupado'] || in_array((string) $item['id'], $elegidos, true))->values();
     $vehiculos = $soloLibres($libres['vehiculos'], [$vehiculoElegido]);
     $conductores = $soloLibres($libres['conductores'], [$conductorElegido]);
-    $repartidores = $soloLibres($libres['repartidores'], array_map('strval', (array) $repartidoresElegidos));
+    $ayudantes = $soloLibres($libres['ayudantes'], array_map('strval', (array) $ayudantesElegidos));
     $vacio = fn ($items) => $items->isEmpty() ? '— Ninguno libre ese día —' : '— Seleccione —';
 @endphp
 
@@ -64,10 +64,10 @@
     </div>
 
     <div>
-        <label for="repartidores" class="etiqueta">Repartidores <span class="text-red-600" aria-hidden="true">*</span> <span class="font-normal text-tinta-suave">(hasta {{ $maximo }})</span></label>
-        <x-seleccion-lista name="repartidores" id="repartidores" data-lista="repartidores" :opciones="$repartidores" :elegidos="$repartidoresElegidos"
-                           :maximo="$maximo" placeholder="Agregar repartidor…" vacio="Ningún repartidor elegido."
-                           :error="$errors->first('repartidores') ?: $errors->first('repartidores.*')" />
+        <label for="ayudantes" class="etiqueta">Ayudantes <span class="text-red-600" aria-hidden="true">*</span> <span class="font-normal text-tinta-suave">(hasta {{ $maximo }})</span></label>
+        <x-seleccion-lista name="ayudantes" id="ayudantes" data-lista="ayudantes" :opciones="$ayudantes" :elegidos="$ayudantesElegidos"
+                           :maximo="$maximo" placeholder="Agregar ayudante…" vacio="Ningún ayudante elegido."
+                           :error="$errors->first('ayudantes') ?: $errors->first('ayudantes.*')" />
     </div>
 </div>
 </x-seccion>

@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasOneThrough;
  *
  * Quién hace cada paso (rolPuede): el cajero registra; el bodeguero prepara y
  * arma las rutas y marca la entrega a domicilio según lo que reportan los
- * repartidores al regresar. En
+ * ayudantes al regresar. En
  * retiro en tienda, cajero y bodeguero preparan y entregan.
  *
  * desde_venta: true si entrega una venta ya pagada en la tienda (lo pone el
@@ -137,7 +137,7 @@ class Pedido extends ModelBase
      * ¿Este usuario puede hacer este paso con el pedido? Además del permiso de
      * la ruta (config/permisos.php), depende del tipo de entrega:
      * - preparar / regresar: bodega; el cajero solo en retiro en tienda.
-     * - entregar: a domicilio, bodega (anota lo que reportan los repartidores al
+     * - entregar: a domicilio, bodega (anota lo que reportan los ayudantes al
      *   regresar); en tienda, cajero o bodeguero.
      * - no-recibido: solo a domicilio, bodega.
      * - ruta (asignar): bodega, nunca el cajero.

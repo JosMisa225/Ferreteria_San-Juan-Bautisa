@@ -254,14 +254,14 @@ class EmpleadoApiTest extends TestCase
 
     public function test_el_rol_sale_del_cargo_y_vendedor_conductor_y_ayudante_no_tienen_cuenta(): void
     {
-        [$bodeguero, $vendedor, $ayudante, $rolCajero, $conductor, $repartidor] = (function () {
+        [$bodeguero, $vendedor, $ayudante, $rolCajero, $conductor] = (function () {
             Auth::setUser($this->admin);
             try {
                 Rol::firstOrCreate(['nombre' => 'Bodeguero']);
 
                 return [Cargo::firstOrCreate(['nombre' => 'Bodeguero']), Cargo::firstOrCreate(['nombre' => 'Vendedor']),
                     Cargo::firstOrCreate(['nombre' => 'Ayudante']), Rol::firstOrCreate(['nombre' => 'Cajero']),
-                    Cargo::firstOrCreate(['nombre' => 'Conductor']), Cargo::firstOrCreate(['nombre' => 'Repartidor'])];
+                    Cargo::firstOrCreate(['nombre' => 'Conductor'])];
             } finally {
                 Auth::forgetGuards();
             }
@@ -272,8 +272,8 @@ class EmpleadoApiTest extends TestCase
         $data = $this->crear(['cargo_id' => $bodeguero->id, 'rol_id' => $rolCajero->id]);
         $this->assertSame('Bodeguero', $data['cuenta']['rol']['nombre']);
 
-        // Vendedor, Conductor, Repartidor y Ayudante nunca tienen cuenta: aunque se envíen datos de cuenta, no se crea.
-        foreach ([$vendedor, $ayudante, $conductor, $repartidor] as $i => $cargo) {
+        // Vendedor, Conductor y Ayudante nunca tienen cuenta: aunque se envíen datos de cuenta, no se crea.
+        foreach ([$vendedor, $ayudante, $conductor] as $i => $cargo) {
             $sinCuenta = $this->crear(['dni' => '060119990020'.$i, 'correo' => null, 'cargo_id' => $cargo->id, 'usuario' => 'sin'.$i, 'email' => "sin{$i}@ferreteria.test", 'crear_cuenta' => true]);
             $this->assertNull($sinCuenta['cuenta']);
             $this->assertFalse(User::where('name', 'sin'.$i)->exists());

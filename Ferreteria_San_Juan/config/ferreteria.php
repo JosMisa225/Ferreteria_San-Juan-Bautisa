@@ -33,12 +33,12 @@ return [
 
     /*
     | Quién puede ir en una ruta, según su cargo (nombres de la tabla cargos).
-    | El bodeguero se queda en bodega; el ayudante va a cargar y descargar.
+    | El bodeguero se queda en bodega; el ayudante puede quedarse en bodega o salir
+    | en las rutas a entregar los pedidos.
     */
     'rutas' => [
         'cargos_conductor' => ['Conductor'],
-        // Solo repartidores: los ayudantes trabajan en bodega (cargan y descargan), no salen en ruta.
-        'cargos_repartidor' => ['Repartidor'],
+        'cargos_ayudante' => ['Ayudante'],
     ],
 
     /*

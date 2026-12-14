@@ -67,7 +67,7 @@ class PedidoController extends Controller
         return new PedidoResource($this->servicio->preparar($pedido));
     }
 
-    /** POST /api/pedidos/{id}/entregar — a domicilio: bodega, según lo que reportan los repartidores; en tienda: cajero o bodeguero. */
+    /** POST /api/pedidos/{id}/entregar — a domicilio: bodega, según lo que reportan los ayudantes; en tienda: cajero o bodeguero. */
     public function entregar(int $pedido): PedidoResource
     {
         return new PedidoResource($this->servicio->entregar($pedido));

@@ -27,7 +27,7 @@ use Illuminate\Validation\ValidationException;
  * - La ruta de un pedido es un viaje en entregas_ruta. «En ruta» lo pone
  *   RutaService al iniciar la ruta.
  * - Bodega marca cada viaje (Entregado o No recibido) con lo que reportan los
- *   repartidores al regresar. Cuando todos los de la ruta tienen resultado, la
+ *   ayudantes al regresar. Cuando todos los de la ruta tienen resultado, la
  *   ruta pasa sola a «De regreso».
  * - Al entregar un pedido que se paga al recibir, se genera su venta.
  * - Quién hace cada paso lo decide Pedido::rolPuede (403 si no le toca).
@@ -186,7 +186,7 @@ class PedidoService
 
     /**
      * Entregado. A domicilio: lo marca bodega mientras la ruta está en curso,
-     * según lo que reportan los repartidores. En tienda: el
+     * según lo que reportan los ayudantes. En tienda: el
      * cajero o el bodeguero, cuando ya está preparado. Genera la venta si falta.
      */
     public function entregar(int $id): Pedido
