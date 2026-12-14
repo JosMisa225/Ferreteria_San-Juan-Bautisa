@@ -87,6 +87,46 @@
                     @endif
                 </p>
             </x-ficha-seccion>
+
+            {{-- Los proveedores se relacionan por categoría: aquí salen los que surten la de este producto. --}}
+            <x-ficha-seccion titulo="Proveedores" icono="empresa">
+                @if ($ultimaCompra)
+                    <x-slot:accion>
+                        <span class="text-sm text-tinta-suave">
+                            Última compra: <span class="tabular-nums">{{ $ultimaCompra->compra->fecha->format('d/m/Y') }}</span>
+                            a <span class="font-mono tabular-nums text-tinta">L {{ number_format((float) $ultimaCompra->costo_unitario, 2) }}</span>
+                        </span>
+                    </x-slot:accion>
+                @endif
+
+                @forelse ($proveedores as $proveedor)
+                    @php($esUltimo = $ultimaCompra?->compra->proveedor_id === $proveedor->id)
+                    <div @class(['flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0', 'border-t border-linea' => ! $loop->first])>
+                        <div class="min-w-0">
+                            <p class="flex flex-wrap items-center gap-2 font-medium">
+                                @can('usar', 'proveedores.show')
+                                    <a href="{{ route('proveedores.show', $proveedor->id) }}" class="enlace">{{ $proveedor->empresa->razon_social }}</a>
+                                @else
+                                    {{ $proveedor->empresa->razon_social }}
+                                @endcan
+                                @if ($esUltimo)
+                                    <span class="insignia bg-green-50 text-green-800"><x-icono nombre="listo" class="size-3.5" /> Última compra</span>
+                                @endif
+                            </p>
+                            @if ($proveedor->empresa->correo)
+                                <p class="text-sm text-tinta-suave">{{ $proveedor->empresa->correo }}</p>
+                            @endif
+                        </div>
+                        <div class="text-sm sm:text-right">
+                            @foreach ($proveedor->empresa->telefonos as $telefono)
+                                <span class="block"><a href="tel:{{ preg_replace('/\D/', '', $telefono->numero) }}" class="enlace font-mono">{{ $telefono->numero }}</a>@if ($telefono->contacto) <span class="text-tinta-suave">· {{ $telefono->contacto }}</span>@endif</span>
+                            @endforeach
+                        </div>
+                    </div>
+                @empty
+                    <p class="text-sm text-tinta-suave">Ningún proveedor surte la categoría {{ $producto->categoria?->nombre ?? 'de este producto' }}.</p>
+                @endforelse
+            </x-ficha-seccion>
         </div>
     </div>
 

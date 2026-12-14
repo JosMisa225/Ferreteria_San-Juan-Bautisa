@@ -7,6 +7,8 @@ use App\Http\Requests\Producto\IndexProductoRequest;
 use App\Http\Requests\Producto\StoreProductoRequest;
 use App\Http\Requests\Producto\UpdateProductoRequest;
 use App\Models\Categoria;
+use App\Models\Compra;
+use App\Models\DetalleCompra;
 use App\Models\EstadoProducto;
 use App\Models\Producto;
 use App\Models\UnidadMedida;
@@ -60,8 +62,21 @@ class ProductoController extends Controller
 
     public function show(int $producto): View
     {
+        $producto = Producto::with(['categoria', 'marca', 'unidadMedida', 'estadoProducto'])->findOrFail($producto);
+
         return view('productos.show', [
-            'producto' => Producto::with(['categoria', 'marca', 'unidadMedida', 'estadoProducto'])->findOrFail($producto),
+            'producto' => $producto,
+            // Quienes surten la categoría del producto: a ellos se les compra.
+            'proveedores' => $producto->categoria
+                ? $producto->categoria->proveedores()->with('empresa.telefonos')->get()->sortBy('empresa.razon_social')->values()
+                : collect(),
+            // La última compra dice a quién se le compró de verdad, y a qué costo.
+            'ultimaCompra' => DetalleCompra::with('compra')
+                ->where('producto_id', $producto->id)
+                ->whereHas('compra') // sin las compras en la papelera
+                ->orderByDesc(Compra::select('fecha')->whereColumn('compras.id', 'detalle_compra.compra_id'))
+                ->latest('id')
+                ->first(),
         ]);
     }
 
