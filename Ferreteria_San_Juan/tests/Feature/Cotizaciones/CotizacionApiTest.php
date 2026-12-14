@@ -63,7 +63,7 @@ class CotizacionApiTest extends TestCase
             ['producto_id' => $this->martillo->id, 'cantidad' => '0', 'precio_unitario' => '-1'],
             ['producto_id' => $this->martillo->id, 'cantidad' => '1', 'precio_unitario' => '1'],
         ]]))->assertUnprocessable()->assertJsonValidationErrors([
-            'detalles.0.cantidad', 'detalles.0.precio_unitario', 'detalles.0.producto_id',
+            'detalles.0.cantidad', 'detalles.0.producto_id',
         ]);
 
         // Producto en la papelera: no se puede cotizar.
@@ -87,15 +87,15 @@ class CotizacionApiTest extends TestCase
         ]))->assertOk()->json('data');
 
         $this->assertSame('Aprobada', $data['estado']['nombre']);
-        $this->assertSame('690.00', $data['total']);
+        $this->assertSame('720.00', $data['total']); // 3 × 240: el precio enviado (230) se ignora
         $this->assertCount(1, $data['detalles']);
         $this->assertNull($data['observacion']);
         $this->assertSame($editor->id, $data['updated_by']);
         // Las líneas anteriores quedan en la papelera con su responsable.
         $this->assertSame(2, DetalleCotizacion::onlyTrashed()->where('deleted_by', $editor->id)->count());
 
-        $this->assertSame('103.50', $data['impuesto']);
-        $this->assertSame('793.50', $data['total_con_isv']);
+        $this->assertSame('108.00', $data['impuesto']);
+        $this->assertSame('828.00', $data['total_con_isv']);
 
         // Ya no está pendiente: no se puede editar.
         $this->putJson("/api/cotizaciones/{$id}", $this->datosCotizacion(['estado_cotizacion_id' => $this->estado('Pendiente')->id]))

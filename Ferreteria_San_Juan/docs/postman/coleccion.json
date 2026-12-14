@@ -2124,7 +2124,7 @@
     },
     {
       "name": "Cotizaciones",
-      "description": "CRUD de cotizaciones con sus líneas (auth:sanctum, 60/min). El servidor asigna código (COT-000001…), empleado (el del token), estado inicial Pendiente, total y auditoría. Solo se editan las Pendientes; 'Vendida' la asigna Ventas y no se puede eliminar.",
+      "description": "CRUD de cotizaciones con sus líneas (auth:sanctum, 60/min). El servidor asigna código (COT-000001…), empleado (el del token), estado inicial Pendiente, el precio de cada línea (precio de venta del producto; no se envía), total y auditoría. Solo se editan las Pendientes; 'Vendida' la asigna Ventas y no se puede eliminar.",
       "item": [
         {
           "name": "Listar cotizaciones",
@@ -2314,7 +2314,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"cliente_id\": 1,\n    \"fecha\": \"2026-12-12\",\n    \"fecha_vencimiento\": \"2026-12-27\",\n    \"observacion\": \"Entrega en obra\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\",\n            \"precio_unitario\": \"185.50\"\n        },\n        {\n            \"producto_id\": 2,\n            \"cantidad\": \"1.5\",\n            \"precio_unitario\": \"240.00\"\n        }\n    ]\n}"
+              "raw": "{\n    \"cliente_id\": 1,\n    \"fecha\": \"2026-12-12\",\n    \"fecha_vencimiento\": \"2026-12-27\",\n    \"observacion\": \"Entrega en obra\",\n    \"detalles\": [\n        {\n            \"producto_id\": 1,\n            \"cantidad\": \"2\"\n        },\n        {\n            \"producto_id\": 2,\n            \"cantidad\": \"1.5\"\n        }\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/cotizaciones",
@@ -2325,7 +2325,7 @@
                 "cotizaciones"
               ]
             },
-            "description": "201. Al menos una línea; productos activos y sin repetir; cantidad > 0; vencimiento ≥ fecha."
+            "description": "201. Al menos una línea; productos activos y sin repetir; cantidad > 0; vencimiento ≥ fecha. El precio de cada línea lo pone el servidor."
           },
           "response": [
             {
@@ -2358,7 +2358,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"cliente_id\": 1,\n    \"fecha\": \"2026-12-12\",\n    \"fecha_vencimiento\": \"2026-12-27\",\n    \"observacion\": null,\n    \"estado_cotizacion_id\": 2,\n    \"detalles\": [\n        {\n            \"producto_id\": 2,\n            \"cantidad\": \"3\",\n            \"precio_unitario\": \"230.00\"\n        }\n    ]\n}"
+              "raw": "{\n    \"cliente_id\": 1,\n    \"fecha\": \"2026-12-12\",\n    \"fecha_vencimiento\": \"2026-12-27\",\n    \"observacion\": null,\n    \"estado_cotizacion_id\": 2,\n    \"detalles\": [\n        {\n            \"producto_id\": 2,\n            \"cantidad\": \"3\"\n        }\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/cotizaciones/1",

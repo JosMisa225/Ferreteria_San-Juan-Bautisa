@@ -6,7 +6,7 @@
 --}}
 @php
     $lineas = old('detalles', $cotizacion->relationLoaded('detalles')
-        ? $cotizacion->detalles->map->only(['producto_id', 'cantidad', 'precio_unitario'])->all()
+        ? $cotizacion->detalles->map->only(['producto_id', 'cantidad'])->all()
         : []);
     // Una fila vacía al final para seguir agregando (las vacías se ignoran).
     $filas = [...array_values($lineas), []];
@@ -60,7 +60,6 @@
 
     @include('ventas._lineas', ['fila' => 'cotizaciones._linea'])
     <button type="button" data-agregar-linea class="btn btn-secundario mt-3 hidden"><x-icono nombre="mas" class="size-4" /> Agregar línea</button>
-    <p class="mt-2 text-xs text-tinta-suave">Puede ajustar el precio propuesto.</p>
 
     <x-slot:pie>
         <x-resumen-documento :isv="$isv" etiqueta-total="Total cotizado" />

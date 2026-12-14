@@ -1,0 +1,484 @@
+// Ferretería San Juan Bautista: base de datos generada de la base real (14/12/2026).
+// Pegar en https://dbdiagram.io
+// Todas las tablas también tienen created_by, updated_by, deleted_by (-> users.id),
+// created_at, updated_at y deleted_at (papelera); se omiten para no repetirlas.
+
+Table anulaciones_venta {
+  id bigint(20) [pk, increment]
+  venta_id bigint(20) [unique, not null]
+  motivo varchar(255) [not null]
+}
+
+Table cai {
+  id bigint(20) [pk, increment]
+  codigo varchar(40) [unique, not null]
+  establecimiento char(3) [not null]
+  punto_emision char(3) [not null]
+  tipo_documento char(2) [not null]
+  rango_inicial int(11) [not null]
+  rango_final int(11) [not null]
+  fecha_limite_emision date [not null]
+  activo tinyint(1) [not null, default: 1]
+}
+
+Table cargos {
+  id bigint(20) [pk, increment]
+  nombre varchar(100) [unique, not null]
+}
+
+Table categorias {
+  id bigint(20) [pk, increment]
+  nombre varchar(100) [unique, not null]
+  prefijo varchar(4) [unique, not null]
+}
+
+Table categoria_proveedor {
+  id bigint(20) [pk, increment]
+  proveedor_id bigint(20) [not null]
+  categoria_id bigint(20) [not null]
+
+  indexes {
+    (proveedor_id, categoria_id) [unique]
+  }
+}
+
+Table clientes {
+  id bigint(20) [pk, increment]
+  persona_id bigint(20) [unique]
+  empresa_id bigint(20) [unique]
+}
+
+Table compras {
+  id bigint(20) [pk, increment]
+  proveedor_id bigint(20) [not null]
+  empleado_id bigint(20) [not null]
+  numero_factura_proveedor varchar(19) [not null]
+  fecha datetime [not null]
+  observacion varchar(255)
+
+  indexes {
+    (proveedor_id, numero_factura_proveedor) [unique]
+  }
+}
+
+Table cotizaciones {
+  id bigint(20) [pk, increment]
+  codigo varchar(20) [unique, not null]
+  cliente_id bigint(20) [not null]
+  empleado_id bigint(20) [not null]
+  estado_cotizacion_id bigint(20) [not null]
+  fecha date [not null]
+  fecha_vencimiento date [not null]
+  observacion text
+}
+
+Table detalle_compra {
+  id bigint(20) [pk, increment]
+  compra_id bigint(20) [not null]
+  producto_id bigint(20) [not null]
+  cantidad decimal(12,2) [not null]
+  costo_unitario decimal(10,2) [not null]
+}
+
+Table detalle_cotizacion {
+  id bigint(20) [pk, increment]
+  cotizacion_id bigint(20) [not null]
+  producto_id bigint(20) [not null]
+  cantidad decimal(12,2) [not null]
+  precio_unitario decimal(10,2) [not null]
+}
+
+Table detalle_pedido {
+  id bigint(20) [pk, increment]
+  pedido_id bigint(20) [not null]
+  producto_id bigint(20) [not null]
+  cantidad decimal(12,2) [not null]
+  precio_unitario decimal(10,2) [not null]
+}
+
+Table detalle_venta {
+  id bigint(20) [pk, increment]
+  venta_id bigint(20) [not null]
+  producto_id bigint(20) [not null]
+  cantidad decimal(12,2) [not null]
+  precio_unitario decimal(10,2) [not null]
+}
+
+Table direcciones_cliente {
+  id bigint(20) [pk, increment]
+  cliente_id bigint(20) [not null]
+  direccion varchar(255) [not null]
+  referencia varchar(255)
+  ciudad varchar(100) [not null]
+}
+
+Table empleados {
+  id bigint(20) [pk, increment]
+  persona_id bigint(20) [unique, not null]
+  cargo_id bigint(20) [not null]
+  fecha_contratacion date [not null]
+}
+
+Table empresas {
+  id bigint(20) [pk, increment]
+  razon_social varchar(150) [not null]
+  rtn varchar(20) [unique, not null]
+  correo varchar(150)
+  direccion varchar(255)
+}
+
+Table entregas_ruta {
+  id bigint(20) [pk, increment]
+  ruta_id bigint(20) [not null]
+  pedido_id bigint(20) [not null]
+  estado_pedido_id bigint(20)
+  fecha_resultado datetime
+  observacion varchar(255)
+
+  indexes {
+    (ruta_id, pedido_id) [unique]
+  }
+}
+
+Table estados_cotizacion {
+  id bigint(20) [pk, increment]
+  nombre varchar(50) [unique, not null]
+}
+
+Table estados_pedido {
+  id bigint(20) [pk, increment]
+  nombre varchar(50) [unique, not null]
+}
+
+Table estados_producto {
+  id bigint(20) [pk, increment]
+  nombre varchar(50) [unique, not null]
+}
+
+Table estados_ruta {
+  id bigint(20) [pk, increment]
+  nombre varchar(50) [unique, not null]
+}
+
+Table estados_venta {
+  id bigint(20) [pk, increment]
+  nombre varchar(50) [unique, not null]
+}
+
+Table facturas {
+  id bigint(20) [pk, increment]
+  venta_id bigint(20) [unique, not null]
+  cai_id bigint(20) [not null]
+  correlativo int(11) [not null]
+  fecha_emision datetime [not null]
+
+  indexes {
+    (cai_id, correlativo) [unique]
+  }
+}
+
+Table marcas {
+  id bigint(20) [pk, increment]
+  nombre varchar(100) [unique, not null]
+}
+
+Table marcas_vehiculo {
+  id bigint(20) [pk, increment]
+  nombre varchar(50) [unique, not null]
+}
+
+Table metodos_pago {
+  id bigint(20) [pk, increment]
+  nombre varchar(50) [unique, not null]
+}
+
+Table modelos_vehiculo {
+  id bigint(20) [pk, increment]
+  marca_vehiculo_id bigint(20) [not null]
+  tipo_vehiculo_id bigint(20) [not null]
+  nombre varchar(50) [not null]
+
+  indexes {
+    (marca_vehiculo_id, nombre) [unique]
+  }
+}
+
+Table movimientos_inventario {
+  id bigint(20) [pk, increment]
+  producto_id bigint(20) [not null]
+  tipo_movimiento_id bigint(20) [not null]
+  empleado_id bigint(20) [not null]
+  cantidad decimal(12,2) [not null]
+  compra_id bigint(20)
+  venta_id bigint(20)
+  pedido_id bigint(20)
+  observacion varchar(255)
+  fecha datetime [not null]
+}
+
+Table pedidos {
+  id bigint(20) [pk, increment]
+  codigo varchar(20) [unique, not null]
+  cliente_id bigint(20) [not null]
+  tipo_entrega_id bigint(20) [not null]
+  empleado_id bigint(20) [not null]
+  estado_pedido_id bigint(20) [not null]
+  venta_id bigint(20)
+  desde_venta tinyint(1) [not null, default: 0]
+  metodo_pago_id bigint(20)
+  direccion_cliente_id bigint(20)
+  fecha datetime [not null]
+  fecha_entrega_estimada datetime
+  fecha_entrega datetime
+  costo_envio decimal(10,2) [not null, default: 0.00]
+  observacion text
+}
+
+Table personas {
+  id bigint(20) [pk, increment]
+  dni varchar(15) [unique]
+  rtn varchar(20) [unique]
+  primer_nombre varchar(50) [not null]
+  segundo_nombre varchar(50)
+  primer_apellido varchar(50) [not null]
+  segundo_apellido varchar(50)
+  fecha_nacimiento date
+  sexo char(1)
+  correo varchar(150) [unique]
+}
+
+Table productos {
+  id bigint(20) [pk, increment]
+  codigo varchar(30) [unique, not null]
+  nombre varchar(150) [not null]
+  descripcion text
+  categoria_id bigint(20) [not null]
+  marca_id bigint(20)
+  modelo varchar(50)
+  medida varchar(50)
+  unidad_medida_id bigint(20) [not null]
+  estado_producto_id bigint(20) [not null]
+  precio_venta decimal(10,2) [not null]
+  existencia decimal(12,2) [not null, default: 0.00]
+  existencia_minima decimal(12,2) [not null, default: 0.00]
+  imagen varchar(255)
+}
+
+Table proveedores {
+  id bigint(20) [pk, increment]
+  empresa_id bigint(20) [unique, not null]
+}
+
+Table roles {
+  id bigint(20) [pk, increment]
+  nombre varchar(50) [unique, not null]
+}
+
+Table roles_ruta {
+  id bigint(20) [pk, increment]
+  nombre varchar(50) [unique, not null]
+}
+
+Table rutas {
+  id bigint(20) [pk, increment]
+  codigo varchar(20) [unique, not null]
+  vehiculo_id bigint(20) [not null]
+  estado_ruta_id bigint(20) [not null]
+  fecha date [not null]
+  hora_salida datetime
+  hora_regreso datetime
+  observacion text
+}
+
+Table ruta_empleados {
+  id bigint(20) [pk, increment]
+  ruta_id bigint(20) [not null]
+  empleado_id bigint(20) [not null]
+  rol_ruta_id bigint(20) [not null]
+
+  indexes {
+    (ruta_id, empleado_id) [unique]
+  }
+}
+
+Table telefonos {
+  id bigint(20) [pk, increment]
+  persona_id bigint(20)
+  empresa_id bigint(20)
+  numero varchar(20) [not null]
+  contacto varchar(100)
+}
+
+Table tipos_entrega {
+  id bigint(20) [pk, increment]
+  nombre varchar(50) [unique, not null]
+}
+
+Table tipos_movimiento {
+  id bigint(20) [pk, increment]
+  nombre varchar(60) [unique, not null]
+  naturaleza "enum('entrada','salida')" [not null]
+}
+
+Table tipos_vehiculo {
+  id bigint(20) [pk, increment]
+  nombre varchar(50) [unique, not null]
+}
+
+Table unidades_medida {
+  id bigint(20) [pk, increment]
+  nombre varchar(50) [unique, not null]
+  abreviatura varchar(10) [unique, not null]
+}
+
+Table users {
+  id bigint(20) [pk, increment]
+  name varchar(255) [not null]
+  email varchar(255) [unique, not null]
+  email_verified_at timestamp
+  password varchar(255) [not null]
+  remember_token varchar(100)
+  empleado_id bigint(20) [unique, not null]
+  rol_id bigint(20) [not null]
+}
+
+Table vehiculos {
+  id bigint(20) [pk, increment]
+  modelo_vehiculo_id bigint(20) [not null]
+  placa varchar(15) [unique, not null]
+  anio smallint(6)
+  color varchar(30)
+}
+
+Table ventas {
+  id bigint(20) [pk, increment]
+  cliente_id bigint(20)
+  empleado_id bigint(20) [not null]
+  metodo_pago_id bigint(20) [not null]
+  estado_venta_id bigint(20) [not null]
+  cotizacion_id bigint(20) [unique]
+  fecha datetime [not null]
+  subtotal decimal(12,2) [not null]
+  impuesto decimal(12,2) [not null]
+  total decimal(12,2) [not null]
+  monto_recibido decimal(12,2)
+  referencia_pago varchar(60)
+  observacion varchar(255)
+}
+
+Ref: anulaciones_venta.venta_id - ventas.id
+Ref: categoria_proveedor.categoria_id > categorias.id
+Ref: categoria_proveedor.proveedor_id > proveedores.id
+Ref: clientes.empresa_id - empresas.id
+Ref: clientes.persona_id - personas.id
+Ref: compras.empleado_id > empleados.id
+Ref: compras.proveedor_id > proveedores.id
+Ref: cotizaciones.cliente_id > clientes.id
+Ref: cotizaciones.empleado_id > empleados.id
+Ref: cotizaciones.estado_cotizacion_id > estados_cotizacion.id
+Ref: detalle_compra.compra_id > compras.id
+Ref: detalle_compra.producto_id > productos.id
+Ref: detalle_cotizacion.cotizacion_id > cotizaciones.id
+Ref: detalle_cotizacion.producto_id > productos.id
+Ref: detalle_pedido.pedido_id > pedidos.id
+Ref: detalle_pedido.producto_id > productos.id
+Ref: detalle_venta.producto_id > productos.id
+Ref: detalle_venta.venta_id > ventas.id
+Ref: direcciones_cliente.cliente_id > clientes.id
+Ref: empleados.cargo_id > cargos.id
+Ref: empleados.persona_id - personas.id
+Ref: entregas_ruta.estado_pedido_id > estados_pedido.id
+Ref: entregas_ruta.pedido_id > pedidos.id
+Ref: entregas_ruta.ruta_id > rutas.id
+Ref: facturas.cai_id > cai.id
+Ref: facturas.venta_id - ventas.id
+Ref: modelos_vehiculo.marca_vehiculo_id > marcas_vehiculo.id
+Ref: modelos_vehiculo.tipo_vehiculo_id > tipos_vehiculo.id
+Ref: movimientos_inventario.compra_id > compras.id
+Ref: movimientos_inventario.empleado_id > empleados.id
+Ref: movimientos_inventario.pedido_id > pedidos.id
+Ref: movimientos_inventario.producto_id > productos.id
+Ref: movimientos_inventario.tipo_movimiento_id > tipos_movimiento.id
+Ref: movimientos_inventario.venta_id > ventas.id
+Ref: pedidos.cliente_id > clientes.id
+Ref: pedidos.direccion_cliente_id > direcciones_cliente.id
+Ref: pedidos.empleado_id > empleados.id
+Ref: pedidos.estado_pedido_id > estados_pedido.id
+Ref: pedidos.metodo_pago_id > metodos_pago.id
+Ref: pedidos.tipo_entrega_id > tipos_entrega.id
+Ref: pedidos.venta_id > ventas.id
+Ref: productos.categoria_id > categorias.id
+Ref: productos.estado_producto_id > estados_producto.id
+Ref: productos.marca_id > marcas.id
+Ref: productos.unidad_medida_id > unidades_medida.id
+Ref: proveedores.empresa_id - empresas.id
+Ref: rutas.estado_ruta_id > estados_ruta.id
+Ref: rutas.vehiculo_id > vehiculos.id
+Ref: ruta_empleados.empleado_id > empleados.id
+Ref: ruta_empleados.rol_ruta_id > roles_ruta.id
+Ref: ruta_empleados.ruta_id > rutas.id
+Ref: telefonos.empresa_id > empresas.id
+Ref: telefonos.persona_id > personas.id
+Ref: users.empleado_id - empleados.id
+Ref: users.rol_id > roles.id
+Ref: vehiculos.modelo_vehiculo_id > modelos_vehiculo.id
+Ref: ventas.cliente_id > clientes.id
+Ref: ventas.cotizacion_id - cotizaciones.id
+Ref: ventas.empleado_id > empleados.id
+Ref: ventas.estado_venta_id > estados_venta.id
+Ref: ventas.metodo_pago_id > metodos_pago.id
+
+TableGroup Personas {
+  personas
+  empresas
+  telefonos
+  clientes
+  direcciones_cliente
+  empleados
+  cargos
+  proveedores
+  categoria_proveedor
+  users
+  roles
+}
+
+TableGroup Productos_e_inventario {
+  productos
+  categorias
+  marcas
+  unidades_medida
+  estados_producto
+  compras
+  detalle_compra
+  movimientos_inventario
+  tipos_movimiento
+}
+
+TableGroup Ventas {
+  cotizaciones
+  detalle_cotizacion
+  estados_cotizacion
+  ventas
+  detalle_venta
+  estados_venta
+  metodos_pago
+  facturas
+  cai
+  anulaciones_venta
+}
+
+TableGroup Entregas {
+  pedidos
+  detalle_pedido
+  estados_pedido
+  tipos_entrega
+  rutas
+  ruta_empleados
+  roles_ruta
+  entregas_ruta
+  estados_ruta
+  vehiculos
+  modelos_vehiculo
+  marcas_vehiculo
+  tipos_vehiculo
+}

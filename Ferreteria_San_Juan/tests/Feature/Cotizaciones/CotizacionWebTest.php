@@ -46,7 +46,8 @@ class CotizacionWebTest extends TestCase
     public function test_formularios_y_errores_por_linea(): void
     {
         $this->actingAs($this->usuario)->get('/cotizaciones/create')
-            ->assertOk()->assertSee('name="detalles[0][producto_id]"', false)->assertSee('data-plantilla-linea', false);
+            ->assertOk()->assertSee('name="detalles[0][producto_id]"', false)->assertSee('data-plantilla-linea', false)
+            ->assertDontSee('[precio_unitario]', false); // el precio no se edita: es el del producto
 
         $this->from('/cotizaciones/create')->post('/cotizaciones', $this->datosCotizacion(['detalles' => [
             ['producto_id' => $this->martillo->id, 'cantidad' => '', 'precio_unitario' => '10'],

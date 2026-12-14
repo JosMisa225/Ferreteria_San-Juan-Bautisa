@@ -9,6 +9,7 @@ use App\Http\Requests\Proveedor\UpdateProveedorRequest;
 use App\Models\Categoria;
 use App\Models\Proveedor;
 use App\Queries\ProveedorQuery;
+use App\Services\ClienteService;
 use App\Services\ProveedorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -56,6 +57,25 @@ class ProveedorController extends Controller
         return view('proveedores.show', [
             'proveedor' => Proveedor::with(ProveedorService::RELACIONES)->findOrFail($proveedor),
         ]);
+    }
+
+    /** Registra la empresa del proveedor también como cliente y abre su ficha de cliente. */
+    public function hacerCliente(int $proveedor, ClienteService $clientes): RedirectResponse
+    {
+        $empresa = Proveedor::findOrFail($proveedor)->empresa;
+        [$cliente, $resultado] = $clientes->registrarExistente($empresa);
+
+        return redirect()->route('clientes.show', $cliente->id)
+            ->with('status', $this->avisoCliente("«{$empresa->razon_social}»", $resultado));
+    }
+
+    private function avisoCliente(string $nombre, string $resultado): string
+    {
+        return match ($resultado) {
+            'nuevo' => "{$nombre} ahora también es cliente.",
+            'restaurado' => "{$nombre} ya había sido cliente: se restauró de la papelera.",
+            default => "{$nombre} ya era cliente.",
+        };
     }
 
     public function edit(int $proveedor): View

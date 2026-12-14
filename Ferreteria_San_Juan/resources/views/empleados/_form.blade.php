@@ -44,6 +44,14 @@
         @error('sexo')<p class="campo-error">{{ $message }}</p>@enderror
     </div>
     @unless ($empleado->exists)
+        @if (($desdeCliente ?? null) && ! old('dni'))
+            {{-- Viene de la ficha de un cliente: se contrata a esa misma persona, con sus datos registrados. --}}
+            <input type="hidden" name="confirmar_dni" value="{{ $desdeCliente->dni }}">
+            <p class="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 sm:col-span-full">
+                <x-icono nombre="info" class="mt-0.5 size-4 shrink-0" />
+                {{ $desdeCliente->nombreCompleto() }} ya es cliente: se usarán sus datos registrados, sin cambiarlos.
+            </p>
+        @endif
         <x-confirmar-registrado campo="dni" class="sm:col-span-full" />
     @endunless
 </div>

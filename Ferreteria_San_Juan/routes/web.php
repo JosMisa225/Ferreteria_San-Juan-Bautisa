@@ -126,6 +126,9 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     // Proveedores (SSR). Papelera: ver=eliminados.
     Route::post('/proveedores/{proveedor}/restaurar', [ProveedorController::class, 'restore'])
         ->whereNumber('proveedor')->name('proveedores.restore');
+    // La misma empresa también como cliente (con sus datos y teléfonos).
+    Route::post('/proveedores/{proveedor}/cliente', [ProveedorController::class, 'hacerCliente'])
+        ->whereNumber('proveedor')->name('proveedores.cliente');
     Route::resource('proveedores', ProveedorController::class)
         ->parameters(['proveedores' => 'proveedor'])
         ->where(['proveedor' => '[0-9]+']);
@@ -173,6 +176,9 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     // Empleados y cuentas de acceso (SSR): solo el rol Administrador.
     Route::post('/empleados/{empleado}/restaurar', [EmpleadoController::class, 'restore'])
         ->whereNumber('empleado')->name('empleados.restore');
+    // La misma persona también como cliente (con sus datos y teléfonos).
+    Route::post('/empleados/{empleado}/cliente', [EmpleadoController::class, 'hacerCliente'])
+        ->whereNumber('empleado')->name('empleados.cliente');
     Route::resource('empleados', EmpleadoController::class)
         ->where(['empleado' => '[0-9]+']);
 });

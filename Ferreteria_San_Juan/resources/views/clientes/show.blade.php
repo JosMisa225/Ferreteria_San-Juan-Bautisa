@@ -27,6 +27,9 @@
             @if ($empresa?->proveedor)
                 <span class="insignia bg-slate-100 text-slate-700">También es proveedor</span>
             @endif
+            @if ($persona?->empleado)
+                <span class="insignia bg-slate-100 text-slate-700">También es empleado</span>
+            @endif
         </x-slot:estado>
         <x-slot:meta>
             <span class="font-mono">{{ $cliente->documento() ?? 'Sin documento' }}</span>
@@ -35,8 +38,18 @@
                     · <a href="{{ route('proveedores.show', $empresa->proveedor->id) }}" class="enlace">Ver como proveedor</a>
                 @endcan
             @endif
+            @if ($persona?->empleado)
+                @can('usar', 'empleados.show')
+                    · <a href="{{ route('empleados.show', $persona->empleado->id) }}" class="enlace">Ver como empleado</a>
+                @endcan
+            @endif
         </x-slot:meta>
         <x-slot:acciones>
+            @if ($persona && ! $persona->empleado()->withTrashed()->exists())
+                @can('usar', 'empleados.create')
+                    <a href="{{ route('empleados.create', ['cliente' => $cliente->id]) }}" class="btn btn-secundario"><x-icono nombre="usuario" class="size-4" /> Contratar como empleado</a>
+                @endcan
+            @endif
             @can('usar', 'clientes.edit')
                 <a href="{{ route('clientes.edit', $cliente->id) }}" class="btn btn-primario"><x-icono nombre="lapiz" class="size-4" /> Editar</a>
             @endcan

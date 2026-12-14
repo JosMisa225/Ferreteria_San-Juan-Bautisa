@@ -63,7 +63,7 @@ class CotizacionesSeeder extends Seeder
                     'detalles' => array_map(function (array $linea) {
                         $producto = Producto::where('codigo', $linea[0])->firstOrFail();
 
-                        return ['producto_id' => $producto->id, 'cantidad' => $linea[1], 'precio_unitario' => $producto->precio_venta];
+                        return ['producto_id' => $producto->id, 'cantidad' => $linea[1]];
                     }, $lineas),
                 ]);
 

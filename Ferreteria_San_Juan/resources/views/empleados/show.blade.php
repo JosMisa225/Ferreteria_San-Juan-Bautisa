@@ -28,12 +28,23 @@
         <x-slot:estado>
             <span class="insignia insignia-punto bg-green-50 text-green-800">Activo</span>
             <span class="insignia bg-slate-100 text-slate-700">{{ $empleado->cargo?->nombre }}</span>
+            @if ($persona?->cliente)<span class="insignia bg-slate-100 text-slate-700">También es cliente</span>@endif
         </x-slot:estado>
         <x-slot:meta>
             DNI <span class="font-mono">{{ $persona?->dni }}</span>
             @if ($antiguedad) · {{ $antiguedad }} @endif
+            @if ($persona?->cliente)
+                @can('usar', 'clientes.show') · <a href="{{ route('clientes.show', $persona->cliente->id) }}" class="enlace">Ver como cliente</a>@endcan
+            @endif
         </x-slot:meta>
         <x-slot:acciones>
+            @if ($persona && ! $persona->cliente)
+                <form method="POST" action="{{ route('empleados.cliente', $empleado->id) }}"
+                      onsubmit="return confirm('¿Registrar a este empleado también como cliente? Se usarán sus datos y teléfonos.')">
+                    @csrf
+                    <button type="submit" class="btn btn-secundario"><x-icono nombre="personas" class="size-4" /> Añadir como cliente</button>
+                </form>
+            @endif
             <a href="{{ route('empleados.edit', $empleado->id) }}" class="btn btn-primario"><x-icono nombre="lapiz" class="size-4" /> Editar</a>
             @if ($usuario?->id !== auth()->id())
                 <form method="POST" action="{{ route('empleados.destroy', $empleado->id) }}"

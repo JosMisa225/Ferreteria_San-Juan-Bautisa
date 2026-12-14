@@ -7,11 +7,14 @@ use App\Http\Requests\Empleado\IndexEmpleadoRequest;
 use App\Http\Requests\Empleado\StoreEmpleadoRequest;
 use App\Http\Requests\Empleado\UpdateEmpleadoRequest;
 use App\Models\Cargo;
+use App\Models\Cliente;
 use App\Models\Empleado;
 use App\Models\Rol;
 use App\Queries\EmpleadoQuery;
+use App\Services\ClienteService;
 use App\Services\EmpleadoService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -39,9 +42,20 @@ class EmpleadoController extends Controller
             + $this->catalogos());
     }
 
-    public function create(): View
+    /** ?cliente=ID: contratar a un cliente (persona natural) con sus datos ya registrados. */
+    public function create(Request $request): View
     {
-        return view('empleados.create', ['empleado' => new Empleado] + $this->catalogos());
+        $empleado = new Empleado;
+        $persona = filter_var($request->query('cliente'), FILTER_VALIDATE_INT)
+            ? Cliente::with('persona')->find($request->query('cliente'))?->persona
+            : null;
+        if ($persona && ! $persona->empleado()->withTrashed()->exists()) {
+            $empleado->setRelation('persona', $persona);
+        } else {
+            $persona = null;
+        }
+
+        return view('empleados.create', ['empleado' => $empleado, 'desdeCliente' => $persona] + $this->catalogos());
     }
 
     public function store(StoreEmpleadoRequest $request): RedirectResponse
@@ -61,6 +75,25 @@ class EmpleadoController extends Controller
             ->findOrFail($empleado);
 
         return view('empleados.show', ['empleado' => $empleado]);
+    }
+
+    /** Registra a la persona del empleado también como cliente y abre su ficha de cliente. */
+    public function hacerCliente(int $empleado, ClienteService $clientes): RedirectResponse
+    {
+        $persona = Empleado::findOrFail($empleado)->persona;
+        [$cliente, $resultado] = $clientes->registrarExistente($persona);
+
+        return redirect()->route('clientes.show', $cliente->id)
+            ->with('status', $this->avisoCliente($persona->nombreCompleto(), $resultado));
+    }
+
+    private function avisoCliente(string $nombre, string $resultado): string
+    {
+        return match ($resultado) {
+            'nuevo' => "{$nombre} ahora también es cliente.",
+            'restaurado' => "{$nombre} ya había sido cliente: se restauró de la papelera.",
+            default => "{$nombre} ya era cliente.",
+        };
     }
 
     public function edit(int $empleado): View

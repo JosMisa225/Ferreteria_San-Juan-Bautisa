@@ -1,33 +1,29 @@
-// Reportes (reportes/index.blade.php): el reporte se genera solo con «Ver reporte»
-// (o un rango rápido); cambiar una fecha no recarga la página a medio escribir.
+// Reportes (reportes/index.blade.php): no hay botón «Ver reporte». Al elegir una
+// fecha completa y válida, el reporte se genera solo, tras una breve pausa (así no
+// recarga mientras se escribe la fecha con el teclado). Los rangos rápidos son enlaces.
 // Al volver, la página baja a los resultados (#resultados) y les pasa el foco.
-// Sin JavaScript, el botón envía el formulario igual.
+// Sin JavaScript, el formulario muestra un botón (noscript).
 export function iniciarReporte(form) {
-    const boton = form.querySelector('[data-ver-reporte]');
+    const aviso = form.querySelector('[data-actualizando]');
+    const fechas = [...form.querySelectorAll('input[type="date"]')];
+    let pausa = null;
 
-    form.addEventListener('submit', (evento) => {
-        // Mismas fechas que las mostradas: el navegador solo saltaría a #resultados sin
-        // recargar y el botón quedaría en «Generando…». Se recarga a propósito.
-        const datos = new FormData(form);
+    function generar() {
+        const listas = fechas.every((campo) => campo.value !== '' && campo.validity.valid);
         const actual = new URLSearchParams(location.search);
-        const mismas = ['desde', 'hasta'].every((c) => (actual.get(c) ?? '') === datos.get(c));
-        if (mismas && location.hash === '#resultados') {
-            evento.preventDefault();
-            location.reload();
-        }
-        boton.disabled = true;
-        boton.setAttribute('aria-busy', 'true');
-        boton.querySelector('[data-cargando]').classList.remove('hidden');
-        boton.querySelector('[data-texto]').textContent = 'Generando…';
-    });
+        const cambio = fechas.some((campo) => (actual.get(campo.name) ?? '') !== campo.value);
+        if (!listas || !cambio) return;
+        aviso?.classList.replace('hidden', 'flex');
+        form.requestSubmit();
+    }
 
-    // Al volver con «Atrás», el botón no debe quedar bloqueado.
-    window.addEventListener('pageshow', () => {
-        boton.disabled = false;
-        boton.removeAttribute('aria-busy');
-        boton.querySelector('[data-cargando]').classList.add('hidden');
-        boton.querySelector('[data-texto]').textContent = 'Ver reporte';
-    });
+    fechas.forEach((campo) => campo.addEventListener('change', () => {
+        clearTimeout(pausa);
+        pausa = setTimeout(generar, 700);
+    }));
+
+    // Al volver con «Atrás», no debe quedar el aviso de «Actualizando».
+    window.addEventListener('pageshow', () => aviso?.classList.replace('flex', 'hidden'));
 
     const resultados = document.querySelector('[data-resultados]');
     if (resultados && location.hash === '#resultados') resultados.focus({ preventScroll: false });

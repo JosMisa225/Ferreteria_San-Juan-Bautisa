@@ -35,7 +35,7 @@ class VentaApiTest extends TestCase
     private function cotizar(): Cotizacion
     {
         return $this->comoActor($this->usuario, fn () => app(CotizacionService::class)->crear($this->datosCotizacion([
-            'detalles' => [['producto_id' => $this->martillo->id, 'cantidad' => '3', 'precio_unitario' => '170.00']],
+            'detalles' => [['producto_id' => $this->martillo->id, 'cantidad' => '3']],
         ])));
     }
 
@@ -117,6 +117,9 @@ class VentaApiTest extends TestCase
     public function test_convierte_cotizacion_al_precio_cotizado(): void
     {
         $cotizacion = $this->cotizar();
+        $cotizado = round(3 * (float) $this->martillo->precio_venta, 2);
+        // El precio sube después de cotizar: la venta respeta el precio cotizado.
+        $this->comoActor($this->usuario, fn () => $this->martillo->update(['precio_venta' => '999.00']));
         Sanctum::actingAs($this->usuario);
 
         $data = $this->postJson('/api/ventas', ['cotizacion_id' => $cotizacion->id, 'metodo_pago_id' => $this->tarjeta->id, 'referencia_pago' => 'VOU-123'])
@@ -124,8 +127,8 @@ class VentaApiTest extends TestCase
 
         $this->assertSame($cotizacion->codigo, $data['cotizacion']['codigo']);
         $this->assertSame($this->cliente->id, $data['cliente']['id']);
-        $this->assertSame('510.00', $data['subtotal']); // 3×170 (precio cotizado)
-        $this->assertSame('586.50', $data['total']);
+        $this->assertSame(number_format($cotizado, 2, '.', ''), $data['subtotal']); // precio cotizado, no el nuevo
+        $this->assertSame(number_format($cotizado + round($cotizado * 0.15, 2), 2, '.', ''), $data['total']); // + ISV
         $this->assertSame('Vendida', $cotizacion->fresh()->estado->nombre);
         $this->assertSame('7.00', $this->existencia($this->martillo));
 

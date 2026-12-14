@@ -53,7 +53,6 @@ class StoreCotizacionRequest extends FormRequest
             'detalles.*' => ['array'],
             'detalles.*.producto_id' => ['required', 'integer', 'distinct', $this->activo('productos')],
             'detalles.*.cantidad' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
-            'detalles.*.precio_unitario' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
         ];
     }
 
@@ -71,7 +70,6 @@ class StoreCotizacionRequest extends FormRequest
             'detalles' => 'líneas',
             'detalles.*.producto_id' => 'producto',
             'detalles.*.cantidad' => 'cantidad',
-            'detalles.*.precio_unitario' => 'precio unitario',
         ];
     }
 

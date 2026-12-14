@@ -19,6 +19,13 @@
             @endif
         </x-slot:meta>
         <x-slot:acciones>
+            @unless ($empresa->cliente)
+                <form method="POST" action="{{ route('proveedores.cliente', $proveedor->id) }}"
+                      onsubmit="return confirm('¿Registrar a esta empresa también como cliente? Se usarán sus datos y teléfonos.')">
+                    @csrf
+                    <button type="submit" class="btn btn-secundario"><x-icono nombre="personas" class="size-4" /> Añadir como cliente</button>
+                </form>
+            @endunless
             <a href="{{ route('proveedores.edit', $proveedor->id) }}" class="btn btn-primario"><x-icono nombre="lapiz" class="size-4" /> Editar</a>
             <form method="POST" action="{{ route('proveedores.destroy', $proveedor->id) }}"
                   onsubmit="return confirm('¿Enviar este proveedor a la papelera? Su empresa se conserva.')">

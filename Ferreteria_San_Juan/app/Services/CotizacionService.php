@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Cliente;
 use App\Models\Cotizacion;
 use App\Models\EstadoCotizacion;
+use App\Models\Producto;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -98,12 +99,18 @@ class CotizacionService
     }
 
     /**
-     * @param  list<array{producto_id:int,cantidad:numeric-string|float,precio_unitario:numeric-string|float}>  $lineas
+     * El precio de cada línea es el precio de venta del producto al guardar:
+     * no lo manda el usuario, así no se cambia por error.
+     *
+     * @param  list<array{producto_id:int,cantidad:numeric-string|float}>  $lineas
      */
     private function guardarLineas(Cotizacion $cotizacion, array $lineas): void
     {
+        $precios = Producto::whereKey(array_column($lineas, 'producto_id'))->pluck('precio_venta', 'id');
         foreach ($lineas as $linea) {
-            $cotizacion->detalles()->create(Arr::only($linea, ['producto_id', 'cantidad', 'precio_unitario']));
+            $cotizacion->detalles()->create(Arr::only($linea, ['producto_id', 'cantidad']) + [
+                'precio_unitario' => $precios[$linea['producto_id']],
+            ]);
         }
     }
 

@@ -19,10 +19,8 @@ export function iniciarLineas(form) {
     // Después del mayor índice en uso: pueden quedar huecos si se quitaron filas.
     let siguiente = 1 + Math.max(-1, ...[...cuerpo.querySelectorAll('[data-producto]')].map(s => parseInt(s.name.match(/\d+/), 10)));
 
-    // Cotización: precio editable (input). Venta: precio del producto (solo lectura).
+    // Venta y cotización: el precio es el del producto (solo lectura; lo pone el servidor).
     function precioDe(fila) {
-        const entrada = fila.querySelector('[data-precio-manual]');
-        if (entrada) return parseFloat(entrada.value);
         return parseFloat(fila.querySelector('[data-producto]').dataset.precio);
     }
 
@@ -72,14 +70,7 @@ export function iniciarLineas(form) {
 
     cuerpo.querySelectorAll('[data-linea]').forEach(prepararFila);
 
-    cuerpo.addEventListener('change', event => {
-        if (event.target.matches('[data-producto]')) {
-            const propuesto = event.target.dataset.precio;
-            const precio = event.target.closest('[data-linea]').querySelector('[data-precio-manual]');
-            if (precio && propuesto && precio.value === '') precio.value = propuesto;
-        }
-        recalcular();
-    });
+    cuerpo.addEventListener('change', recalcular);
     cuerpo.addEventListener('input', recalcular);
 
     cuerpo.addEventListener('click', event => {
@@ -89,7 +80,7 @@ export function iniciarLineas(form) {
         // Queda al menos una fila para seguir agregando productos.
         if (cuerpo.querySelectorAll('[data-linea]').length === 1) {
             fila.querySelectorAll('[data-buscador]').forEach(caja => { elegir(caja, null); caja.querySelector('[data-buscador-texto]').value = ''; });
-            fila.querySelectorAll('[data-cantidad], [data-precio-manual]').forEach(campo => { campo.value = ''; });
+            fila.querySelectorAll('[data-cantidad]').forEach(campo => { campo.value = ''; });
         } else {
             fila.remove();
         }

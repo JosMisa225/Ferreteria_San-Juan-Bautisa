@@ -49,13 +49,15 @@
                 <input id="hasta" name="hasta" type="date" value="{{ old('hasta', $r['hasta']) }}" max="{{ $hoy->toDateString() }}" class="campo"
                        @error('hasta') aria-invalid="true" aria-describedby="hasta-error" @enderror>
             </div>
-            <button type="submit" class="btn btn-primario" data-ver-reporte>
-                <svg data-cargando class="hidden size-5 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            {{-- Sin botón: el reporte se actualiza solo al elegir las fechas (reporte.js). Sin JavaScript sí hace falta. --}}
+            <noscript><button type="submit" class="btn btn-primario">Ver reporte</button></noscript>
+            <p data-actualizando class="hidden min-h-11 items-center gap-2 text-sm text-tinta-suave" role="status">
+                <svg class="size-4 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3" />
                     <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
                 </svg>
-                <span data-texto>Ver reporte</span>
-            </button>
+                Actualizando el reporte…
+            </p>
             @error('desde')<p id="desde-error" class="campo-error w-full">{{ $message }}</p>@enderror
             @error('hasta')<p id="hasta-error" class="campo-error w-full">{{ $message }}</p>@enderror
         </form>
@@ -71,7 +73,7 @@
         </div>
     </section>
 
-    {{-- «Ver reporte» y los rangos rápidos traen aquí (#resultados): se ve que el reporte cambió. --}}
+    {{-- Cambiar las fechas y los rangos rápidos traen aquí (#resultados): se ve que el reporte cambió. --}}
     <h2 id="resultados" tabindex="-1" class="mb-4 scroll-mt-20 text-lg font-semibold focus:outline-none print:hidden" data-resultados>
         Reporte del {{ $fecha($r['desde']) }} al {{ $fecha($r['hasta']) }}
     </h2>

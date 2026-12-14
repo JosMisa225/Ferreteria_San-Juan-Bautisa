@@ -56,6 +56,35 @@ class ClienteService
         });
     }
 
+    /**
+     * Hace cliente a una persona (empleado) o empresa (proveedor) ya registrada,
+     * con sus datos y teléfonos tal como están. Si ya fue cliente y está en la
+     * papelera, se restaura; si ya es cliente, se devuelve el mismo.
+     *
+     * @return array{0: Cliente, 1: 'nuevo'|'restaurado'|'existente'}
+     */
+    public function registrarExistente(Persona|Empresa $dueno): array
+    {
+        return DB::transaction(function () use ($dueno) {
+            $columna = $dueno instanceof Persona ? 'persona_id' : 'empresa_id';
+            $dueno = $dueno::lockForUpdate()->findOrFail($dueno->id); // activa: si está en la papelera, 404
+
+            $cliente = Cliente::withTrashed()->where($columna, $dueno->id)->lockForUpdate()->first();
+            if ($cliente && ! $cliente->trashed()) {
+                return [$cliente, 'existente'];
+            }
+            if ($cliente) {
+                if ($cliente->restore() === false) {
+                    throw new \RuntimeException('No se pudo restaurar el cliente.');
+                }
+
+                return [$cliente, 'restaurado'];
+            }
+
+            return [Cliente::create([$columna => $dueno->id]), 'nuevo'];
+        });
+    }
+
     /** La persona o empresa registrada solo se usa si está activa, aún no es cliente y se confirmó. */
     private function exigirReutilizable(Persona|Empresa $dueno, string $campo, array $datos): void
     {
