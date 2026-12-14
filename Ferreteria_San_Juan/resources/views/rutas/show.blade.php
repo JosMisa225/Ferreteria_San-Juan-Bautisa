@@ -84,8 +84,33 @@
         <div class="aviso-error" role="alert">{{ $message }}</div>
     @enderror
 
+    {{-- Personal y observación arriba; las entregas a todo el ancho, para no dejar huecos con pocas o muchas entregas. --}}
+    <div class="grid gap-6 @if ($ruta->observacion) md:grid-cols-2 @endif md:items-start">
+        <x-ficha-seccion titulo="Personal" icono="personas">
+            @if ($ruta->personal->isEmpty())
+                <p class="text-sm text-tinta-suave">Sin personal asignado.</p>
+            @else
+                <ul class="space-y-3">
+                    @foreach ($ruta->personal as $participacion)
+                        <li class="flex items-center justify-between gap-3">
+                            <span class="min-w-0">
+                                <span class="block font-medium">{{ $participacion->nombreEmpleado() }}</span>
+                                <span class="block text-xs text-tinta-suave">{{ $participacion->empleado?->cargo?->nombre }}</span>
+                            </span>
+                            <span class="insignia bg-slate-100 text-slate-700">{{ $participacion->rol?->nombre }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </x-ficha-seccion>
+        @if ($ruta->observacion)
+            <x-ficha-seccion titulo="Observación" icono="documento">
+                <p class="text-sm whitespace-pre-line">{{ $ruta->observacion }}</p>
+            </x-ficha-seccion>
+        @endif
+    </div>
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-start">
+    <div class="mt-6">
         <x-ficha-seccion titulo="Entregas" icono="pedido">
             @forelse ($entregas as $entrega)
                 @include('rutas._entrega', ['volver' => 'ruta'])
@@ -93,31 +118,6 @@
                 <p class="text-sm text-tinta-suave">Aún no lleva pedidos. Se agregan al editar la ruta.</p>
             @endforelse
         </x-ficha-seccion>
-
-        <div class="space-y-6">
-            <x-ficha-seccion titulo="Personal" icono="personas">
-                @if ($ruta->personal->isEmpty())
-                    <p class="text-sm text-tinta-suave">Sin personal asignado.</p>
-                @else
-                    <ul class="space-y-3">
-                        @foreach ($ruta->personal as $participacion)
-                            <li class="flex items-center justify-between gap-3">
-                                <span class="min-w-0">
-                                    <span class="block font-medium">{{ $participacion->nombreEmpleado() }}</span>
-                                    <span class="block text-xs text-tinta-suave">{{ $participacion->empleado?->cargo?->nombre }}</span>
-                                </span>
-                                <span class="insignia bg-slate-100 text-slate-700">{{ $participacion->rol?->nombre }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-            </x-ficha-seccion>
-            @if ($ruta->observacion)
-                <x-ficha-seccion titulo="Observación" icono="documento">
-                    <p class="text-sm whitespace-pre-line">{{ $ruta->observacion }}</p>
-                </x-ficha-seccion>
-            @endif
-        </div>
     </div>
 
     <x-auditoria :modelo="$ruta" />

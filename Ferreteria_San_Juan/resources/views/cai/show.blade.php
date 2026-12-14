@@ -43,9 +43,9 @@
         @enderror
     @endforeach
 
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+    <div class="space-y-6">
     <x-ficha-seccion titulo="Numeración autorizada" icono="numeral">
-        <dl class="space-y-3">
+        <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <x-dato etiqueta="Establecimiento-punto-tipo" mono>{{ $cai->establecimiento }}-{{ $cai->punto_emision }}-{{ $cai->tipo_documento }}</x-dato>
             <x-dato etiqueta="Rango autorizado" mono>{{ number_format($cai->rango_inicial) }} a {{ number_format($cai->rango_final) }}</x-dato>
             <x-dato etiqueta="Último número emitido" mono>{{ $cai->ultimoCorrelativo() ? $cai->numero($cai->ultimoCorrelativo()) : '' }}</x-dato>

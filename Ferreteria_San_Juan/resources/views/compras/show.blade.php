@@ -46,40 +46,40 @@
     @enderror
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
-        <x-ficha-seccion titulo="Productos recibidos" icono="producto" plano>
-            <div class="overflow-x-auto">
-                <table class="tabla">
-                    <caption class="sr-only">Líneas de la compra</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col" class="pl-4 sm:pl-5">Producto</th>
-                            <th scope="col" class="text-right">Cantidad</th>
-                            <th scope="col" class="text-right">Costo unitario (L)</th>
-                            <th scope="col" class="pr-4 text-right sm:pr-5">Subtotal (L)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($compra->detalles as $linea)
+        <div class="min-w-0 space-y-6">
+            <x-ficha-seccion titulo="Productos recibidos" icono="producto" plano>
+                <div class="overflow-x-auto">
+                    <table class="tabla">
+                        <caption class="sr-only">Líneas de la compra</caption>
+                        <thead>
                             <tr>
-                                <td class="pl-4 sm:pl-5">
-                                    <span class="block font-medium">{{ $linea->producto?->nombre }}</span>
-                                    <span class="block font-mono text-xs text-tinta-suave">{{ $linea->producto?->codigo }}</span>
-                                </td>
-                                <td class="text-right whitespace-nowrap tabular-nums">{{ (float) $linea->cantidad }} {{ $linea->producto?->unidadMedida?->abreviatura }}</td>
-                                <td class="text-right font-mono">{{ number_format((float) $linea->costo_unitario, 2) }}</td>
-                                <td class="pr-4 text-right font-mono sm:pr-5">{{ number_format($linea->subtotal(), 2) }}</td>
+                                <th scope="col" class="pl-4 sm:pl-5">Producto</th>
+                                <th scope="col" class="text-right">Cantidad</th>
+                                <th scope="col" class="text-right">Costo unitario (L)</th>
+                                <th scope="col" class="pr-4 text-right sm:pr-5">Subtotal (L)</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-            <dl class="flex items-baseline justify-end gap-6 border-t border-linea px-4 py-4 sm:px-5">
-                <dt class="font-semibold">Costo total</dt>
-                <dd class="font-mono text-lg font-semibold">L {{ number_format($total, 2) }}</dd>
-            </dl>
-        </x-ficha-seccion>
+                        </thead>
+                        <tbody>
+                            @foreach ($compra->detalles as $linea)
+                                <tr>
+                                    <td class="pl-4 sm:pl-5">
+                                        <span class="block font-medium">{{ $linea->producto?->nombre }}</span>
+                                        <span class="block font-mono text-xs text-tinta-suave">{{ $linea->producto?->codigo }}</span>
+                                    </td>
+                                    <td class="text-right whitespace-nowrap tabular-nums">{{ (float) $linea->cantidad }} {{ $linea->producto?->unidadMedida?->abreviatura }}</td>
+                                    <td class="text-right font-mono">{{ number_format((float) $linea->costo_unitario, 2) }}</td>
+                                    <td class="pr-4 text-right font-mono sm:pr-5">{{ number_format($linea->subtotal(), 2) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <dl class="flex items-baseline justify-end gap-6 border-t border-linea px-4 py-4 sm:px-5">
+                    <dt class="font-semibold">Costo total</dt>
+                    <dd class="font-mono text-lg font-semibold">L {{ number_format($total, 2) }}</dd>
+                </dl>
+            </x-ficha-seccion>
 
-        <div class="space-y-6">
             <x-ficha-seccion titulo="Proveedor" icono="empresa">
                 @if ($proveedor)
                     <p class="font-medium">
@@ -93,7 +93,9 @@
                     @if ($proveedor->trashed())<p class="mt-1 text-xs text-tinta-suave">El proveedor está en la papelera.</p>@endif
                 @endif
             </x-ficha-seccion>
+        </div>
 
+        <div class="space-y-6">
             <x-ficha-seccion titulo="Documento y recepción" icono="documento">
                 <dl class="space-y-3">
                     <x-dato etiqueta="Factura del proveedor" mono>{{ $compra->numero_factura_proveedor }}</x-dato>

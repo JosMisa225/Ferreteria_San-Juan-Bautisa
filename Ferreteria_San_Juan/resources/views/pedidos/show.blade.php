@@ -214,7 +214,12 @@
                     @endif
                 </ol>
             </x-ficha-seccion>
-
+            {{-- A domicilio el lateral ya lleva la tarjeta de entrega: la observación va aquí para equilibrar las columnas. --}}
+            @if ($pedido->observacion && $domicilio)
+                <x-ficha-seccion titulo="Observación" icono="documento">
+                    <p class="text-sm whitespace-pre-line">{{ $pedido->observacion }}</p>
+                </x-ficha-seccion>
+            @endif
         </div>
 
         <div class="space-y-6">
@@ -270,7 +275,7 @@
                 </dl>
             </x-ficha-seccion>
 
-            @if ($pedido->observacion)
+            @if ($pedido->observacion && ! $domicilio)
                 <x-ficha-seccion titulo="Observación" icono="documento">
                     <p class="text-sm whitespace-pre-line">{{ $pedido->observacion }}</p>
                 </x-ficha-seccion>
