@@ -226,12 +226,26 @@
     .menu-enlace {
         @apply relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-slate-300 transition-colors duration-150 hover:bg-white/8 hover:text-white motion-reduce:transition-none lg:min-h-10 compacto:lg:justify-center compacto:lg:px-0;
     }
-    .menu-enlace[aria-current='page'] {
+    .menu-enlace[aria-current] {
         @apply bg-white/10 font-medium text-white;
     }
-    .menu-enlace[aria-current='page']::before {
+    .menu-enlace[aria-current]::before {
         content: '';
         @apply absolute inset-y-2 left-0 w-0.5 rounded-full bg-marca-viva;
+    }
+
+    /* Partes de un módulo (Marcas, Kardex, Rutas…) desplegadas debajo de él. */
+    .menu-flecha {
+        @apply grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-slate-400 transition-colors duration-150 hover:bg-white/8 hover:text-white focus-visible:outline-2 focus-visible:outline-marca-viva motion-reduce:transition-none lg:size-9;
+    }
+    .menu-partes {
+        @apply mt-0.5 mb-1 ml-[1.375rem] space-y-0.5 border-l border-white/10 pl-2;
+    }
+    .menu-parte {
+        @apply flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-sm text-slate-400 transition-colors duration-150 hover:bg-white/8 hover:text-white motion-reduce:transition-none lg:min-h-9;
+    }
+    .menu-parte[aria-current='page'] {
+        @apply bg-white/8 font-medium text-white;
     }
 
     /* Pestañas de un módulo: texto con subrayado naranja en la activa. */

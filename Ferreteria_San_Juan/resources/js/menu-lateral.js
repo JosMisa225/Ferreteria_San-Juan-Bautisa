@@ -25,6 +25,20 @@ export function iniciarMenuLateral() {
     });
     pintar();
 
+    // Partes de cada módulo en el menú: la flecha las muestra u oculta sin salir de la página.
+    document.querySelectorAll('[data-menu-partes]').forEach(flecha => {
+        const lista = document.getElementById(flecha.dataset.menuPartes);
+        if (!lista) return;
+        const modulo = flecha.dataset.modulo;
+        flecha.hidden = false;
+        flecha.addEventListener('click', () => {
+            const abrir = lista.hidden;
+            lista.hidden = !abrir;
+            flecha.setAttribute('aria-expanded', String(abrir));
+            flecha.setAttribute('aria-label', `${abrir ? 'Ocultar' : 'Mostrar'} las partes de ${modulo}`);
+        });
+    });
+
     // Desplegables: uno abierto a la vez; se cierran al hacer clic fuera o con Escape.
     const desplegables = [...document.querySelectorAll('details[data-desplegable]')];
     desplegables.forEach(d => d.addEventListener('toggle', () => {
