@@ -11,7 +11,6 @@ use App\Models\EstadoPedido;
 use App\Models\EstadoRuta;
 use App\Models\Pedido;
 use App\Models\Persona;
-use App\Models\Rol;
 use App\Models\RolRuta;
 use App\Models\TipoEntrega;
 use App\Models\TipoVehiculo;
@@ -40,17 +39,6 @@ trait ConRutas
     private RolRuta $conductor;
 
     private RolRuta $repartidor;
-
-    /** Kevin reparte en las rutas de prueba: su cuenta es la que marca las entregas. */
-    protected function repartidor(): User
-    {
-        $kevin = User::where('empleado_id', $this->kevin->id)->firstOrFail();
-        if ($kevin->rol?->nombre !== Rol::REPARTIDOR) {
-            $this->comoActor(fn () => $kevin->update(['rol_id' => Rol::firstOrCreate(['nombre' => Rol::REPARTIDOR])->id]));
-        }
-
-        return $kevin->fresh();
-    }
 
     private function prepararRutas(): void
     {

@@ -63,11 +63,11 @@ class ClienteService
         $nombre = $dueno instanceof Persona ? $dueno->nombreCompleto() : "«{$dueno->razon_social}»";
 
         if ($dueno->trashed()) {
-            throw ValidationException::withMessages([$campo => "El registro con este $documento está eliminado."]);
+            throw ValidationException::withMessages([$campo => "El $documento está en la papelera."]);
         }
         $columna = $dueno instanceof Persona ? 'persona_id' : 'empresa_id';
         if (Cliente::withTrashed()->where($columna, $dueno->id)->exists()) {
-            throw ValidationException::withMessages([$campo => 'Ya existe un cliente con este '.$documento.' (revise también la papelera).']);
+            throw ValidationException::withMessages([$campo => "El $documento ya está registrado."]);
         }
         if (($datos["confirmar_$campo"] ?? null) !== $datos[$campo]) {
             // Aviso claro de en qué parte del sistema ya existe.

@@ -23,10 +23,12 @@ class CategoriaService
     /** @param  array{nombre:string, prefijo?:?string}  $datos */
     public function crear(array $datos): Categoria
     {
-        return DB::transaction(fn () => Categoria::create([
-            'nombre' => $datos['nombre'],
-            'prefijo' => $datos['prefijo'] ?? null,
-        ])->load(self::RELACIONES)->loadCount('productos'));
+        return DB::transaction(function () use ($datos) {
+            $categoria = Categoria::create(['nombre' => $datos['nombre'], 'prefijo' => $datos['prefijo'] ?? null]);
+            $this->asignarProveedores($categoria, $datos);
+
+            return $categoria->load(self::RELACIONES)->loadCount('productos');
+        });
     }
 
     /** @param  array{nombre:string, prefijo?:?string}  $datos */
@@ -45,9 +47,18 @@ class CategoriaService
             }
             $categoria->nombre = $datos['nombre'];
             $categoria->save();
+            $this->asignarProveedores($categoria, $datos);
 
             return $categoria->load(self::RELACIONES)->loadCount('productos');
         });
+    }
+
+    /** Proveedores que la surten: misma relación que se marca desde cada proveedor. Sin el campo, no cambia. */
+    private function asignarProveedores(Categoria $categoria, array $datos): void
+    {
+        if (array_key_exists('proveedores', $datos)) {
+            $categoria->proveedores()->sync($datos['proveedores'] ?? []);
+        }
     }
 
     public function eliminar(int $id): void

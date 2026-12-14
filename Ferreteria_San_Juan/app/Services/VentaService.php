@@ -265,7 +265,9 @@ class VentaService
     {
         if (! $cotizacion->sePuedeConvertir()) {
             throw ValidationException::withMessages([
-                'cotizacion_id' => 'Solo se pueden convertir cotizaciones Pendientes o Aprobadas.',
+                'cotizacion_id' => $cotizacion->fecha_vencimiento?->lt(today()) && in_array($cotizacion->estado?->nombre, Cotizacion::VIGENTES, true)
+                    ? 'La cotización está vencida.'
+                    : 'Solo se pueden vender cotizaciones Pendientes o Aprobadas.',
             ]);
         }
         if (! Cliente::whereKey($cotizacion->cliente_id)->exists()) {

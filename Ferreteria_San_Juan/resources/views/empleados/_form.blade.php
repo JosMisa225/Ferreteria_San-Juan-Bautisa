@@ -1,7 +1,7 @@
 {{-- Formulario compartido de crear/editar en tres secciones: persona y contacto, empleo y cuenta de usuario. Nunca muestra contraseñas guardadas. --}}
 @php
     $persona = $empleado->persona;
-    $usuario = $empleado->usuario;
+    $usuario = $empleado->usuario?->rolVigente() ? $empleado->usuario : null; // una cuenta antigua de repartidor no cuenta
     // Rol que da cada cargo; vacío = ese cargo no tiene cuenta (Vendedor, Ayudante).
     $rolDe = fn ($cargo) => \App\Models\Rol::nombreParaCargo($cargo->nombre) ?? '';
     $cargoActual = $cargos->firstWhere('id', (int) old('cargo_id', $empleado->cargo_id));
@@ -12,7 +12,7 @@
 @endphp
 
 <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
-<x-seccion titulo="Información personal y contacto" icono="usuario" descripcion="Identidad del empleado y su correo personal." class="lg:col-span-2">
+<x-seccion titulo="Información personal y contacto" icono="usuario" class="lg:col-span-2">
 <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
     @foreach ([
         ['dni', 'DNI (13 dígitos, sin guiones)', 'text', 13, true],

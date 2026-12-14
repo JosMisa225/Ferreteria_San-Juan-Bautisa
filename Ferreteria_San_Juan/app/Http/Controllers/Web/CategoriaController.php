@@ -10,6 +10,7 @@ use App\Models\Categoria;
 use App\Models\Proveedor;
 use App\Queries\CategoriaQuery;
 use App\Services\CategoriaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -42,9 +43,13 @@ class CategoriaController extends Controller
         return view('categorias.create', ['categoria' => new Categoria]);
     }
 
-    public function store(StoreCategoriaRequest $request): RedirectResponse
+    public function store(StoreCategoriaRequest $request): RedirectResponse|JsonResponse
     {
         $categoria = $this->servicio->crear($request->validated());
+        // Desde el diálogo del formulario de producto: se agrega a la lista y queda elegida.
+        if ($request->expectsJson()) {
+            return response()->json(['data' => ['id' => $categoria->id, 'texto' => $categoria->nombre]], 201);
+        }
 
         return redirect()->route('categorias.show', $categoria->id)->with('status', 'Categoría registrada correctamente.');
     }

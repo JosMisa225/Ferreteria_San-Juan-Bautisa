@@ -63,6 +63,8 @@ class CotizacionController extends Controller
 
     public function show(int $cotizacion): View
     {
+        Cotizacion::vencerAtrasadas();
+
         return view('cotizaciones.show', [
             // La venta se trae con su estado (también si se anuló y se envió a la papelera) para mostrar ambos estados.
             'cotizacion' => Cotizacion::with([
@@ -90,6 +92,7 @@ class CotizacionController extends Controller
 
     public function edit(int $cotizacion): View|RedirectResponse
     {
+        Cotizacion::vencerAtrasadas();
         $cotizacion = Cotizacion::with(['estado', 'detalles'])->findOrFail($cotizacion);
 
         if (! $cotizacion->esPendiente()) {
@@ -99,7 +102,7 @@ class CotizacionController extends Controller
 
         return view('cotizaciones.edit', [
             'cotizacion' => $cotizacion,
-            'estados' => EstadoCotizacion::where('nombre', '!=', Cotizacion::VENDIDA)->orderBy('id')->get(['id', 'nombre']),
+            'estados' => EstadoCotizacion::whereNotIn('nombre', [Cotizacion::VENDIDA, Cotizacion::VENCIDA])->orderBy('id')->get(['id', 'nombre']),
         ]);
     }
 

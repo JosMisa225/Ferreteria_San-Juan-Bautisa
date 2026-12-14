@@ -26,7 +26,7 @@ class RazonSocialDisponible implements ValidationRule
             ->when($this->empresaId, fn ($q) => $q->where('id', '!=', $this->empresaId))
             ->value('rtn');
         if ($otra !== null) {
-            $fail("Ya existe otra empresa con esta razón social (RTN {$otra}).");
+            $fail('La razón social ya está registrada.');
         }
     }
 }

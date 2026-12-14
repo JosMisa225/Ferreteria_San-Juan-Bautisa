@@ -4,7 +4,7 @@
 @endphp
 
 <div class="grid gap-5 xl:grid-cols-2 xl:items-start">
-<x-seccion titulo="Datos de la empresa" icono="empresa" descripcion="Razón social, RTN y datos de contacto.">
+<x-seccion titulo="Datos de la empresa" icono="empresa">
 <div class="grid gap-4 sm:grid-cols-2">
     @foreach ([
         'razon_social' => ['Razón social', true, 150, ''],
@@ -31,7 +31,7 @@
 @endunless
 </x-seccion>
 
-<x-seccion titulo="Teléfonos y contactos" icono="usuario" descripcion="A quién llamar para pedir mercadería.">
+<x-seccion titulo="Teléfonos y contactos" icono="usuario">
 
 <x-telefonos :numeros="$empresa?->telefonos->pluck('numero')->all() ?? []"
              :contactos="$empresa?->telefonos->pluck('contacto')->all() ?? []"
@@ -39,7 +39,7 @@
 </x-seccion>
 </div>
 
-<x-seccion titulo="Qué surte" icono="producto" descripcion="Categorías y marcas que se le compran.">
+<x-seccion titulo="Qué surte" icono="producto">
 <div class="space-y-5">
 
 @php

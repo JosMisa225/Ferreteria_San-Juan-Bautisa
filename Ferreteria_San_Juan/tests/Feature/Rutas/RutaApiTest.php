@@ -2,10 +2,8 @@
 
 namespace Tests\Feature\Rutas;
 
-use App\Models\Rol;
 use App\Models\Ruta;
 use App\Models\RutaEmpleado;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -127,14 +125,9 @@ class RutaApiTest extends TestCase
 
         // Sigue en curso hasta que se marque el último pedido; entonces viene de regreso.
         $this->travel(1)->hours();
-        $this->postJson("/api/pedidos/{$pedidos[0]}/no-recibido")->assertForbidden(); // lo marca el repartidor
-        Sanctum::actingAs($this->repartidor());
-        $this->postJson("/api/pedidos/{$pedidos[0]}/no-recibido")->assertOk();
-        Sanctum::actingAs($this->usuario);
+        $this->postJson("/api/pedidos/{$pedidos[0]}/no-recibido")->assertOk(); // bodega o el administrador marcan
         $this->postJson("/api/rutas/$id/finalizar")->assertStatus(422)->assertJsonValidationErrors(['ruta' => 'PED-000002']);
-        Sanctum::actingAs($this->repartidor());
         $this->postJson("/api/pedidos/{$pedidos[1]}/no-recibido")->assertOk();
-        Sanctum::actingAs($this->usuario);
         $this->getJson("/api/rutas/$id")->assertJsonPath('data.estado.nombre', 'De regreso')->assertJsonCount(2, 'data.entregas');
 
         $this->travel(1)->hours();
@@ -220,23 +213,5 @@ class RutaApiTest extends TestCase
         $this->assertSame(0, $total(['estado_ruta_id' => 2]));
         $this->getJson('/api/rutas?per_page=7')->assertStatus(422);
         $this->getJson('/api/rutas/catalogos')->assertOk()->assertJsonCount(5, 'data.estados')->assertJsonCount(2, 'data.vehiculos');
-    }
-
-    public function test_el_repartidor_solo_ve_sus_rutas_y_sus_pedidos(): void
-    {
-        Sanctum::actingAs($this->usuario);
-        $suya = $this->crear(); // Rosa conduce, Kevin reparte
-        $ajena = $this->crear(['vehiculo_id' => $this->pickup->id, 'conductor_id' => $this->marvin->id, 'repartidores' => [$this->elvin->id]]);
-
-        $kevin = User::where('empleado_id', $this->kevin->id)->firstOrFail();
-        $this->comoActor(fn () => $kevin->update(['rol_id' => Rol::firstOrCreate(['nombre' => Rol::REPARTIDOR])->id]));
-        Sanctum::actingAs($kevin->fresh());
-
-        $this->getJson('/api/rutas')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $suya);
-        $this->getJson("/api/rutas/$suya")->assertOk();
-        $this->getJson("/api/rutas/$ajena")->assertNotFound();
-        $this->postJson('/api/rutas', $this->datos())->assertForbidden();
-        $this->getJson('/api/productos')->assertForbidden();
-        $this->getJson('/api/pedidos')->assertForbidden(); // ve los pedidos desde su ruta
     }
 }

@@ -223,8 +223,8 @@ class ProveedorApiTest extends TestCase
         $this->postJson('/api/proveedores', $this->datos([
             'rtn' => '08019015555511', 'razon_social' => '  distribuidora   TRUPER honduras ', 'correo' => null, 'telefonos' => ['9999-1111'],
         ]))->assertUnprocessable()->assertJsonValidationErrors([
-            'telefonos.0' => 'Distribuidora Truper Honduras',
-            'razon_social' => 'otra empresa',
+            'telefonos.0' => 'El teléfono 9999-1111 ya está registrado.',
+            'razon_social' => 'La razón social ya está registrada.',
         ]);
 
         // El RTN de una persona (cliente natural) no sirve para una empresa.

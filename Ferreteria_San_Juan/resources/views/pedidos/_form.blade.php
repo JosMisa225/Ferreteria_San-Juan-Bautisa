@@ -135,8 +135,7 @@
             $elegidos = app(\App\Queries\BuscadorQuery::class)->productosDeLineas($filas, $pedido->detalles->pluck('precio_unitario', 'producto_id'));
         @endphp
         @include('ventas._lineas', ['fila' => 'ventas._linea'])
-        <p class="mt-2 text-xs text-tinta-suave">Se usa el precio de venta vigente más ISV. Las filas sin producto ni cantidad se ignoran.</p>
-    @endif
+        @endif
 
     <x-slot:pie>
         @unless ($venta)

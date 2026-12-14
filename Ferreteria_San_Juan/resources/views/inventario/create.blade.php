@@ -17,7 +17,7 @@
     <form method="POST" action="{{ route('inventario.store') }}" class="max-w-4xl space-y-5" data-form-ajuste novalidate>
         @csrf
 
-        <x-seccion titulo="Conteo físico" icono="balanza" descripcion="Producto contado y cantidad real en bodega.">
+        <x-seccion titulo="Conteo físico" icono="balanza">
 
         <div>
             <label for="producto_id" class="etiqueta">Producto <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -45,7 +45,7 @@
         </div>
         </x-seccion>
 
-        <x-seccion titulo="Motivo" icono="documento" descripcion="Por qué la existencia no coincide.">
+        <x-seccion titulo="Motivo" icono="documento">
         <div class="grid gap-4 sm:grid-cols-3">
             <div>
                 <label for="motivo" class="etiqueta">Motivo <span class="text-red-600" aria-hidden="true">*</span></label>

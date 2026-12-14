@@ -12,7 +12,7 @@
     $colorElegido = old('color', $vehiculo->color);
     $anioElegido = old('anio', $vehiculo->anio);
 @endphp
-<x-seccion titulo="Datos del vehículo" icono="camion" descripcion="Tipo, marca y modelo; luego placa, año y color.">
+<x-seccion titulo="Datos del vehículo" icono="camion">
 <div class="grid gap-4 sm:grid-cols-3" data-form-vehiculo data-modelos='@json($catalogoModelos)' data-tipos='@json($tipos->pluck('nombre', 'id'))'>
     <div>
         <label for="tipo_vehiculo_id" class="etiqueta">1. Tipo <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -86,5 +86,4 @@
         @error('color')<p id="color-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
 </div>
-<p class="mt-4 text-sm text-tinta-suave">Elija el tipo y después una marca y un modelo sugeridos, o escriba unos nuevos: se registran al guardar con el tipo elegido.</p>
 </x-seccion>

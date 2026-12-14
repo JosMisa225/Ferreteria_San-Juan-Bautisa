@@ -10,7 +10,7 @@
         $paso = match (true) {
             $ruta->tieneEstado('Programada') && $entregas->isEmpty() => 'Asígnele pedidos desde cada pedido a domicilio antes de iniciarla.',
             $ruta->tieneEstado('Programada') => 'Lista para salir cuando sus pedidos estén preparados y tenga conductor.',
-            $ruta->tieneEstado('En curso') => "En camino: {$marcadas} de {$entregas->count()} entregas marcadas por el repartidor.",
+            $ruta->tieneEstado('En curso') => "En camino: {$marcadas} de {$entregas->count()} entregas marcadas.",
             $ruta->tieneEstado('De regreso') => 'Todas las entregas están marcadas. Finalícela cuando el vehículo llegue a la ferretería.',
             default => null,
         };
@@ -90,14 +90,14 @@
             @forelse ($entregas as $entrega)
                 @include('rutas._entrega', ['volver' => 'ruta'])
             @empty
-                <p class="text-sm text-tinta-suave">Aún no lleva pedidos. Se asignan desde el detalle de cada pedido a domicilio.</p>
+                <p class="text-sm text-tinta-suave">Aún no lleva pedidos. Se agregan al editar la ruta.</p>
             @endforelse
         </x-ficha-seccion>
 
         <div class="space-y-6">
             <x-ficha-seccion titulo="Personal" icono="personas">
                 @if ($ruta->personal->isEmpty())
-                    <p class="text-sm text-tinta-suave">Sin personal asignado: edite la ruta para elegir conductor y repartidores antes de iniciarla.</p>
+                    <p class="text-sm text-tinta-suave">Sin personal asignado.</p>
                 @else
                     <ul class="space-y-3">
                         @foreach ($ruta->personal as $participacion)

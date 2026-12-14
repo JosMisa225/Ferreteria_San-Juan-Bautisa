@@ -3,7 +3,7 @@
 @section('title', 'Nuevo producto')
 
 @section('content')
-    <x-encabezado titulo="Nuevo producto" descripcion="Los campos con * son obligatorios." />
+    <x-encabezado titulo="Nuevo producto" />
     @include('productos._errores')
 
     <form method="POST" action="{{ route('productos.store') }}" enctype="multipart/form-data" novalidate data-validar>

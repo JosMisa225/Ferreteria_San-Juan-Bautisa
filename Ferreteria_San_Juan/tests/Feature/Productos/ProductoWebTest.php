@@ -104,4 +104,24 @@ class ProductoWebTest extends TestCase
         $this->actingAs($this->usuario)->post("/productos/{$producto->id}/restaurar")->assertRedirect();
         $this->assertNotSoftDeleted($producto);
     }
+
+    public function test_nace_activo_aunque_se_envie_otro_estado_y_al_editar_si_se_cambia(): void
+    {
+        $this->actingAs($this->usuario)->post('/productos', $this->datosProducto(['estado_producto_id' => $this->descontinuado->id]))->assertSessionHasNoErrors();
+        $producto = Producto::firstOrFail();
+        $this->assertSame($this->activo->id, $producto->estado_producto_id);
+        $this->assertSame('0.00', $producto->existencia);
+
+        $this->get(route('productos.edit', $producto->id))->assertOk()->assertSee('name="estado_producto_id"', false);
+        $this->put(route('productos.update', $producto->id), $this->datosProducto(['estado_producto_id' => $this->descontinuado->id]))->assertSessionHasNoErrors();
+        $this->assertSame($this->descontinuado->id, $producto->refresh()->estado_producto_id);
+    }
+
+    public function test_marca_y_categoria_desde_el_dialogo_responden_json(): void
+    {
+        $this->actingAs($this->usuario)->postJson(route('marcas.store'), ['nombre' => 'Stanley'])
+            ->assertCreated()->assertJsonPath('data.texto', 'Stanley')->assertJsonStructure(['data' => ['id', 'texto', 'detalle']]);
+        $this->postJson(route('marcas.store'), ['nombre' => 'Stanley'])->assertUnprocessable()->assertJsonValidationErrors('nombre');
+        $this->postJson(route('categorias.store'), ['nombre' => 'Pinturas'])->assertCreated()->assertJsonPath('data.texto', 'Pinturas');
+    }
 }

@@ -3,7 +3,7 @@
 @section('title', 'Marcas')
 
 @section('content')
-    <x-encabezado titulo="Marcas" descripcion="Marcas de los productos que se venden. Un producto puede no tener marca (arena, grava).">
+    <x-encabezado titulo="Marcas" descripcion="Marcas de los productos que se venden.">
         <a href="{{ route('marcas.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nueva marca</a>
     </x-encabezado>
 

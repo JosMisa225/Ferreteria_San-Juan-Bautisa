@@ -17,12 +17,12 @@ abstract class TestCase extends BaseTestCase
     /**
      * Administrador inicial de pruebas (se crea una vez por prueba).
      */
-    private ?User $repartidorDePrueba = null;
+    private ?User $bodegaDePrueba = null;
 
-    /** Cuenta con rol Repartidor: la única que marca entregas a domicilio. */
-    protected function repartidor(): User
+    /** Cuenta con rol Bodeguero: marca las entregas a domicilio con lo que reportan los repartidores. */
+    protected function bodega(): User
     {
-        return $this->repartidorDePrueba ??= $this->crearUsuario(rol: Rol::REPARTIDOR);
+        return $this->bodegaDePrueba ??= $this->crearUsuario(rol: Rol::BODEGUERO);
     }
 
     protected function administrador(): User

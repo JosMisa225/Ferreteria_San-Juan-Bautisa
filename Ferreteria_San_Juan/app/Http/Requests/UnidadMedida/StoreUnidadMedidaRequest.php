@@ -42,8 +42,8 @@ class StoreUnidadMedidaRequest extends FormRequest
                 ->when($this->unidadId(), fn ($q, $id) => $q->whereKeyNot($id))->first();
             if ($existente) {
                 $falla($existente->trashed()
-                    ? "La unidad «{$existente->nombre}» ({$existente->abreviatura}) está en la papelera: restáurela."
-                    : "Ya existe la unidad «{$existente->nombre}» con esa $etiqueta.");
+                    ? "La unidad «{$existente->nombre}» está en la papelera."
+                    : ($etiqueta === 'nombre' ? 'El nombre ya está registrado.' : 'La abreviatura ya está registrada.'));
             }
         };
 

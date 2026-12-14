@@ -18,6 +18,7 @@ class CotizacionQuery
      */
     public function paginar(array $filtros): LengthAwarePaginator
     {
+        Cotizacion::vencerAtrasadas(); // el listado y el filtro por estado ya muestran las vencidas
         $consulta = Cotizacion::query()
             ->with(['cliente.persona', 'cliente.empresa', 'estado'])
             ->select('cotizaciones.*')

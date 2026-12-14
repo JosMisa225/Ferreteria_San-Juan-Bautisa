@@ -3,7 +3,7 @@
 @section('title', 'Métodos de pago')
 
 @section('content')
-    <x-encabezado titulo="Métodos de pago" descripcion="Formas de pago que se aceptan al vender y al entregar pedidos. Uno en la papelera deja de aparecer al cobrar, pero las ventas que ya lo usaron lo conservan.">
+    <x-encabezado titulo="Métodos de pago" descripcion="Formas de pago que se aceptan al cobrar.">
         <a href="{{ route('metodos-pago.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nuevo método</a>
     </x-encabezado>
 

@@ -11,7 +11,7 @@
         'rango_final' => ['Rango final', 'number', '', ['min' => 1, 'max' => 99999999], false],
     ];
 @endphp
-<x-seccion titulo="Autorización de facturación" icono="numeral" descripcion="Datos del CAI tal como los entregó el SAR.">
+<x-seccion titulo="Autorización de facturación" icono="numeral">
 @if ($bloqueado)
     <p class="aviso-atencion mb-4 text-sm">
         Este CAI ya tiene facturas (último correlativo {{ $cai->ultimoCorrelativo() }}): solo se pueden cambiar la fecha límite,

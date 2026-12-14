@@ -161,7 +161,37 @@ function iniciarDialogoDireccion(dialogo) {
     });
 }
 
+/**
+ * Marca y categoría desde el formulario de producto: [data-nuevo="marca"] abre el diálogo y lo creado queda elegido
+ * (la marca en su buscador; la categoría como opción nueva de la lista, que también pide el código siguiente).
+ */
+function iniciarDialogoRapido(dialogo) {
+    const form = dialogo.querySelector('form');
+    const tipo = dialogo.dataset.dialogoRapido;
+    let destino = null;
+    const abrir = prepararDialogo(dialogo, {
+        alAbrir: (f, boton) => { destino = document.getElementById(boton.dataset.destino); },
+        alEnviar: async () => {
+            const { data, errores } = await enviar(form, new FormData(form));
+            if (errores) return mostrarErrores(form, errores);
+            dialogo.close();
+            if (!destino) return;
+            if (destino.tagName === 'SELECT') {
+                destino.add(new Option(data.texto, data.id, true, true));
+                destino.dispatchEvent(new Event('change', { bubbles: true }));
+            } else {
+                elegir(destino.closest('[data-buscador]'), data);
+            }
+        },
+    });
+    document.addEventListener('click', event => {
+        const boton = event.target instanceof Element ? event.target.closest(`[data-nuevo="${tipo}"]`) : null;
+        if (boton) abrir(boton);
+    });
+}
+
 export function iniciarDialogos() {
+    document.querySelectorAll('[data-dialogo-rapido]').forEach(iniciarDialogoRapido);
     const cliente = document.querySelector('[data-dialogo-cliente]');
     const direccion = document.querySelector('[data-dialogo-direccion]');
     if (cliente) iniciarDialogoCliente(cliente);

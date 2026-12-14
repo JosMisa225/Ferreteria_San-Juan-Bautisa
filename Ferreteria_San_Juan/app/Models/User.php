@@ -77,11 +77,6 @@ class User extends Authenticatable
         return $this->rol?->nombre === Rol::ADMINISTRADOR;
     }
 
-    public function esRepartidor(): bool
-    {
-        return $this->rol?->nombre === Rol::REPARTIDOR;
-    }
-
     /** ¿Su rol puede usar esta ruta? Ejemplo: "ventas.anular" (ver config/permisos.php). */
     public function puedeUsar(string $ruta): bool
     {
@@ -90,11 +85,18 @@ class User extends Authenticatable
     }
 
     /**
-     * El acceso sigue al empleado: si su empleado está en la papelera,
-     * la cuenta no puede iniciar sesión ni usar la API.
+     * El acceso sigue al empleado: si su empleado está en la papelera, la cuenta
+     * no puede iniciar sesión ni usar la API. Tampoco una cuenta cuyo rol ya no
+     * existe en config/permisos.php (las antiguas cuentas Repartidor).
      */
     public function tieneAcceso(): bool
     {
-        return Empleado::whereKey($this->empleado_id)->exists();
+        return $this->rolVigente() && Empleado::whereKey($this->empleado_id)->exists();
+    }
+
+    /** ¿Su rol sigue entrando al sistema? */
+    public function rolVigente(): bool
+    {
+        return $this->esAdministrador() || array_key_exists((string) $this->rol?->nombre, config('permisos.roles'));
     }
 }

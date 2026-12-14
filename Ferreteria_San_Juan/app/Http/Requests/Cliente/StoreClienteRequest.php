@@ -138,9 +138,9 @@ class StoreClienteRequest extends FormRequest
             'rtn.regex' => 'El RTN debe tener 14 dígitos, sin guiones.',
             'razon_social.regex' => Empresa::MENSAJE_RAZON_SOCIAL,
             'direccion.regex' => 'Escriba una dirección con palabras (barrio, calle, ciudad).',
-            'dni.unique' => 'Ya existe una persona con este DNI.',
-            'rtn.unique' => 'Ya existe un registro con este RTN.',
-            'correo.unique' => 'Ya existe una persona con este correo.',
+            'dni.unique' => 'El DNI ya está registrado.',
+            'rtn.unique' => 'El RTN ya está registrado.',
+            'correo.unique' => 'El correo ya está registrado.',
         ] + $this->mensajesNombre() + $this->mensajesTelefonos();
     }
 }

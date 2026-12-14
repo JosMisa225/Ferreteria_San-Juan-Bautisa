@@ -31,7 +31,7 @@ class EmpleadosSeeder extends Seeder
         ['0601200100805', ['Kevin', 'Josué', 'Amador', 'Lagos'], '2001-08-06', 'M', null, 'Repartidor', '2026-08-15'],
         ['0601199300806', ['Marvin', null, 'Zelaya', 'Castro'], '1993-04-23', 'M', null, 'Conductor', '2026-09-01'],
         // Va en las rutas para cargar y descargar; no tiene cuenta.
-        ['0601199800807', ['Elvin', 'Mauricio', 'Ordóñez', null], '1998-07-14', 'M', null, 'Ayudante', '2026-10-01'],
+        ['0601199800807', ['Elvin', 'Mauricio', 'Ordóñez', null], '1998-07-14', 'M', null, 'Repartidor', '2026-10-01'],
     ];
 
     public function run(EmpleadoService $servicio): void

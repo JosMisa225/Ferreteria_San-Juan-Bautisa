@@ -62,13 +62,13 @@ class PanelTest extends TestCase
             $pedidos->cancelar($cancelado->id);
             foreach ([$sinFecha, $conFecha] as $pedido) {
                 $pedidos->preparar($pedido->id);
-                $pedidos->asignarRuta($pedido->id, $ruta->id);
+                $pedidos->agregarARutaProgramada($pedido->id, $ruta->id);
             }
             app(RutaService::class)->iniciar($ruta->id);
 
             return $sinFecha;
         });
-        $this->comoActor($this->repartidor(), fn () => app(PedidoService::class)->entregar($sinFecha->id)); // genera una venta de L 213.33
+        $this->comoActor($this->bodega(), fn () => app(PedidoService::class)->entregar($sinFecha->id)); // genera una venta de L 213.33
         $this->comoActor($this->usuario, fn () => app(PedidoService::class)->crear($this->datos(['detalles' => [['producto_id' => $this->martillo->id, 'cantidad' => '1']]])));
 
         // Existencias: martillo 10-2-2-1-1 = 4 y llave 5-1.5-1.5 = 2; ambos con mínimo 5.

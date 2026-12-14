@@ -29,7 +29,7 @@
                 </p>
             </x-seccion>
 
-            <x-seccion titulo="Lo que puede cambiar" icono="lapiz" descripcion="Placa nueva o repintado.">
+            <x-seccion titulo="Lo que puede cambiar" icono="lapiz">
                 <div class="space-y-4">
                     <div>
                         <label for="placa" class="etiqueta">Placa <span class="text-red-600" aria-hidden="true">*</span></label>

@@ -72,7 +72,8 @@ class ProductoApiTest extends TestCase
 
         $this->postJson('/api/productos', [])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['nombre', 'categoria_id', 'unidad_medida_id', 'estado_producto_id', 'precio_venta', 'existencia_minima']);
+            ->assertJsonValidationErrors(['nombre', 'categoria_id', 'unidad_medida_id', 'precio_venta', 'existencia_minima'])
+            ->assertJsonMissingValidationErrors(['estado_producto_id']); // al crear nace Activo
 
         $this->postJson('/api/productos', $this->datosProducto(['precio_venta' => -1, 'categoria_id' => 999999]))
             ->assertStatus(422)

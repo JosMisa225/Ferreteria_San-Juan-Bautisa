@@ -27,7 +27,7 @@
                         <x-icono nombre="menu" class="size-6" />
                     </summary>
                     <div class="fixed inset-x-0 top-(--spacing-barra) max-h-[calc(100dvh-var(--spacing-barra))] overflow-y-auto border-t border-white/10 bg-acero p-3 shadow-lg scheme-dark">
-                        @include('layouts._menu', ['lugar' => 'movil'])
+                        @include('layouts._menu')
                     </div>
                 </details>
             </div>
@@ -44,7 +44,7 @@
                 </span>
             </a>
             <div class="flex-1 overflow-x-hidden overflow-y-auto px-3 py-4 scheme-dark">
-                @include('layouts._menu', ['lugar' => 'lateral'])
+                @include('layouts._menu')
             </div>
             <div class="shrink-0 border-t border-white/10 p-3">
                 <button type="button" data-contraer-menu aria-controls="menu-lateral" aria-expanded="true"

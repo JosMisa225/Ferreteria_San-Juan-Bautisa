@@ -2,7 +2,7 @@
     Ficha comercial y logística del pedido. Encabezado con estado, tipo de entrega
     (domicilio o retiro en tienda, con color distinto) e importe; productos con su
     resumen; seguimiento con fechas reales y viajes; y a la derecha cliente,
-    entrega y pago. Lo logístico (dirección, ruta, asignar ruta) solo aparece si
+    entrega y pago. Lo logístico (dirección y ruta) solo aparece si
     es a domicilio. Las acciones y sus reglas son las mismas de antes.
 --}}
 @extends('layouts.app')
@@ -22,13 +22,13 @@
 
         // Qué falta para entregarlo y quién lo hace.
         $siguiente = match (true) {
-            $pedido->tieneEstado('Recibido') && $domicilio => 'Siguiente paso: bodega lo prepara'.($asignada ? '.' : ' y le asigna una ruta.'),
+            $pedido->tieneEstado('Recibido') && $domicilio => 'Siguiente paso: bodega lo prepara'.($asignada ? '.' : ' y lo agrega a una ruta.'),
             $pedido->tieneEstado('Recibido') => 'Siguiente paso: preparar los productos para que el cliente los retire.',
-            $pedido->tieneEstado('Preparando') && $domicilio && ! $asignada => 'Siguiente paso: bodega le asigna una ruta.',
+            $pedido->tieneEstado('Preparando') && $domicilio && ! $asignada => 'Siguiente paso: bodega lo agrega a una ruta.',
             $pedido->tieneEstado('Preparando') && $domicilio => 'Siguiente paso: bodega inicia la ruta '.$asignada->codigo.'; el pedido pasará a «En ruta».',
             $pedido->tieneEstado('Preparando') => 'Listo para que el cliente lo retire.',
-            $pedido->tieneEstado('En ruta') => 'En camino: el repartidor o el conductor marca si se entregó o no se recibió.',
-            $pedido->tieneEstado('No recibido') && ! $asignada => 'Nadie lo recibió: bodega puede enviarlo en otra ruta, o se cancela.',
+            $pedido->tieneEstado('En ruta') => 'En camino: al regresar, bodega marca si se entregó o no se recibió.',
+            $pedido->tieneEstado('No recibido') && ! $asignada => 'Nadie lo recibió: bodega puede agregarlo a otra ruta, o se cancela.',
             $pedido->tieneEstado('No recibido') => 'Volverá a salir en la ruta '.$asignada->codigo.'.',
             default => null,
         };
@@ -215,67 +215,6 @@
                 </ol>
             </x-ficha-seccion>
 
-            @if ($domicilio && $pedido->tieneEstado('Recibido', 'Preparando', 'No recibido') && $pedido->rolPuede($usuario, 'ruta'))
-                <x-ficha-seccion titulo="Ruta de reparto" icono="mapa">
-                    <form method="POST" action="{{ route('pedidos.ruta', $pedido->id) }}">
-                        @csrf
-                        @method('PUT')
-                        <label for="ruta_id" class="etiqueta">Asignar a una ruta programada</label>
-                        <div class="flex flex-wrap gap-3">
-                            <select id="ruta_id" name="ruta_id" class="campo min-w-0 flex-1 basis-60"
-                                    @error('ruta_id') aria-invalid="true" aria-describedby="ruta_id-error" @enderror>
-                                <option value="">Sin ruta</option>
-                                {{-- Una ruta lleva pedidos de una sola ciudad: las de otra ciudad salen deshabilitadas. --}}
-                                @foreach ($rutas as $ruta)
-                                    @php
-                                        $destino = $ruta->pedidos->firstWhere('id', '!=', $pedido->id)?->direccion;
-                                        $otraCiudad = $destino && $pedido->direccion && $destino->ciudadComparable() !== $pedido->direccion->ciudadComparable();
-                                    @endphp
-                                    <option value="{{ $ruta->id }}" @selected($asignada?->id == $ruta->id) @disabled($otraCiudad && $asignada?->id != $ruta->id)>
-                                        {{ $ruta->codigo }} · {{ $ruta->fecha->format('d/m/Y') }} · {{ $ruta->vehiculo?->descripcion() }}{{ $destino ? ' · '.$destino->ciudad : ' · sin pedidos' }}{{ $otraCiudad ? ' (otra ciudad)' : '' }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <button type="submit" class="btn btn-secundario">Guardar ruta</button>
-                        </div>
-                        @error('ruta_id')<p id="ruta_id-error" class="campo-error">{{ $message }}</p>@enderror
-                        @if ($rutas->isEmpty())
-                            <p class="mt-1 text-sm text-tinta-suave">No hay rutas programadas: cree una aquí abajo.</p>
-                        @else
-                            <p class="mt-1 text-sm text-tinta-suave">Cada ruta lleva pedidos de una sola ciudad{{ $pedido->direccion ? ': este va a '.$pedido->direccion->ciudad : '' }}.</p>
-                        @endif
-                    </form>
-                    @can('usar', 'pedidos.ruta-nueva')
-                        {{-- Ruta nueva sin salir del pedido: el personal se asigna después en Rutas. --}}
-                        <details class="mt-4 border-t border-linea pt-3" @if ($rutas->isEmpty() || $errors->hasAny(['vehiculo_id', 'fecha'])) open @endif>
-                            <summary class="flex min-h-11 items-center gap-2 text-sm font-medium"><x-icono nombre="mas" class="size-4" /> Crear una ruta nueva para este pedido</summary>
-                            <form method="POST" action="{{ route('pedidos.ruta-nueva', $pedido->id) }}" class="mt-3 grid gap-4 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
-                                @csrf
-                                <div>
-                                    <label for="ruta-fecha" class="etiqueta">Fecha</label>
-                                    <input id="ruta-fecha" name="fecha" type="date" required min="{{ today()->toDateString() }}" class="campo"
-                                           value="{{ old('fecha', ($pedido->fecha_entrega_estimada && $pedido->fecha_entrega_estimada->gte(today())) ? $pedido->fecha_entrega_estimada->toDateString() : today()->toDateString()) }}"
-                                           @error('fecha') aria-invalid="true" aria-describedby="ruta-fecha-error" @enderror>
-                                    @error('fecha')<p id="ruta-fecha-error" class="campo-error">{{ $message }}</p>@enderror
-                                </div>
-                                <div>
-                                    <label for="ruta-vehiculo" class="etiqueta">Vehículo</label>
-                                    <select id="ruta-vehiculo" name="vehiculo_id" required class="campo"
-                                            @error('vehiculo_id') aria-invalid="true" aria-describedby="ruta-vehiculo-error" @enderror>
-                                        <option value="">— Seleccione —</option>
-                                        @foreach ($vehiculos as $vehiculo)
-                                            <option value="{{ $vehiculo->id }}" @selected(old('vehiculo_id') == $vehiculo->id)>{{ $vehiculo->descripcion() }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('vehiculo_id')<p id="ruta-vehiculo-error" class="campo-error">{{ $message }}</p>@enderror
-                                </div>
-                                <button type="submit" class="btn btn-primario">Crear y asignar</button>
-                                <p class="text-sm text-tinta-suave sm:col-span-3">Solo se crea si ese día hay un conductor y un repartidor libres; se asignan después en Rutas, antes de iniciarla.</p>
-                            </form>
-                        </details>
-                    @endcan
-                </x-ficha-seccion>
-            @endif
         </div>
 
         <div class="space-y-6">

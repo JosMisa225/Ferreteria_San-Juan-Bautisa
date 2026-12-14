@@ -252,27 +252,28 @@ class EmpleadoApiTest extends TestCase
             ->assertOk();
     }
 
-    public function test_el_rol_sale_del_cargo_y_vendedor_y_ayudante_no_tienen_cuenta(): void
+    public function test_el_rol_sale_del_cargo_y_vendedor_conductor_y_ayudante_no_tienen_cuenta(): void
     {
-        [$conductor, $vendedor, $ayudante, $rolCajero] = (function () {
+        [$bodeguero, $vendedor, $ayudante, $rolCajero, $conductor, $repartidor] = (function () {
             Auth::setUser($this->admin);
             try {
-                Rol::firstOrCreate(['nombre' => 'Repartidor']);
+                Rol::firstOrCreate(['nombre' => 'Bodeguero']);
 
-                return [Cargo::firstOrCreate(['nombre' => 'Conductor']), Cargo::firstOrCreate(['nombre' => 'Vendedor']),
-                    Cargo::firstOrCreate(['nombre' => 'Ayudante']), Rol::firstOrCreate(['nombre' => 'Cajero'])];
+                return [Cargo::firstOrCreate(['nombre' => 'Bodeguero']), Cargo::firstOrCreate(['nombre' => 'Vendedor']),
+                    Cargo::firstOrCreate(['nombre' => 'Ayudante']), Rol::firstOrCreate(['nombre' => 'Cajero']),
+                    Cargo::firstOrCreate(['nombre' => 'Conductor']), Cargo::firstOrCreate(['nombre' => 'Repartidor'])];
             } finally {
                 Auth::forgetGuards();
             }
         })();
         Sanctum::actingAs($this->admin);
 
-        // El rol enviado se ignora: un conductor siempre es Repartidor.
-        $data = $this->crear(['cargo_id' => $conductor->id, 'rol_id' => $rolCajero->id]);
-        $this->assertSame('Repartidor', $data['cuenta']['rol']['nombre']);
+        // El rol enviado se ignora: un bodeguero siempre es Bodeguero.
+        $data = $this->crear(['cargo_id' => $bodeguero->id, 'rol_id' => $rolCajero->id]);
+        $this->assertSame('Bodeguero', $data['cuenta']['rol']['nombre']);
 
-        // Vendedor y Ayudante nunca tienen cuenta: aunque se envíen datos de cuenta, no se crea.
-        foreach ([$vendedor, $ayudante] as $i => $cargo) {
+        // Vendedor, Conductor, Repartidor y Ayudante nunca tienen cuenta: aunque se envíen datos de cuenta, no se crea.
+        foreach ([$vendedor, $ayudante, $conductor, $repartidor] as $i => $cargo) {
             $sinCuenta = $this->crear(['dni' => '060119990020'.$i, 'correo' => null, 'cargo_id' => $cargo->id, 'usuario' => 'sin'.$i, 'email' => "sin{$i}@ferreteria.test", 'crear_cuenta' => true]);
             $this->assertNull($sinCuenta['cuenta']);
             $this->assertFalse(User::where('name', 'sin'.$i)->exists());

@@ -1,5 +1,11 @@
-@php($prefijoFijo ??= false)
-<x-seccion titulo="Datos de la categoría" icono="carpeta" descripcion="Nombre y prefijo de los códigos de sus productos.">
+@php
+    $prefijoFijo ??= false;
+    // Proveedores elegidos: los que vuelven con error o los que ya la surten.
+    $idsProveedores = old('proveedores', $categoria->exists ? $categoria->proveedores->pluck('id')->all() : []);
+    $proveedoresElegidos = \App\Models\Proveedor::with('empresa')->whereIn('id', array_filter((array) $idsProveedores))->get()
+        ->sortBy('empresa.razon_social')->map(fn ($p) => ['id' => $p->id, 'texto' => $p->empresa?->razon_social])->values()->all();
+@endphp
+<x-seccion titulo="Datos de la categoría" icono="carpeta">
 <div class="grid max-w-2xl gap-4 sm:grid-cols-[1fr_12rem]">
     <div>
         <label for="nombre" class="etiqueta">Nombre <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -15,13 +21,15 @@
                aria-describedby="prefijo-ayuda" @error('prefijo') aria-invalid="true" @enderror>
         @error('prefijo')<p class="campo-error">{{ $message }}</p>@enderror
     </div>
-    <p id="prefijo-ayuda" class="text-sm text-tinta-suave sm:col-span-2">
-        @if ($prefijoFijo)
-            El prefijo ya no cambia: hay productos con códigos {{ $categoria->prefijo }}-0001…
-        @else
-            Inicio del código de sus productos (FO-0001). Si lo deja vacío se toma del nombre.
-        @endif
-        Qué proveedores la surten se marca en cada proveedor.
+    <p id="prefijo-ayuda" class="ayuda sm:col-span-2">
+        {{ $prefijoFijo ? 'Fijo: ya hay productos con códigos '.$categoria->prefijo.'-0001…' : 'Para los códigos (FO-0001). Vacío: se toma del nombre.' }}
     </p>
 </div>
+</x-seccion>
+
+<x-seccion titulo="Proveedores que la surten" icono="empresa">
+    <label for="buscar-proveedor" class="etiqueta">Agregar proveedor <span class="font-normal text-tinta-suave">(opcional)</span></label>
+    <x-seleccion-multiple name="proveedores" id="buscar-proveedor" :url="route('buscar.proveedores')" :elegidos="$proveedoresElegidos"
+                          placeholder="Busque por razón social o RTN" vacio="Ningún proveedor elegido."
+                          :error="$errors->first('proveedores') ?: $errors->first('proveedores.*')" />
 </x-seccion>

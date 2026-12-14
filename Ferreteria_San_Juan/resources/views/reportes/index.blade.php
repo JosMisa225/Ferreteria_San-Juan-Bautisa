@@ -56,7 +56,6 @@
                 </svg>
                 <span data-texto>Ver reporte</span>
             </button>
-            <p class="w-full text-sm text-tinta-suave">Elija las fechas y pulse «Ver reporte», o use un rango rápido.</p>
             @error('desde')<p id="desde-error" class="campo-error w-full">{{ $message }}</p>@enderror
             @error('hasta')<p id="hasta-error" class="campo-error w-full">{{ $message }}</p>@enderror
         </form>

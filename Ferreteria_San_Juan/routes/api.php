@@ -176,8 +176,6 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::put('/pedidos/{pedido}', [PedidoController::class, 'update'])->whereNumber('pedido')->name('api.pedidos.update');
     Route::delete('/pedidos/{pedido}', [PedidoController::class, 'destroy'])->whereNumber('pedido')->name('api.pedidos.destroy');
     Route::post('/pedidos/{pedido}/restaurar', [PedidoController::class, 'restore'])->whereNumber('pedido')->name('api.pedidos.restore');
-    Route::put('/pedidos/{pedido}/ruta', [PedidoController::class, 'asignarRuta'])->whereNumber('pedido')->name('api.pedidos.ruta');
-    Route::post('/pedidos/{pedido}/ruta-nueva', [PedidoController::class, 'rutaNueva'])->whereNumber('pedido')->name('api.pedidos.ruta-nueva');
     foreach (['preparar', 'regresar', 'entregar', 'cancelar'] as $accion) {
         Route::post("/pedidos/{pedido}/$accion", [PedidoController::class, $accion])->whereNumber('pedido')->name("api.pedidos.$accion");
     }

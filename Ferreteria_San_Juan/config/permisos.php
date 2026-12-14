@@ -35,8 +35,9 @@ return [
             'vehiculos.index', 'vehiculos.show',
         ],
 
-        // Se queda en bodega: prepara pedidos, arma las rutas, las inicia y las
-        // finaliza cuando el camión regresa. Entrega en tienda (arena, varilla).
+        // Se queda en bodega: prepara pedidos, arma las rutas, las inicia y, cuando el
+        // camión regresa, marca cada pedido (entregado o no recibido) según lo que
+        // reportan los repartidores; luego la finaliza. Entrega en tienda (arena, varilla).
         // Recibe la mercadería (compras) y hace ajustes de inventario (merma,
         // conteo): los registra y consulta, pero no los edita ni elimina.
         // Productos solo los consulta; vehículos también (no los registra).
@@ -51,27 +52,19 @@ return [
             'vehiculos.index', 'vehiculos.show',
             'clientes.index', 'clientes.show',
             'pedidos.index', 'pedidos.show', 'pedidos.catalogos', 'pedidos.preparar', 'pedidos.regresar',
-            'pedidos.ruta', 'pedidos.ruta-nueva', 'pedidos.entregar', // entregar: solo retiro en tienda
-        ],
-
-        // Conductores y repartidores: salen con el camión. Solo ven las rutas en
-        // que van o han ido y sus pedidos (filtro en Ruta y Pedido), y marcan
-        // cada entrega: entregado o no recibido. Basta con que lo marque uno.
-        'Repartidor' => [
-            'rutas.index', 'rutas.show',
-            'pedidos.show', 'pedidos.entregar', 'pedidos.no-recibido',
+            'pedidos.entregar', 'pedidos.no-recibido',
         ],
     ],
 
     /*
     | Rol de la cuenta según el cargo del empleado. El rol no se elige: sale de
-    | aquí. Un cargo que no aparece (Vendedor, Ayudante) no puede tener cuenta.
+    | aquí. Un cargo que no aparece (Vendedor, Conductor, Repartidor, Ayudante)
+    | no tiene cuenta: conductores y repartidores salen en las rutas, pero bodega
+    | registra por ellos lo que pasó con cada pedido.
     */
     'rol_por_cargo' => [
         'Administrador' => 'Administrador',
         'Cajero' => 'Cajero',
         'Bodeguero' => 'Bodeguero',
-        'Conductor' => 'Repartidor',
-        'Repartidor' => 'Repartidor',
     ],
 ];

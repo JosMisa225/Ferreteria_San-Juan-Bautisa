@@ -86,7 +86,6 @@
                         Conviene reabastecer.
                     @endif
                 </p>
-                <p class="mt-2 text-sm text-tinta-suave">La existencia cambia solo con movimientos: compras, ventas, pedidos y ajustes del kardex.</p>
             </x-ficha-seccion>
         </div>
     </div>

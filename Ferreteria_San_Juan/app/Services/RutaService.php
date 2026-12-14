@@ -49,6 +49,7 @@ class RutaService
                 'observacion' => $datos['observacion'] ?? null,
             ]);
             $this->sincronizarPersonal($ruta, $this->personal($datos));
+            $this->asignarPedidos($ruta, $datos);
 
             return $ruta->load(self::RELACIONES);
         });
@@ -72,9 +73,18 @@ class RutaService
                 'observacion' => $datos['observacion'] ?? null,
             ]);
             $this->sincronizarPersonal($ruta, $this->personal($datos));
+            $this->asignarPedidos($ruta, $datos);
 
             return $ruta->load(self::RELACIONES);
         });
+    }
+
+    /** Pedidos que lleva la ruta (se agregan desde la ruta). Sin el campo «pedidos», no cambian. */
+    private function asignarPedidos(Ruta $ruta, array $datos): void
+    {
+        if (array_key_exists('pedidos', $datos)) {
+            app(PedidoService::class)->asignarPedidosARuta($ruta, $datos['pedidos'] ?? []);
+        }
     }
 
     /** Programada → En curso. Registra la hora de salida. */
@@ -139,7 +149,7 @@ class RutaService
             $ruta = $this->bloquear($id);
             if ($ruta->tieneEstado(Ruta::EN_CURSO)) {
                 $pendientes = Pedido::whereKey($ruta->entregas()->pendientes()->pluck('pedido_id'))->orderBy('id')->pluck('codigo');
-                $this->rechazar('No se puede finalizar: el repartidor todavía no marca '.$pendientes->join(', ', ' y ').' como entregado o no recibido.');
+                $this->rechazar('No se puede finalizar: falta marcar '.$pendientes->join(', ', ' y ').' como entregado o no recibido.');
             }
             $this->exigirEstado($ruta, 'Solo se finaliza una ruta que viene de regreso.', Ruta::DE_REGRESO);
             $ruta->update(['estado_ruta_id' => $this->estadoId(Ruta::FINALIZADA), 'hora_regreso' => $hora]);

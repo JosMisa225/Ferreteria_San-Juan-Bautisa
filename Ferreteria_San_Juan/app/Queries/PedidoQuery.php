@@ -6,7 +6,6 @@ use App\Models\Cliente;
 use App\Models\EstadoPedido;
 use App\Models\MetodoPago;
 use App\Models\Pedido;
-use App\Models\Ruta;
 use App\Models\TipoEntrega;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -87,13 +86,5 @@ class PedidoQuery
     public function metodosPago(): Collection
     {
         return MetodoPago::orderBy('id')->get();
-    }
-
-    /** Rutas a las que todavía se les puede asignar un pedido. */
-    public function rutasProgramadas(): Collection
-    {
-        return Ruta::with(['vehiculo.modelo.marca', 'pedidos.direccion'])
-            ->whereHas('estado', fn ($e) => $e->where('nombre', Ruta::PROGRAMADA))
-            ->orderBy('fecha')->orderBy('id')->get();
     }
 }

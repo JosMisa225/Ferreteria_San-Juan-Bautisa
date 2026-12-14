@@ -77,7 +77,6 @@
                 <dt class="font-semibold">Costo total</dt>
                 <dd class="font-mono text-lg font-semibold">L {{ number_format($total, 2) }}</dd>
             </dl>
-            <p class="border-t border-linea px-4 py-2 text-xs text-tinta-suave sm:px-5">Costos de adquisición pagados al proveedor; no son los precios de venta.</p>
         </x-ficha-seccion>
 
         <div class="space-y-6">

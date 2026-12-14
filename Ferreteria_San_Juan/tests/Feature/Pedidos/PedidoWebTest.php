@@ -35,10 +35,11 @@ class PedidoWebTest extends TestCase
         $this->assertSame(2, $pedido->detalles()->count());
         $ver = route('pedidos.show', $pedido->id);
 
-        $this->get($ver)->assertOk()->assertSee('Portón azul')->assertSee('L 920.65')->assertSee('RUT-000001');
+        $this->get($ver)->assertOk()->assertSee('Portón azul')->assertSee('L 920.65')->assertDontSee('Ruta de reparto');
         $this->get(route('pedidos.edit', $pedido->id))->assertOk()->assertSee('Portón azul');
         $this->put(route('pedidos.update', $pedido->id), $this->datos())->assertRedirect($ver);
-        $this->put(route('pedidos.ruta', $pedido->id), ['ruta_id' => $ruta->id])->assertRedirect($ver);
+        $this->agregarARuta($pedido->id, $ruta->id); // se agrega desde la ruta
+        $this->actingAs($this->usuario);
         $this->post(route('pedidos.preparar', $pedido->id))->assertRedirect($ver);
         $this->get(route('pedidos.edit', $pedido->id))->assertRedirect($ver)->assertSessionHasErrors('pedido');
         $this->get($ver)->assertOk()->assertSee('bodega inicia la ruta RUT-000001')->assertSee('Volver a recibido');
@@ -46,10 +47,8 @@ class PedidoWebTest extends TestCase
         $this->get(route('inventario.index'))->assertOk()->assertSee($ver);
 
         $this->post(route('rutas.iniciar', $ruta->id))->assertSessionHasNoErrors();
-        // Solo el repartidor marca la entrega; el administrador ya no ve los botones.
-        $this->get($ver)->assertOk()->assertDontSee('Marcar entregado');
-        $this->post(route('pedidos.entregar', $pedido->id))->assertForbidden();
-        $this->actingAs($this->repartidor())->get($ver)->assertOk()->assertSee('Marcar entregado')->assertSee('No recibido');
+        // Bodega marca la entrega con lo que reportan los repartidores.
+        $this->actingAs($this->bodega())->get($ver)->assertOk()->assertSee('Marcar entregado')->assertSee('No recibido');
         $this->post(route('pedidos.entregar', $pedido->id))->assertRedirect($ver)->assertSessionHas('status');
         $this->actingAs($this->usuario)->get(route('rutas.show', $ruta->id))->assertOk()->assertSee('De regreso')->assertSee('Finalizar ruta');
         $venta = $pedido->fresh()->venta_id;

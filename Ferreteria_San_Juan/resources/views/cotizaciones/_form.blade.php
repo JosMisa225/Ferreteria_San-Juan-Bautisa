@@ -60,7 +60,7 @@
 
     @include('ventas._lineas', ['fila' => 'cotizaciones._linea'])
     <button type="button" data-agregar-linea class="btn btn-secundario mt-3 hidden"><x-icono nombre="mas" class="size-4" /> Agregar línea</button>
-    <p class="mt-2 text-xs text-tinta-suave">Al elegir un producto se propone su precio de venta; puede ajustarlo. Las filas vacías se ignoran.</p>
+    <p class="mt-2 text-xs text-tinta-suave">Puede ajustar el precio propuesto.</p>
 
     <x-slot:pie>
         <x-resumen-documento :isv="$isv" etiqueta-total="Total cotizado" />

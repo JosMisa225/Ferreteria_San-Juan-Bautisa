@@ -48,7 +48,7 @@ class InicializacionSistemaTest extends TestCase
         $this->assertSame($admin->id, $admin->rol->created_by);
 
         $this->assertSame(7, Cargo::count());
-        $this->assertSame(4, Rol::count());
+        $this->assertSame(3, Rol::count());
         $this->assertFalse(Auth::check(), 'El seeder no debe dejar un actor autenticado.');
     }
 

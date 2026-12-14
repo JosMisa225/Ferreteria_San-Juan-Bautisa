@@ -11,9 +11,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Cuentas para probar los roles (solo entorno local): Óscar como Cajero,
- * Julio como Bodeguero, y Rosa (conductora) y Kevin como Repartidor (solo
- * ven las rutas en las que van). Laura es vendedora: no tiene cuenta. La contraseña sale de
+ * Cuentas para probar los roles (solo entorno local): Óscar como Cajero y
+ * Julio como Bodeguero. Laura (vendedora), conductores y repartidores no tienen cuenta. La contraseña sale de
  * CUENTAS_PRUEBA_PASSWORD en .env; si está vacía, no crea ninguna.
  * No toca a un empleado que ya tenga cuenta.
  */
@@ -23,8 +22,6 @@ class CuentasPruebaSeeder extends Seeder
     private const CUENTAS = [
         ['0601199400802', 'oscar', 'Cajero'],
         ['0601198700803', 'julio', 'Bodeguero'],
-        ['0601199000804', 'rosa', 'Repartidor'], // cargo Conductor
-        ['0601200100805', 'kevin', 'Repartidor'],
     ];
 
     public function run(EmpleadoService $servicio): void

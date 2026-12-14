@@ -81,4 +81,25 @@ class CotizacionWebTest extends TestCase
         $this->get('/cotizaciones?ver=eliminados')->assertSee('Restaurar');
         $this->post(route('cotizaciones.restore', $cotizacion->id))->assertRedirect(route('cotizaciones.show', $cotizacion->id));
     }
+
+    public function test_vence_sola_al_pasar_su_fecha_y_ya_no_se_vende(): void
+    {
+        $this->actingAs($this->usuario)->post('/cotizaciones', $this->datosCotizacion())->assertSessionHasNoErrors();
+        $cotizacion = Cotizacion::firstOrFail();
+        $editor = $cotizacion->updated_by;
+
+        // Rechazada se elige a mano; Vencida y Vendida no aparecen al editar.
+        $this->get(route('cotizaciones.edit', $cotizacion->id))->assertOk()->assertSee('Rechazada')->assertDontSee('>Vencida<', false);
+
+        $this->travelTo(now()->addMonths(2));
+        $this->get(route('cotizaciones.show', $cotizacion->id))->assertOk()->assertSee('Vencida')->assertDontSee('Convertir en venta');
+        $this->assertSame('Vencida', $cotizacion->refresh()->estado->nombre);
+        $this->assertSame($editor, $cotizacion->updated_by); // la venció el sistema, no un usuario
+
+        $this->assertFalse($cotizacion->sePuedeConvertir());
+        // Una Aprobada con la fecha pasada tampoco se vende, aunque aún no la haya revisado la tarea.
+        $cotizacion->update(['estado_cotizacion_id' => $this->estado('Aprobada')->id]);
+        $this->assertFalse($cotizacion->refresh()->sePuedeConvertir());
+        $this->artisan('cotizaciones:vencer')->expectsOutput('1 cotizaciones vencidas.')->assertSuccessful();
+    }
 }

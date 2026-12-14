@@ -43,8 +43,8 @@ class StoreMarcaRequest extends FormRequest
                         ->when($this->marcaId(), fn ($q, $id) => $q->whereKeyNot($id))->first();
                     if ($existente) {
                         $falla($existente->trashed()
-                            ? "La marca «{$existente->nombre}» está en la papelera: restáurela."
-                            : "La marca «{$existente->nombre}» ya está registrada.");
+                            ? "La marca «{$existente->nombre}» está en la papelera."
+                            : 'La marca ya está registrada.');
                     }
                 },
             ],

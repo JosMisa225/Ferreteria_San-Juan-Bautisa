@@ -77,7 +77,13 @@
                 <dl class="space-y-3">
                     <x-dato etiqueta="Usuario" mono>{{ $usuario->name }}</x-dato>
                     <x-dato etiqueta="Correo de acceso">{{ $usuario->email }}</x-dato>
-                    <x-dato etiqueta="Rol autorizado"><span class="insignia bg-acero text-white">{{ $usuario->rol?->nombre }}</span></x-dato>
+                    <x-dato etiqueta="Rol autorizado">
+                        @if ($usuario->rolVigente())
+                            <span class="insignia bg-acero text-white">{{ $usuario->rol?->nombre }}</span>
+                        @else
+                            <span class="insignia bg-slate-100 text-slate-700">Sin acceso</span>
+                        @endif
+                    </x-dato>
                 </dl>
                 @if ($usuario->id === auth()->id())
                     <p class="mt-3 border-t border-linea pt-3 text-xs text-tinta-suave">Es su propia cuenta: no puede darse de baja ni quitarse el rol de administrador.</p>

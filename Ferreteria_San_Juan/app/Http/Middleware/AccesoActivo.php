@@ -21,7 +21,7 @@ class AccesoActivo
             if ($request->expectsJson() || $request->is('api/*')) {
                 $usuario->currentAccessToken()?->delete();
 
-                return response()->json(['message' => 'La cuenta no tiene acceso: su empleado está dado de baja.'], 401);
+                return response()->json(['message' => 'La cuenta no tiene acceso al sistema.'], 401);
             }
 
             Auth::guard('web')->logout();
@@ -29,7 +29,7 @@ class AccesoActivo
             $request->session()->regenerateToken();
 
             return redirect()->route('login')
-                ->withErrors(['email' => 'La cuenta no tiene acceso: su empleado está dado de baja.']);
+                ->withErrors(['email' => 'La cuenta no tiene acceso al sistema.']);
         }
 
         return $next($request);

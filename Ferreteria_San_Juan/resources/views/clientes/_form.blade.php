@@ -28,8 +28,7 @@
 <input type="hidden" name="tipo" value="{{ $tipo }}">
 
 <div class="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
-<x-seccion :titulo="$tipo === 'natural' ? 'Datos de la persona' : 'Datos de la empresa'" :icono="$tipo === 'natural' ? 'usuario' : 'empresa'"
-           :descripcion="$tipo === 'natural' ? 'Identidad y datos personales del cliente.' : 'Datos fiscales de la empresa.'">
+<x-seccion :titulo="$tipo === 'natural' ? 'Datos de la persona' : 'Datos de la empresa'" :icono="$tipo === 'natural' ? 'usuario' : 'empresa'">
 <div class="grid gap-4 sm:grid-cols-2">
 
     @foreach ($campos as [$nombre, $etiqueta, $tipoInput, $max, $requerido, $modo])

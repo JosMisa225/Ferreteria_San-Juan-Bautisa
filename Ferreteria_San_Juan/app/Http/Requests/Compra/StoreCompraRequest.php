@@ -109,7 +109,7 @@ class StoreCompraRequest extends FormRequest
     {
         return [
             'numero_factura_proveedor.regex' => 'El número de factura debe tener el formato de la SAR: 000-001-01-00001234 (16 dígitos).',
-            'numero_factura_proveedor.unique' => 'Esta factura del proveedor ya está registrada (revise también la papelera).',
+            'numero_factura_proveedor.unique' => 'La factura ya está registrada.',
             'fecha.before_or_equal' => 'La fecha de la compra no puede ser futura.',
             'detalles.required' => 'Agregue al menos una línea con producto, cantidad y costo.',
             'detalles.min' => 'Agregue al menos una línea con producto, cantidad y costo.',

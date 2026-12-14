@@ -20,7 +20,7 @@ class PanelQuery
 
     /**
      * Las ventas y el aviso del CAI son null si el rol del usuario no puede ver ventas;
-     * los productos con poca existencia, si no puede ver productos (Repartidor).
+     * los productos con poca existencia, si no puede ver productos.
      *
      * @return array<string, mixed>
      */

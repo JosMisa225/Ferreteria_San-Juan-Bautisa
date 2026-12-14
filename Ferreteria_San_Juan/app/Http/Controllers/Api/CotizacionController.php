@@ -53,6 +53,8 @@ class CotizacionController extends Controller
     /** GET /api/cotizaciones/{id} — con líneas, empleado y total. */
     public function show(int $cotizacion): CotizacionResource
     {
+        Cotizacion::vencerAtrasadas();
+
         return new CotizacionResource(
             Cotizacion::with(['cliente.persona', 'cliente.empresa', 'empleado.persona', 'estado', 'detalles.producto'])->findOrFail($cotizacion)
         );

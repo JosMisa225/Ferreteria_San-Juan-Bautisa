@@ -22,11 +22,15 @@ class StoreRutaRequest extends FormRequest
         return true;
     }
 
-    /** El formulario web envía casillas sin marcar o filas vacías: se descartan. */
+    /** El formulario web envía filas vacías: se descartan. */
     protected function prepareForValidation(): void
     {
-        if (is_array($this->input('repartidores'))) {
-            $this->merge(['repartidores' => array_values(array_filter($this->input('repartidores'), 'filled'))]);
+        // El campo oculto vacío (sin elegir) llega como «» o [«»]: lista vacía.
+        foreach (['repartidores', 'pedidos'] as $campo) {
+            $valor = $this->input($campo);
+            if (is_array($valor) || $valor === '') {
+                $this->merge([$campo => array_values(array_filter((array) $valor, 'filled'))]);
+            }
         }
     }
 
@@ -49,6 +53,9 @@ class StoreRutaRequest extends FormRequest
             'conductor_id' => ['required', 'integer', $this->empleadoCon('conductor')],
             'repartidores' => ['required', 'array', 'min:1', 'max:'.self::MAX_REPARTIDORES],
             'repartidores.*' => ['integer', 'distinct', 'different:conductor_id', $this->empleadoCon('repartidor')],
+            // Pedidos que lleva (opcional; se pueden agregar después). Las reglas de ciudad y estado las revisa PedidoService.
+            'pedidos' => ['nullable', 'array'],
+            'pedidos.*' => ['integer', 'distinct', Rule::exists('pedidos', 'id')->whereNull('deleted_at')],
         ];
     }
 
@@ -64,6 +71,8 @@ class StoreRutaRequest extends FormRequest
             'conductor_id' => 'conductor',
             'repartidores' => 'repartidores',
             'repartidores.*' => 'repartidor',
+            'pedidos' => 'pedidos',
+            'pedidos.*' => 'pedido',
         ];
     }
 
@@ -82,6 +91,7 @@ class StoreRutaRequest extends FormRequest
             'conductor_id.exists' => 'Elija un empleado activo con cargo '.$cargos('conductor').'.',
             'repartidores.*.exists' => 'Cada repartidor debe ser un empleado activo con cargo '.$cargos('repartidor').'.',
             'repartidores.*.distinct' => 'Un repartidor está repetido.',
+            'pedidos.*.exists' => 'Uno de los pedidos elegidos ya no existe.',
             'repartidores.*.different' => 'El conductor no puede ir también como repartidor.',
             'repartidores.max' => 'Una ruta lleva como máximo '.self::MAX_REPARTIDORES.' repartidores.',
         ];

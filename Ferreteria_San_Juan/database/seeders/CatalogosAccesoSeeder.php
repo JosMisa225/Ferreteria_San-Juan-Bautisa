@@ -16,7 +16,7 @@ class CatalogosAccesoSeeder extends Seeder
 {
     private const CARGOS = ['Administrador', 'Vendedor', 'Cajero', 'Bodeguero', 'Conductor', 'Repartidor', 'Ayudante'];
 
-    private const ROLES = ['Administrador', 'Cajero', 'Bodeguero', 'Repartidor'];
+    private const ROLES = ['Administrador', 'Cajero', 'Bodeguero'];
 
     public function run(): void
     {

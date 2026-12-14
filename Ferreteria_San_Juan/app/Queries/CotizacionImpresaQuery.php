@@ -16,6 +16,7 @@ class CotizacionImpresaQuery
     /** @return array<string, mixed> */
     public function deCotizacion(int $id): array
     {
+        Cotizacion::vencerAtrasadas();
         $cotizacion = Cotizacion::with(['cliente.persona', 'cliente.empresa', 'empleado.persona', 'estado', 'detalles.producto.unidadMedida'])
             ->findOrFail($id);
         $cliente = $cotizacion->cliente;

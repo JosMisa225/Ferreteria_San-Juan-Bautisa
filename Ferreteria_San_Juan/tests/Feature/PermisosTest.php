@@ -44,23 +44,18 @@ class PermisosTest extends TestCase
                     'direcciones.store', 'pedidos.entregar', 'pedidos.cancelar', 'productos.show', 'rutas.show', 'vehiculos.index'],
                 ['ventas.anular', 'ventas.edit', 'ventas.update', 'ventas.destroy', 'ventas.restore', 'cai.index', 'empleados.index',
                     'productos.store', 'productos.edit', 'compras.index', 'proveedores.index', 'inventario.index', 'rutas.iniciar', 'vehiculos.store',
-                    'pedidos.ruta', 'pedidos.ruta-nueva', 'pedidos.no-recibido', 'marcas.index',
+                    'rutas.update', 'pedidos.no-recibido', 'marcas.index',
                     'clientes.destroy', 'clientes.restore', 'cotizaciones.destroy', 'cotizaciones.restore', 'pedidos.destroy', 'pedidos.restore'],
             ],
             'bodeguero' => [self::BODEGUERO,
                 ['dashboard', 'productos.index', 'productos.show', 'rutas.iniciar', 'rutas.finalizar', 'vehiculos.index',
-                    'clientes.show', 'pedidos.show', 'pedidos.preparar', 'pedidos.ruta', 'pedidos.entregar', 'rutas.cancelar',
+                    'clientes.show', 'pedidos.show', 'pedidos.preparar', 'rutas.update', 'pedidos.entregar', 'pedidos.no-recibido', 'rutas.cancelar',
                     'compras.index', 'compras.show', 'compras.store', 'buscar.proveedores', 'inventario.index', 'inventario.store'],
-                ['vehiculos.store', 'vehiculos.update', 'vehiculos.destroy', 'pedidos.no-recibido', 'marcas.store', 'ventas.index', 'ventas.store', 'cotizaciones.index', 'cai.index', 'empleados.index', 'clientes.store',
+                ['vehiculos.store', 'vehiculos.update', 'vehiculos.destroy', 'marcas.store', 'ventas.index', 'ventas.store', 'cotizaciones.index', 'cai.index', 'empleados.index', 'clientes.store',
                     'direcciones.edit', 'pedidos.store', 'pedidos.cancelar', 'pedidos.destroy',
                     'productos.store', 'productos.destroy', 'proveedores.index', 'proveedores.store', 'rutas.destroy', 'rutas.restore',
                     'compras.edit', 'compras.update', 'compras.destroy', 'compras.restore',
                     'inventario.edit', 'inventario.update', 'inventario.destroy', 'inventario.restore'],
-            ],
-            'repartidor' => ['Repartidor',
-                ['dashboard', 'rutas.index', 'rutas.show', 'pedidos.show', 'pedidos.entregar', 'pedidos.no-recibido'],
-                ['rutas.store', 'rutas.iniciar', 'rutas.finalizar', 'pedidos.index', 'pedidos.store', 'pedidos.preparar', 'pedidos.cancelar',
-                    'productos.index', 'compras.index', 'proveedores.index', 'inventario.index', 'vehiculos.index', 'clientes.index', 'ventas.index'],
             ],
         ];
     }
@@ -119,12 +114,13 @@ class PermisosTest extends TestCase
         }
     }
 
-    public function test_un_rol_sin_permisos_definidos_solo_ve_el_inicio(): void
+    public function test_un_rol_sin_permisos_definidos_no_entra(): void
     {
+        // Así quedan las antiguas cuentas Repartidor: su rol ya no está en config/permisos.php.
         $this->actingAs($this->crearUsuario(rol: 'Rol nuevo'));
 
-        $this->get('/')->assertOk()->assertDontSee('Ventas de hoy');
-        $this->get('/productos')->assertForbidden()->assertSee('No tiene permiso')->assertSee('Volver al inicio');
+        $this->get('/')->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     public function test_el_panel_oculta_las_ventas_al_bodeguero(): void
@@ -183,12 +179,12 @@ class PermisosTest extends TestCase
         $this->sembrar();
         $this->seed(CuentasPruebaSeeder::class);
 
-        $this->assertSame(5, User::count()); // administrador + 4
+        $this->assertSame(3, User::count()); // administrador + cajero + bodeguero
         $this->assertSame(self::BODEGUERO, User::where('name', 'julio')->first()->rol->nombre);
         $this->assertSame(self::CAJERO, User::where('name', 'oscar')->first()->rol->nombre);
-        $this->assertSame('Repartidor', User::where('name', 'rosa')->first()->rol->nombre);
+        $this->assertNull(User::where('name', 'rosa')->first()); // conductora: sin cuenta
         $this->assertNull(User::where('name', 'laura')->first()); // vendedora: sin cuenta
-        $this->assertSame('Repartidor', User::where('name', 'kevin')->first()->rol->nombre);
+        $this->assertNull(User::where('name', 'kevin')->first()); // repartidor: sin cuenta
         $this->assertTrue(Hash::check('clave-de-prueba-1', User::where('name', 'oscar')->first()->password));
     }
 }

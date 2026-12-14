@@ -108,7 +108,7 @@ class StoreProveedorRequest extends FormRequest
     {
         return [
             'rtn.regex' => 'El RTN debe tener 14 dígitos, sin guiones.',
-            'rtn.unique' => 'Ya existe otra empresa con este RTN.',
+            'rtn.unique' => 'El RTN ya está registrado.',
             'razon_social.regex' => Empresa::MENSAJE_RAZON_SOCIAL,
             'direccion.regex' => 'Escriba una dirección con palabras (barrio, calle, ciudad).',
             'categorias.required' => 'Marque al menos una categoría que surte el proveedor.',

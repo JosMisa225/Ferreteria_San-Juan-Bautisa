@@ -35,9 +35,10 @@ class UpdateEmpleadoRequest extends StoreEmpleadoRequest
         return $this->empleado()->usuario?->id;
     }
 
+    /** Una cuenta antigua cuyo rol ya no entra (Repartidor) cuenta como si no tuviera. */
     protected function conCuenta(): bool
     {
-        return $this->usuarioId() !== null || parent::conCuenta();
+        return ($this->empleado()->usuario?->rolVigente() ?? false) || parent::conCuenta();
     }
 
     /** @return list<mixed> */

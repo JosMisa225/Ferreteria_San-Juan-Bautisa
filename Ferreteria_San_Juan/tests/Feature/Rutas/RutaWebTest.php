@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Rutas;
 
+use App\Models\Cargo;
 use App\Models\Ruta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -23,12 +24,14 @@ class RutaWebTest extends TestCase
 
     public function test_ciclo_completo_en_pantalla(): void
     {
-        // Conductor y repartidores en cajas separadas, filtrados por cargo.
+        // Conductor y repartidores en listas desplegables, filtradas por cargo (los repartidores se agregan como etiquetas).
         $this->actingAs($this->usuario)->get(route('rutas.create'))->assertOk()->assertSee('HAA1111')
-            ->assertSee('name="conductor_id"', false)->assertSee('name="repartidores[]" value="'.$this->kevin->id.'"', false)
-            ->assertDontSee('name="repartidores[]" value="'.$this->rosa->id.'"', false);
+            ->assertSee('name="conductor_id"', false)->assertSee('data-lista-chips', false)
+            ->assertSee('<option value="'.$this->kevin->id.'" data-texto', false)
+            ->assertDontSee('<option value="'.$this->rosa->id.'" data-texto', false)
+            ->assertDontSee('type="checkbox"', false);
 
-        // Una casilla vacía se ignora.
+        // Una fila vacía se ignora.
         $datos = $this->datos();
         $datos['repartidores'][] = '';
         $this->post(route('rutas.store'), $datos)->assertSessionHasNoErrors();
@@ -49,8 +52,8 @@ class RutaWebTest extends TestCase
         $this->post(route('rutas.iniciar', $ruta->id))->assertRedirect(route('rutas.show', $ruta->id));
         $this->get(route('rutas.edit', $ruta->id))->assertRedirect(route('rutas.show', $ruta->id));
         $this->get(route('rutas.show', $ruta->id))->assertDontSee('Finalizar ruta')->assertDontSee('Cancelar ruta')->assertSee('20:00')
-            ->assertSee('0 de 1 entregas')->assertDontSee('Marcar no recibido');
-        $this->actingAs($this->repartidor())->post(route('pedidos.no-recibido', $pedido->id), ['volver' => 'ruta'])
+            ->assertSee('0 de 1 entregas')->assertSee('Marcar no recibido');
+        $this->post(route('pedidos.no-recibido', $pedido->id), ['volver' => 'ruta'])
             ->assertRedirect(route('rutas.show', $ruta->id));
         $this->actingAs($this->usuario)->get(route('rutas.show', $ruta->id))->assertSee('De regreso')->assertSee('Finalizar ruta');
         $this->post(route('rutas.finalizar', $ruta->id))->assertSessionHasNoErrors();
@@ -94,5 +97,20 @@ class RutaWebTest extends TestCase
         $this->get(route('rutas.index', ['ver' => 'eliminados']))->assertSee('Restaurar');
         $this->post(route('rutas.restore', $ruta->id))->assertRedirect(route('rutas.show', $ruta->id));
         $this->assertTrue($ruta->fresh()->tieneEstado(Ruta::CANCELADA));
+    }
+
+    public function test_el_ayudante_no_sale_en_ruta_y_pedidos_vacio_se_acepta(): void
+    {
+        $ayudante = $this->crearUsuario()->empleado;
+        $this->comoActor(fn () => $ayudante->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Ayudante'])->id]));
+
+        $this->actingAs($this->usuario)->get(route('rutas.create'))->assertOk()
+            ->assertDontSee('<option value="'.$ayudante->id.'" data-texto', false)->assertSee('Agregar pedido');
+        $this->post(route('rutas.store'), $this->datos(['repartidores' => [$this->kevin->id, $ayudante->id]]))
+            ->assertSessionHasErrors('repartidores.1');
+
+        // Sin pedidos (solo el campo oculto vacío) también se guarda: se agregan después.
+        $this->post(route('rutas.store'), $this->datos(['pedidos' => '']))->assertSessionHasNoErrors();
+        $this->assertSame(0, Ruta::sole()->entregas()->count());
     }
 }

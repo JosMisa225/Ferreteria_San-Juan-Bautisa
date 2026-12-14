@@ -3,10 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Pedido\AsignarRutaRequest;
 use App\Http\Requests\Pedido\IndexPedidoRequest;
 use App\Http\Requests\Pedido\NoRecibidoRequest;
-use App\Http\Requests\Pedido\RutaNuevaRequest;
 use App\Http\Requests\Pedido\StorePedidoRequest;
 use App\Http\Requests\Pedido\UpdatePedidoRequest;
 use App\Http\Resources\PedidoResource;
@@ -33,17 +31,13 @@ class PedidoController extends Controller
         return PedidoResource::collection($this->consulta->paginar($request->filtros()));
     }
 
-    /** GET /api/pedidos/catalogos — estados, tipos de entrega, métodos de pago y rutas programadas. */
+    /** GET /api/pedidos/catalogos — estados, tipos de entrega y métodos de pago. Los pedidos se agregan a la ruta en /api/rutas. */
     public function catalogos(): JsonResponse
     {
         return response()->json(['data' => [
             'estados' => $this->consulta->estados()->map->only(['id', 'nombre']),
             'tipos_entrega' => $this->consulta->tiposEntrega()->map->only(['id', 'nombre']),
             'metodos_pago' => $this->consulta->metodosPago()->map->only(['id', 'nombre']),
-            'rutas_programadas' => $this->consulta->rutasProgramadas()->map(fn ($r) => [
-                'id' => $r->id, 'codigo' => $r->codigo, 'fecha' => $r->fecha->toDateString(), 'vehiculo' => $r->vehiculo?->descripcion(),
-                'ciudad' => $r->pedidos->first()?->direccion?->ciudad, // null: aún no lleva pedidos, acepta cualquier ciudad
-            ]),
         ]]);
     }
 
@@ -67,25 +61,13 @@ class PedidoController extends Controller
         return new PedidoResource($this->servicio->actualizar($pedido, $request->validated()));
     }
 
-    /** PUT /api/pedidos/{id}/ruta — asigna una ruta programada, o la quita con null. */
-    public function asignarRuta(AsignarRutaRequest $request, int $pedido): PedidoResource
-    {
-        return new PedidoResource($this->servicio->asignarRuta($pedido, $request->validated('ruta_id')));
-    }
-
-    /** POST /api/pedidos/{id}/ruta-nueva — crea una ruta programada (vehículo y fecha) con este pedido. */
-    public function rutaNueva(RutaNuevaRequest $request, int $pedido): PedidoResource
-    {
-        return new PedidoResource($this->servicio->asignarRutaNueva($pedido, $request->validated()));
-    }
-
     /** POST /api/pedidos/{id}/preparar */
     public function preparar(int $pedido): PedidoResource
     {
         return new PedidoResource($this->servicio->preparar($pedido));
     }
 
-    /** POST /api/pedidos/{id}/entregar — a domicilio: repartidor o conductor de la ruta; en tienda: cajero o bodeguero. */
+    /** POST /api/pedidos/{id}/entregar — a domicilio: bodega, según lo que reportan los repartidores; en tienda: cajero o bodeguero. */
     public function entregar(int $pedido): PedidoResource
     {
         return new PedidoResource($this->servicio->entregar($pedido));
@@ -97,7 +79,7 @@ class PedidoController extends Controller
         return new PedidoResource($this->servicio->regresar($pedido));
     }
 
-    /** POST /api/pedidos/{id}/no-recibido {observacion?} — llegaron y nadie lo recibió (repartidor o conductor de la ruta). */
+    /** POST /api/pedidos/{id}/no-recibido {observacion?} — llegaron y nadie lo recibió (lo marca bodega). */
     public function noRecibido(NoRecibidoRequest $request, int $pedido): PedidoResource
     {
         return new PedidoResource($this->servicio->noRecibido($pedido, $request->validated('observacion')));

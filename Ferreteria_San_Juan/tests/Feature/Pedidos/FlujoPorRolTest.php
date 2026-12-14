@@ -30,11 +30,9 @@ class FlujoPorRolTest extends TestCase
 
     private User $bodeguero;
 
-    private User $repartidor;
+    private Empleado $repartidor;
 
-    private User $otroRepartidor;
-
-    private Empleado $ayudante;
+    private Empleado $conductor;
 
     protected function setUp(): void
     {
@@ -42,20 +40,19 @@ class FlujoPorRolTest extends TestCase
         $this->prepararPedidos();
         $this->cajero = $this->crearUsuario(rol: Rol::CAJERO);
         $this->bodeguero = $this->crearUsuario(rol: Rol::BODEGUERO);
-        $this->repartidor = $this->crearUsuario(rol: Rol::REPARTIDOR);
-        $this->otroRepartidor = $this->crearUsuario(rol: Rol::REPARTIDOR);
-        $this->ayudante = $this->crearUsuario()->empleado; // la cuenta no importa: va como personal
+        $this->repartidor = $this->crearUsuario()->empleado; // personal de la ruta: su cuenta no importa
+        $this->conductor = $this->crearUsuario()->empleado; // la cuenta no importa: va como personal
 
         $this->comoActor($this->usuario, function () {
-            $this->repartidor->empleado->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Repartidor'])->id]);
-            $this->ayudante->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Ayudante'])->id]);
-            foreach (['Conductor', 'Repartidor', 'Ayudante'] as $nombre) {
+            $this->repartidor->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Repartidor'])->id]);
+            $this->conductor->update(['cargo_id' => Cargo::firstOrCreate(['nombre' => 'Conductor'])->id]);
+            foreach (['Conductor', 'Repartidor'] as $nombre) {
                 RolRuta::firstOrCreate(['nombre' => $nombre]);
             }
         });
     }
 
-    /** Ruta de hoy: el usuario de prueba maneja; van el repartidor y el ayudante. */
+    /** Ruta de hoy: maneja el conductor y va el repartidor. */
     private function ruta(): Ruta
     {
         return $this->comoActor($this->usuario, fn () => app(RutaService::class)->crear([
@@ -64,9 +61,18 @@ class FlujoPorRolTest extends TestCase
                 'marca' => 'Isuzu', 'modelo' => 'NPR', 'placa' => 'HAB0001',
             ])->id,
             'fecha' => today()->toDateString(),
-            'conductor_id' => $this->usuario->empleado_id,
-            'repartidores' => [$this->repartidor->empleado_id, $this->ayudante->id],
+            'conductor_id' => $this->conductor->id,
+            'repartidores' => [$this->repartidor->id],
         ]));
+    }
+
+    /** Lo que envía el formulario de la ruta, con los pedidos que lleva. */
+    private function formularioRuta(Ruta $ruta, array $pedidos): array
+    {
+        return [
+            'vehiculo_id' => $ruta->vehiculo_id, 'fecha' => $ruta->fecha->toDateString(),
+            'conductor_id' => $this->conductor->id, 'repartidores' => [$this->repartidor->id], 'pedidos' => $pedidos,
+        ];
     }
 
     private function pedidoDelCajero(array $datos): Pedido
@@ -76,7 +82,7 @@ class FlujoPorRolTest extends TestCase
         return Pedido::latest('id')->firstOrFail();
     }
 
-    public function test_a_domicilio_el_cajero_lo_toma_bodega_lo_despacha_y_el_repartidor_lo_marca(): void
+    public function test_a_domicilio_el_cajero_lo_toma_y_bodega_lo_despacha_y_marca(): void
     {
         $pedido = $this->pedidoDelCajero($this->datos());
         $ver = route('pedidos.show', $pedido->id);
@@ -85,33 +91,28 @@ class FlujoPorRolTest extends TestCase
         $this->get($ver)->assertOk()->assertSee('bodega lo prepara')->assertDontSee('>Preparar<', false)->assertDontSee('Ruta de reparto');
         $this->post(route('pedidos.preparar', $pedido->id))->assertForbidden();
         $ruta = $this->ruta();
-        $this->actingAs($this->cajero)->put(route('pedidos.ruta', $pedido->id), ['ruta_id' => $ruta->id])->assertForbidden();
+        $this->actingAs($this->cajero)->put(route('rutas.update', $ruta->id), $this->formularioRuta($ruta, [$pedido->id]))->assertForbidden();
 
-        // El ayudante va como ayudante, no como repartidor.
-        $this->assertSame('Ayudante', $ruta->personal()->where('empleado_id', $this->ayudante->id)->first()->rol->nombre);
-
-        // Bodega prepara, asigna e inicia; pero no marca la entrega.
+        // Bodega prepara, agrega el pedido a la ruta (desde la ruta) e inicia; pero no marca la entrega.
         $this->actingAs($this->bodeguero)->post(route('pedidos.preparar', $pedido->id))->assertRedirect($ver);
-        $this->put(route('pedidos.ruta', $pedido->id), ['ruta_id' => $ruta->id])->assertSessionHasNoErrors();
+        $this->get(route('rutas.edit', $ruta->id))->assertOk()->assertSee($pedido->codigo);
+        $this->put(route('rutas.update', $ruta->id), $this->formularioRuta($ruta, [$pedido->id]))->assertSessionHasNoErrors();
         $this->post(route('rutas.iniciar', $ruta->id))->assertSessionHasNoErrors();
-        $this->post(route('pedidos.entregar', $pedido->id))->assertForbidden();
-        $this->get(route('rutas.show', $ruta->id))->assertOk()->assertDontSee('Marcar no recibido');
+        // El cajero no marca entregas a domicilio.
+        $this->actingAs($this->cajero)->post(route('pedidos.no-recibido', $pedido->id))->assertForbidden();
 
-        // Otro repartidor no marca pedidos de una ruta en la que no va.
-        $respuesta = $this->actingAs($this->otroRepartidor)->post(route('pedidos.no-recibido', $pedido->id));
-        $this->assertContains($respuesta->status(), [403, 404]);
-
-        // El repartidor marca desde la ruta y vuelve a ella.
+        // Al regresar, bodega marca lo que reportan los repartidores, desde la ruta, y vuelve a ella.
         $verRuta = route('rutas.show', $ruta->id);
-        $this->actingAs($this->repartidor)->get($verRuta)->assertOk()->assertSee('PED-000001')->assertSee('Marcar no recibido')->assertSee('0 de 1');
+        $this->actingAs($this->bodeguero)->get($verRuta)->assertOk()->assertSee('PED-000001')->assertSee('Marcar no recibido')->assertSee('0 de 1');
         $this->post(route('pedidos.no-recibido', $pedido->id), ['observacion' => 'Nadie en casa', 'volver' => 'ruta'])
             ->assertRedirect($verRuta)->assertSessionHas('status');
-        $this->get($verRuta)->assertOk()->assertSee('De regreso')->assertSee('Nadie en casa')->assertDontSee('Finalizar ruta');
+        $this->get($verRuta)->assertOk()->assertSee('De regreso')->assertSee('Nadie en casa')->assertSee('Finalizar ruta');
 
         // Bodega finaliza la ruta y puede volver a enviarlo.
         $this->actingAs($this->bodeguero)->post(route('rutas.finalizar', $ruta->id))->assertSessionHasNoErrors();
         $this->assertSame('Finalizada', $ruta->fresh()->estado->nombre);
-        $this->get($ver)->assertOk()->assertSee('No recibido')->assertSee('Viajes')->assertSee('Ruta de reparto');
+        $this->get($ver)->assertOk()->assertSee('No recibido')->assertSee('Viajes')->assertSee('agregarlo a otra ruta');
+        $this->get(route('rutas.create'))->assertOk()->assertSee($pedido->codigo); // se vuelve a enviar desde una ruta nueva
         $this->assertNull($pedido->fresh()->venta_id);
     }
 
@@ -127,11 +128,6 @@ class FlujoPorRolTest extends TestCase
         $this->post(route('pedidos.entregar', $deBodega->id))->assertSessionHasNoErrors();
         $this->assertTrue($deBodega->fresh()->tieneEstado('Entregado'));
 
-        // El repartidor no entrega en tienda.
-        $tercero = $this->pedidoDelCajero($this->datosRetiro(['detalles' => [['producto_id' => $this->martillo->id, 'cantidad' => '1']]]));
-        $this->post(route('pedidos.preparar', $tercero->id))->assertSessionHasNoErrors();
-        $respuesta = $this->actingAs($this->repartidor)->post(route('pedidos.entregar', $tercero->id));
-        $this->assertContains($respuesta->status(), [403, 404]);
     }
 
     public function test_una_ruta_sin_pedidos_no_sale(): void

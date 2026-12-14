@@ -5,6 +5,7 @@ namespace App\Http\Requests\Categoria;
 use App\Models\Categoria;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Registrar una categoría de productos. Nombre y prefijo son únicos (también
@@ -45,14 +46,17 @@ class StoreCategoriaRequest extends FormRequest
                 ->when($this->categoriaId(), fn ($q, $id) => $q->whereKeyNot($id))->first();
             if ($existente) {
                 $falla($existente->trashed()
-                    ? "La categoría «{$existente->nombre}» ($etiqueta {$existente->$campo}) está en la papelera: restáurela."
-                    : "Ya existe la categoría «{$existente->nombre}» con ese $etiqueta.");
+                    ? "La categoría «{$existente->nombre}» está en la papelera."
+                    : ucfirst("el $etiqueta ya está registrado."));
             }
         };
 
         return [
             'nombre' => ['required', 'string', 'min:3', 'max:100', 'regex:'.Categoria::REGEX, $unica('nombre', 'nombre')],
             'prefijo' => ['nullable', 'string', 'regex:/^[A-Z][A-Z0-9]{1,3}$/', $unica('prefijo', 'prefijo')],
+            // Proveedores que la surten (misma relación que se marca desde cada proveedor). Sin el campo, no cambia.
+            'proveedores' => ['nullable', 'array'],
+            'proveedores.*' => ['integer', 'distinct', Rule::exists('proveedores', 'id')->whereNull('deleted_at')],
         ];
     }
 
@@ -64,6 +68,7 @@ class StoreCategoriaRequest extends FormRequest
         return [
             'nombre.regex' => 'El nombre de la categoría debe llevar letras (ej. Fontanería, Pintura).',
             'prefijo.regex' => 'El prefijo lleva de 2 a 4 letras o números y empieza con letra (ej. FO, PIN).',
+            'proveedores.*.exists' => 'Uno de los proveedores elegidos ya no existe.',
         ];
     }
 

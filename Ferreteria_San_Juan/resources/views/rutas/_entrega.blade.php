@@ -1,7 +1,7 @@
 {{--
     Una entrega de la ruta, como tarjeta: cliente, teléfono (se puede tocar para llamar),
     dirección, lo que hay que cobrar y, mientras va en camino, los botones para marcarla.
-    Lo usan rutas.show (volver=ruta) y el panel del repartidor (volver=mis-rutas).
+    Lo usa rutas.show (volver=ruta).
     Variables: $entrega, $ruta, $volver.
 --}}
 @php

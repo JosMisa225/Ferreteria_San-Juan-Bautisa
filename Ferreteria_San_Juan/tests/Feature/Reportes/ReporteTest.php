@@ -88,7 +88,7 @@ class ReporteTest extends TestCase
         $this->get(route('dashboard'))->assertSee(route('reportes.index'), false);
         $this->get(route('reportes.index', ['desde' => 'x']))->assertRedirect(route('reportes.index'));
 
-        foreach ([Rol::CAJERO, Rol::BODEGUERO, Rol::REPARTIDOR] as $rol) {
+        foreach ([Rol::CAJERO, Rol::BODEGUERO] as $rol) {
             $otro = $this->crearUsuario(rol: $rol);
             $this->actingAs($otro)->get(route('reportes.index'))->assertForbidden();
             $this->get(route('dashboard'))->assertDontSee(route('reportes.index'), false);

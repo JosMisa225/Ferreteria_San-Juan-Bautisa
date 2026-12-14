@@ -15,12 +15,12 @@ export function iniciarProducto(caja) {
         const numero = ++pedido;
         if (editando && categoria.value === original) {
             valor.textContent = codigoOriginal;
-            ayuda.textContent = 'Fijo. Solo cambia si cambia la categoría.';
+            ayuda.textContent = '';
             return;
         }
         if (!categoria.value) {
             valor.textContent = '—';
-            ayuda.textContent = 'Se asigna según la categoría al guardar.';
+            ayuda.textContent = '';
             return;
         }
         try {
@@ -30,12 +30,11 @@ export function iniciarProducto(caja) {
             const { codigo } = await respuesta.json();
             if (numero !== pedido) return; // llegó una respuesta más nueva
             valor.textContent = codigo;
-            ayuda.textContent = editando
-                ? `Al guardar pasará de ${codigoOriginal} a ${codigo} (código de la nueva categoría).`
-                : 'Siguiente código libre de la categoría; se confirma al guardar.';
+            // Solo se avisa lo que sorprende: al editar, cambiar la categoría cambia el código.
+            ayuda.textContent = editando ? `Al guardar pasará de ${codigoOriginal} a ${codigo}.` : '';
         } catch {
             valor.textContent = '—';
-            ayuda.textContent = 'Se asigna según la categoría al guardar.';
+            ayuda.textContent = '';
         }
     }
 

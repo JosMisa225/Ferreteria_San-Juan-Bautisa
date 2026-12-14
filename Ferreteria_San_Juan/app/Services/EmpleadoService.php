@@ -38,10 +38,10 @@ class EmpleadoService
 
             if ($persona) {
                 if ($persona->trashed()) {
-                    throw ValidationException::withMessages(['dni' => 'La persona con ese DNI está en la papelera; restáurela primero.']);
+                    throw ValidationException::withMessages(['dni' => 'El DNI está en la papelera.']);
                 }
                 if (Empleado::withTrashed()->where('persona_id', $persona->id)->exists()) {
-                    throw ValidationException::withMessages(['dni' => 'Esta persona ya es empleado (revise también la papelera).']);
+                    throw ValidationException::withMessages(['dni' => 'El DNI ya está registrado.']);
                 }
                 if (($datos['confirmar_dni'] ?? null) !== $datos['dni']) {
                     throw ValidationException::withMessages([
@@ -78,7 +78,9 @@ class EmpleadoService
             $empleado->persona->update(['dni' => $datos['dni']] + $this->datosPersona($datos));
             $empleado->fill(['cargo_id' => $datos['cargo_id']]);
 
-            if ($usuario = $empleado->usuario) {
+            if (($usuario = $empleado->usuario) && $datos['rol_id'] === null) {
+                $this->cerrarAccesos($usuario); // su cargo ya no entra al sistema: la cuenta se conserva sin acceso
+            } elseif ($usuario) {
                 $this->actualizarCuenta($usuario, $datos);
             } elseif ($datos['crear_cuenta'] ?? false) {
                 $this->crearCuenta($empleado, $datos);

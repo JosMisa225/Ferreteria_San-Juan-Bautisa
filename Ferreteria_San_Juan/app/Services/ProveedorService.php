@@ -35,11 +35,11 @@ class ProveedorService
 
             if ($empresa) {
                 if ($empresa->trashed()) {
-                    throw ValidationException::withMessages(['rtn' => 'La empresa con este RTN está eliminada.']);
+                    throw ValidationException::withMessages(['rtn' => 'El RTN está en la papelera.']);
                 }
                 if (Proveedor::withTrashed()->where('empresa_id', $empresa->id)->exists()) {
                     throw ValidationException::withMessages([
-                        'rtn' => 'Esta empresa ya es proveedor (revise también la papelera).',
+                        'rtn' => 'El RTN ya está registrado.',
                     ]);
                 }
                 if (($datos['confirmar_rtn'] ?? null) !== $datos['rtn']) {

@@ -37,7 +37,8 @@ return [
     */
     'rutas' => [
         'cargos_conductor' => ['Conductor'],
-        'cargos_repartidor' => ['Repartidor', 'Ayudante'], // el bodeguero se queda en bodega
+        // Solo repartidores: los ayudantes trabajan en bodega (cargan y descargan), no salen en ruta.
+        'cargos_repartidor' => ['Repartidor'],
     ],
 
     /*

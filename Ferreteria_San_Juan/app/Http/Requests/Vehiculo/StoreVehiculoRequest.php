@@ -100,7 +100,7 @@ class StoreVehiculoRequest extends FormRequest
             'marca.regex' => 'La marca debe llevar letras (ej. Toyota).',
             'modelo.regex' => 'El modelo solo admite letras, números, espacios, puntos y guiones.',
             'placa.regex' => 'La placa debe tener de 5 a 10 letras y números (ej. HAA1234).',
-            'placa.unique' => 'Ya existe un vehículo con esta placa (revise también la papelera).',
+            'placa.unique' => 'La placa ya está registrada.',
             'tipo_vehiculo_id.required' => 'El modelo es nuevo: elija su tipo de vehículo.',
             'color.in' => 'Elija un color de la lista.',
             'anio.digits' => 'Escriba el año con 4 dígitos (ej. 2018).',

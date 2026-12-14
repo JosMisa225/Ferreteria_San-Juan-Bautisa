@@ -8,6 +8,7 @@ use App\Models\Marca;
 use App\Models\Producto;
 use App\Models\UnidadMedida;
 use App\Models\User;
+use App\Services\ProveedorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Sanctum\Sanctum;
@@ -84,7 +85,7 @@ class CategoriaTest extends TestCase
         $this->get(route('categorias.edit', $categoria->id))->assertOk()->assertDontSee('readonly', false);
 
         $this->producto($categoria, 'EL-0001');
-        $this->actingAs($this->usuario)->get(route('categorias.edit', $categoria->id))->assertOk()->assertSee('ya no cambia');
+        $this->actingAs($this->usuario)->get(route('categorias.edit', $categoria->id))->assertOk()->assertSee('Fijo: ya hay productos');
 
         // El bodeguero no administra categorías.
         $this->actingAs($this->crearUsuario(rol: 'Bodeguero'))->get(route('categorias.index'))->assertForbidden();
@@ -101,6 +102,27 @@ class CategoriaTest extends TestCase
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.texto', 'Truper')->assertJsonPath('data.0.detalle', '1 producto');
         $this->getJson(route('buscar.marcas'))->assertJsonCount(2, 'data')->assertJsonPath('data.0.texto', 'DeWalt');
         $this->get(route('productos.edit', $producto->id))->assertOk()->assertSee('data-buscador', false)->assertSee('value="Truper"', false);
-        $this->get(route('productos.create'))->assertOk()->assertSee('Registrar categoría');
+        // Marca y categoría nuevas se registran en un diálogo, sin salir del producto.
+        $this->get(route('productos.create'))->assertOk()->assertSee('data-nuevo="categoria"', false)->assertSee('data-nuevo="marca"', false)
+            ->assertSee('data-dialogo-rapido="marca"', false)->assertDontSee('name="estado_producto_id"', false);
+    }
+
+    public function test_la_categoria_elige_sus_proveedores_y_no_tiene_boton_de_productos(): void
+    {
+        $servicio = app(ProveedorService::class);
+        Auth::login($this->usuario);
+        $uno = $servicio->crear(['razon_social' => 'Ferretera Uno', 'rtn' => '08019015555511', 'categorias' => []]);
+        $dos = $servicio->crear(['razon_social' => 'Ferretera Dos', 'rtn' => '08019015555512', 'categorias' => []]);
+
+        $this->actingAs($this->usuario)->get(route('categorias.create'))->assertOk()->assertSee('data-seleccion-multiple', false);
+        $this->post(route('categorias.store'), ['nombre' => 'Pinturas', 'proveedores' => [$uno->id, $dos->id]])->assertSessionHasNoErrors();
+        $categoria = Categoria::sole();
+        $this->assertEqualsCanonicalizing([$uno->id, $dos->id], $categoria->proveedores->pluck('id')->all());
+
+        // Vacío (solo el campo oculto) quita todos; sin el campo no cambia.
+        $this->put(route('categorias.update', $categoria->id), ['nombre' => 'Pinturas', 'proveedores' => ''])->assertSessionHasNoErrors();
+        $this->assertCount(0, $categoria->refresh()->proveedores);
+
+        $this->get(route('categorias.show', $categoria->id))->assertOk()->assertDontSee('Ver sus productos');
     }
 }

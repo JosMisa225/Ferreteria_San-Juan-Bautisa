@@ -33,7 +33,7 @@
 
     {{-- Las ventas y los productos solo llegan si el rol puede verlos (null si no). --}}
     @php
-        $verPedidos = auth()->user()->can('usar', 'pedidos.index') ? route('pedidos.index') : route('rutas.index');
+        $verPedidos = route('pedidos.index');
         $columnas = 2 + ($ventas_hoy ? 1 : 0) + ($productos !== null ? 1 : 0);
     @endphp
     <ul @class(['grid grid-cols-1 gap-3 sm:grid-cols-2', 'xl:grid-cols-4' => $columnas === 4, 'lg:grid-cols-3' => $columnas === 3])>
@@ -54,7 +54,7 @@
     <section class="tarjeta mt-6" aria-labelledby="titulo-pedidos">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 id="titulo-pedidos" class="text-lg font-medium">Próximas entregas</h2>
-            <a href="{{ $verPedidos }}" class="enlace inline-flex min-h-11 items-center">{{ auth()->user()->can('usar', 'pedidos.index') ? 'Ver pedidos' : 'Ver mis rutas' }}</a>
+            <a href="{{ $verPedidos }}" class="enlace inline-flex min-h-11 items-center">Ver pedidos</a>
         </div>
         @if ($pedidos->isEmpty())
             <p class="text-tinta-suave">No hay pedidos pendientes.</p>

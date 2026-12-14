@@ -111,7 +111,7 @@ class EmpleadoWebTest extends TestCase
     {
         $dni = $this->admin->empleado->persona->dni;
         $this->actingAs($this->admin)->from('/empleados/create')->followingRedirects()
-            ->post('/empleados', $this->formulario(['dni' => $dni]))->assertSee('Esta persona ya es empleado');
+            ->post('/empleados', $this->formulario(['dni' => $dni]))->assertSee('El DNI ya está registrado.');
 
         $this->post('/clientes', ['tipo' => 'natural', 'dni' => '0601199500101', 'primer_nombre' => 'María', 'primer_apellido' => 'Rodríguez', 'fecha_nacimiento' => '1990-01-01', 'telefonos' => ['9999-1111']]);
         $this->from('/empleados/create')->followingRedirects()->post('/empleados', $this->formulario(['dni' => '0601199500101']))

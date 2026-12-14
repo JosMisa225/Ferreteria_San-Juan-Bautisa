@@ -1,23 +1,25 @@
 {{--
-    Campos de la ruta (crear y editar). Vehículo, conductor y repartidores se
-    muestran según la fecha: lo que ya va en otra ruta programada o en curso ese
-    día aparece como ocupado y no se puede elegir. Al cambiar la fecha,
-    resources/js/ruta-form.js pide de nuevo la disponibilidad al servidor.
+    Campos de la ruta (crear y editar). Vehículo, conductor y repartidores se muestran según la fecha: lo que
+    ya va en otra ruta abierta ese día aparece como ocupado. Al cambiar la fecha, resources/js/ruta-form.js
+    pide de nuevo la disponibilidad y CONSERVA lo elegido (si quedó ocupado se marca; el servidor lo rechaza
+    al guardar). Los pedidos se agregan aquí, en la ruta: solo de una ciudad (RutaQuery::pedidosDisponibles).
 --}}
 @php
     $maximo = \App\Http\Requests\Ruta\StoreRutaRequest::MAX_REPARTIDORES;
+    $consulta = app(\App\Queries\RutaQuery::class);
     $fecha = old('fecha', $ruta->fecha?->toDateString());
     $fechaValida = is_string($fecha) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) ? $fecha : null;
-    $libres = app(\App\Queries\RutaQuery::class)->disponibilidad($fechaValida, $ruta->id);
+    $libres = $consulta->disponibilidad($fechaValida, $ruta->id);
     $conductorActual = $ruta->conductor()?->empleado_id;
     $vehiculoElegido = (string) old('vehiculo_id', $ruta->vehiculo_id);
     $conductorElegido = (string) old('conductor_id', $conductorActual);
-    $repartidoresElegidos = array_map('strval', (array) old('repartidores', $ruta->personal->pluck('empleado_id')->reject(fn ($id) => $id === $conductorActual)->all()));
+    $repartidoresElegidos = old('repartidores', $ruta->personal->pluck('empleado_id')->reject(fn ($id) => $id === $conductorActual)->all());
+    $pedidosElegidos = old('pedidos', $ruta->exists ? \App\Models\EntregaRuta::where('ruta_id', $ruta->id)->pendientes()->pluck('pedido_id')->all() : []);
     // Lo ya elegido queda habilitado aunque esté ocupado: el servidor explica el choque al guardar.
     $etiqueta = fn ($item) => $item['texto'].($item['ocupado'] ? " — ocupado en {$item['ocupado']}" : '');
 @endphp
 
-<x-seccion titulo="Programación" icono="mapa" descripcion="Fecha del viaje y vehículo disponible ese día.">
+<x-seccion titulo="Programación" icono="mapa">
 <div class="grid gap-4 sm:grid-cols-3" data-ruta-campos data-url="{{ route('rutas.disponibilidad') }}" data-ruta="{{ $ruta->id }}">
     <div>
         <label for="fecha" class="etiqueta">Fecha <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -39,16 +41,13 @@
         @error('vehiculo_id')<p id="vehiculo_id-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
 </div>
-<p class="mt-2 text-sm text-tinta-suave" data-ruta-estado aria-live="polite">
-    Se muestra lo libre para el {{ $fechaValida ? \Illuminate\Support\Carbon::parse($fechaValida)->format('d/m/Y') : 'día elegido' }}.
-</p>
+<p class="mt-2 text-sm text-amber-800 empty:hidden" data-ruta-estado aria-live="polite"></p>
 </x-seccion>
 
-<x-seccion titulo="Personal" icono="personas" descripcion="Quién maneja y quién entrega.">
+<x-seccion titulo="Personal" icono="personas">
 <div class="grid gap-5 lg:grid-cols-2">
-    <fieldset>
-        <legend class="etiqueta">Conductor <span class="text-red-600" aria-hidden="true">*</span></legend>
-        <label for="conductor_id" class="sr-only">Conductor</label>
+    <div>
+        <label for="conductor_id" class="etiqueta">Conductor <span class="text-red-600" aria-hidden="true">*</span></label>
         <select id="conductor_id" name="conductor_id" class="campo" data-lista="conductores" data-vacio="— Seleccione —" required
                 @error('conductor_id') aria-invalid="true" aria-describedby="conductor_id-error" @enderror>
             <option value="">— Seleccione —</option>
@@ -58,38 +57,27 @@
             @endforeach
         </select>
         @error('conductor_id')<p id="conductor_id-error" class="campo-error">{{ $message }}</p>@enderror
-        <p class="mt-2 text-sm text-tinta-suave">Empleados con cargo {{ implode(' o ', config('ferreteria.rutas.cargos_conductor')) }}. Obligatorio: sin conductor no hay viaje.</p>
-    </fieldset>
+    </div>
 
-    <fieldset aria-describedby="repartidores-ayuda" class="lg:border-l lg:border-linea lg:pl-5">
-        <legend class="etiqueta">Repartidores y ayudantes <span class="text-red-600" aria-hidden="true">*</span></legend>
-        <p id="repartidores-ayuda" class="mb-2 text-sm text-tinta-suave">
-            Al menos uno y hasta {{ $maximo }}. Empleados con cargo {{ implode(' o ', config('ferreteria.rutas.cargos_repartidor')) }}; el ayudante va a cargar y descargar, sin acceso al sistema.
-        </p>
-        @error('repartidores')<p class="mb-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
-        @foreach ($errors->get('repartidores.*') as $mensajes)
-            <p class="mb-2 text-sm text-red-600" role="alert">{{ $mensajes[0] }}</p>
-        @endforeach
-        <div class="space-y-1" data-lista="repartidores" data-maximo="{{ $maximo }}">
-            @forelse ($libres['repartidores'] as $empleado)
-                @php($marcado = in_array((string) $empleado['id'], $repartidoresElegidos, true))
-                <label class="flex min-h-11 items-center gap-3 rounded px-2 hover:bg-slate-50 @if ($empleado['ocupado'] && ! $marcado) text-tinta-suave @endif">
-                    <input type="checkbox" name="repartidores[]" value="{{ $empleado['id'] }}" class="size-5" @checked($marcado)
-                           @if ($empleado['ocupado']) data-ocupado="{{ $empleado['ocupado'] }}" @endif
-                           @disabled($empleado['ocupado'] && ! $marcado)>
-                    <span>{{ $etiqueta($empleado) }} <span class="text-xs text-tinta-suave">· {{ $empleado['detalle'] }}</span></span>
-                </label>
-            @empty
-                <p class="text-sm text-tinta-suave">No hay empleados con esos cargos.</p>
-            @endforelse
-        </div>
-    </fieldset>
+    <div>
+        <label for="repartidores" class="etiqueta">Repartidores <span class="text-red-600" aria-hidden="true">*</span> <span class="font-normal text-tinta-suave">(hasta {{ $maximo }})</span></label>
+        <x-seleccion-lista name="repartidores" id="repartidores" data-lista="repartidores" :opciones="$libres['repartidores']" :elegidos="$repartidoresElegidos"
+                           :maximo="$maximo" placeholder="Agregar repartidor…" vacio="Ningún repartidor elegido."
+                           :error="$errors->first('repartidores') ?: $errors->first('repartidores.*')" />
+    </div>
 </div>
+</x-seccion>
 
-<div class="mt-5 border-t border-linea pt-4">
-    <label for="observacion" class="etiqueta">Observación</label>
-    <textarea id="observacion" name="observacion" rows="2" maxlength="2000" class="campo"
+<x-seccion titulo="Pedidos" icono="pedido">
+    <label for="pedidos" class="etiqueta">Pedidos que lleva <span class="font-normal text-tinta-suave">(de una sola ciudad)</span></label>
+    <x-seleccion-lista name="pedidos" id="pedidos" grupo="ciudad" :opciones="$consulta->pedidosDisponibles($ruta->id)" :elegidos="$pedidosElegidos"
+                       placeholder="Agregar pedido…" vacio="Sin pedidos todavía."
+                       :error="$errors->first('pedidos') ?: $errors->first('pedidos.*')" />
+</x-seccion>
+
+<x-seccion titulo="Observación" icono="documento">
+    <label for="observacion" class="sr-only">Observación</label>
+    <textarea id="observacion" name="observacion" rows="2" maxlength="2000" class="campo" placeholder="Opcional"
               @error('observacion') aria-invalid="true" aria-describedby="observacion-error" @enderror>{{ old('observacion', $ruta->observacion) }}</textarea>
     @error('observacion')<p id="observacion-error" class="campo-error">{{ $message }}</p>@enderror
-</div>
 </x-seccion>

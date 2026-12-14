@@ -68,7 +68,7 @@ class UnidadMedidaTest extends TestCase
         $this->post(route('unidades.store'), ['nombre' => 'Galón', 'abreviatura' => 'gal'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('unidades_medida', ['nombre' => 'Galón', 'created_by' => $this->usuario->id]);
 
-        foreach ([Rol::CAJERO, Rol::BODEGUERO, Rol::REPARTIDOR] as $rol) {
+        foreach ([Rol::CAJERO, Rol::BODEGUERO] as $rol) {
             $otro = $this->crearUsuario(rol: $rol);
             $this->actingAs($otro)->get(route('unidades.index'))->assertForbidden();
             $this->get(route('productos.index'))->assertDontSee(route('unidades.index'), false);

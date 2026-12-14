@@ -156,8 +156,6 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     Route::post('/pedidos/{pedido}/no-recibido', [PedidoController::class, 'noRecibido'])->whereNumber('pedido')->name('pedidos.no-recibido');
     Route::post('/pedidos/{pedido}/restaurar', [PedidoController::class, 'restore'])
         ->whereNumber('pedido')->name('pedidos.restore');
-    Route::put('/pedidos/{pedido}/ruta', [PedidoController::class, 'asignarRuta'])->whereNumber('pedido')->name('pedidos.ruta');
-    Route::post('/pedidos/{pedido}/ruta-nueva', [PedidoController::class, 'rutaNueva'])->whereNumber('pedido')->name('pedidos.ruta-nueva');
     Route::resource('pedidos', PedidoController::class)
         ->where(['pedido' => '[0-9]+']);
 

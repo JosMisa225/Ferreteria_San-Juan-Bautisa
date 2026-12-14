@@ -29,10 +29,10 @@ class RutasSeeder extends Seeder
     /** Conductor. */
     private const MARVIN = '0601199300806';
 
-    /** Ayudante: va a cargar y descargar, sin cuenta en el sistema. */
+    /** Repartidor (los ayudantes trabajan en bodega y no salen en ruta). */
     private const ELVIN = '0601199800807';
 
-    /** [días desde hoy, ¿se cancela?, placa, DNI del conductor, DNI de repartidores y ayudantes, observación] */
+    /** [días desde hoy, ¿se cancela?, placa, DNI del conductor, DNI de repartidores, observación] */
     private const RUTAS = [
         [-3, false, 'HAA0001', self::ROSA, [self::KEVIN], '[Prueba 1] Entrega de cemento y arena en Choluteca centro'],
         [-1, false, 'MAA0001', self::ROSA, [self::ELVIN], '[Prueba 2] Entrega rápida de accesorios eléctricos'],

@@ -14,7 +14,7 @@
     $total = \App\Models\Cotizacion::conIsv($subtotal);
     $lempiras = fn ($monto) => 'L '.number_format((float) $monto, 2);
     $venta = $cotizacion->venta;
-    $diasParaVencer = $cotizacion->esPendiente() && $cotizacion->fecha_vencimiento
+    $diasParaVencer = in_array($cotizacion->estado?->nombre, \App\Models\Cotizacion::VIGENTES, true) && $cotizacion->fecha_vencimiento
         ? (int) now()->startOfDay()->diffInDays($cotizacion->fecha_vencimiento->copy()->startOfDay(), false) : null;
 @endphp
 

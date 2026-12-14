@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Roles de acceso al sistema (Administrador, Cajero, Bodeguero, Repartidor).
+ * Roles de acceso al sistema (Administrador, Cajero, Bodeguero).
  * El rol no se elige: sale del cargo del empleado (config/permisos.php, rol_por_cargo).
  * Rol 1 → Usuario 0..N
  */
@@ -22,8 +22,6 @@ class Rol extends ModelBase
     public const BODEGUERO = 'Bodeguero';
 
     /** Solo ve las rutas en que va o ha ido y sus pedidos (ver Ruta::booted). */
-    public const REPARTIDOR = 'Repartidor';
-
     protected $fillable = ['nombre'];
 
     /** Rol que corresponde a un cargo, o null si ese cargo no tiene acceso al sistema. */

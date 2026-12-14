@@ -2,6 +2,8 @@
     Campos compartidos por crear y editar, en tres secciones. La existencia no se edita aquí: cambia con
     compras, ventas y ajustes (Kardex). Al crear, elegir la categoría sugiere el código (HE-0005) con
     resources/js/producto-form.js (solo para mostrarlo): el servidor lo asigna al guardar y no se edita a mano.
+    Todo producto nace Activo: el estado solo se elige al editar. La foto se cambia por otra, no se quita.
+    Marca y categoría nuevas se registran en un diálogo (productos/_dialogos) sin salir del formulario.
 --}}
 @php
     $nuevo = ! $producto->exists;
@@ -10,11 +12,13 @@
     $obligatorio = '<span class="text-red-600" aria-hidden="true">*</span>';
 @endphp
 
+@include('productos._dialogos')
+
 <div class="grid items-start gap-5 lg:grid-cols-3" data-form-producto data-url-codigo="{{ route('productos.siguiente-codigo') }}"
      data-categoria-original="{{ $producto->categoria_id }}" data-codigo-original="{{ $producto->codigo }}">
     <div class="space-y-5 lg:col-span-2">
         {{-- 1. Información general --}}
-        <x-seccion titulo="Información general" icono="documento" descripcion="Cómo se identifica el producto en ventas, compras y cotizaciones.">
+        <x-seccion titulo="Información general" icono="documento">
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="categoria_id" class="etiqueta">Categoría {!! $obligatorio !!}</label>
@@ -25,8 +29,8 @@
                         @endforeach
                     </select>
                     @error('categoria_id')<p id="categoria_id-error" class="campo-error">{{ $message }}</p>@enderror
-                    @can('usar', 'categorias.create')
-                        <a href="{{ route('categorias.create') }}" target="_blank" class="enlace mt-1 inline-flex min-h-9 items-center gap-1 text-xs"><x-icono nombre="mas" class="size-3.5" /> ¿No está? Registrar categoría</a>
+                    @can('usar', 'categorias.store')
+                        <button type="button" data-nuevo="categoria" data-destino="categoria_id" class="enlace mt-1 inline-flex min-h-9 cursor-pointer items-center gap-1 text-xs"><x-icono nombre="mas" class="size-3.5" /> Nueva categoría</button>
                     @endcan
                 </div>
 
@@ -37,9 +41,7 @@
                         <x-icono nombre="candado" class="size-4 shrink-0 text-tinta-suave" />
                         <span data-codigo-valor>{{ $producto->codigo ?: '—' }}</span>
                     </p>
-                    <p id="codigo-ayuda" data-codigo-ayuda class="ayuda" aria-live="polite">
-                        {{ $nuevo ? 'Se asigna según la categoría al guardar.' : 'Fijo. Solo cambia si cambia la categoría.' }}
-                    </p>
+                    <p id="codigo-ayuda" data-codigo-ayuda class="ayuda" aria-live="polite"></p>
                 </div>
 
                 <div class="sm:col-span-2">
@@ -55,8 +57,8 @@
                     <x-buscador name="marca_id" id="marca_id" :url="route('buscar.marcas')" placeholder="Escriba la marca; vacío si no tiene"
                                 :elegido="app(\App\Queries\BuscadorQuery::class)->marcaPorId(old('marca_id', $producto->marca_id))"
                                 :error="$errors->first('marca_id')" />
-                    @can('usar', 'marcas.create')
-                        <a href="{{ route('marcas.create') }}" target="_blank" class="enlace mt-1 inline-flex min-h-9 items-center gap-1 text-xs"><x-icono nombre="mas" class="size-3.5" /> ¿No está? Registrar marca</a>
+                    @can('usar', 'marcas.store')
+                        <button type="button" data-nuevo="marca" data-destino="marca_id" class="enlace mt-1 inline-flex min-h-9 cursor-pointer items-center gap-1 text-xs"><x-icono nombre="mas" class="size-3.5" /> Nueva marca</button>
                     @endcan
                 </div>
 
@@ -79,7 +81,7 @@
         </x-seccion>
 
         {{-- 2. Precio e inventario --}}
-        <x-seccion titulo="Precio e inventario" icono="billete" descripcion="Precio con ISV incluido y existencia mínima para el aviso de stock bajo.">
+        <x-seccion titulo="Precio e inventario" icono="billete" descripcion="Precio con ISV incluido.">
             <div class="grid gap-4 sm:grid-cols-3">
                 <div>
                     <label for="precio_venta" class="etiqueta">Precio de venta {!! $obligatorio !!}</label>
@@ -112,31 +114,24 @@
                 </div>
             </div>
 
-            <p class="mt-4 flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-tinta-suave">
-                <x-icono nombre="info" class="mt-px size-4 text-acero" />
-                @if ($nuevo)
-                    La existencia inicia en 0 y cambia con compras, ventas y ajustes de inventario (Kardex).
-                @else
-                    Existencia actual: <strong class="font-semibold text-tinta">{{ rtrim(rtrim(number_format((float) $producto->existencia, 2), '0'), '.') }}</strong>.
-                    Solo cambia con compras, ventas y ajustes de inventario (Kardex).
-                @endif
-            </p>
         </x-seccion>
     </div>
 
     {{-- 3. Imagen y estado --}}
-    <x-seccion titulo="Imagen y estado" icono="foto" descripcion="La foto se muestra en el punto de venta." class="lg:sticky lg:top-20">
+    <x-seccion :titulo="$nuevo ? 'Foto' : 'Foto y estado'" icono="foto" class="lg:sticky lg:top-20">
         <div class="space-y-4">
+            @unless ($nuevo)
             <div>
                 <label for="estado_producto_id" class="etiqueta">Estado {!! $obligatorio !!}</label>
                 <select id="estado_producto_id" name="estado_producto_id" required class="campo" {!! $invalido('estado_producto_id') !!}>
                     <option value="">Seleccione…</option>
                     @foreach ($estados as $opcion)
-                        <option value="{{ $opcion->id }}" @selected(old('estado_producto_id', $producto->estado_producto_id ?? ($nuevo && $opcion->nombre === 'Activo' ? $opcion->id : null)) == $opcion->id)>{{ $opcion->nombre }}</option>
+                        <option value="{{ $opcion->id }}" @selected(old('estado_producto_id', $producto->estado_producto_id) == $opcion->id)>{{ $opcion->nombre }}</option>
                     @endforeach
                 </select>
                 @error('estado_producto_id')<p id="estado_producto_id-error" class="campo-error">{{ $message }}</p>@enderror
             </div>
+            @endunless
 
             <div data-imagen-producto>
                 <span class="etiqueta" id="imagen-titulo">Foto</span>
@@ -157,11 +152,6 @@
                 <p id="imagen-ayuda" class="ayuda">JPG, PNG o WebP de hasta 2 MB.</p>
                 <p data-error-imagen role="alert" class="campo-error empty:hidden"></p>
                 @error('imagen')<p id="imagen-error" class="campo-error">{{ $message }}</p>@enderror
-                @if ($producto->imagen)
-                    <label class="mt-2 flex min-h-11 items-center gap-2 text-sm">
-                        <input type="checkbox" name="quitar_imagen" value="1" class="size-4 accent-marca" @checked(old('quitar_imagen'))> Quitar la foto
-                    </label>
-                @endif
             </div>
         </div>
     </x-seccion>

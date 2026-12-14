@@ -4,7 +4,7 @@
     $proveedoresElegidos = \App\Models\Proveedor::with('empresa')->whereIn('id', array_filter((array) $idsProveedores))->get()
         ->sortBy('empresa.razon_social')->map(fn ($p) => ['id' => $p->id, 'texto' => $p->empresa?->razon_social])->values()->all();
 @endphp
-<x-seccion titulo="Datos de la marca" icono="etiqueta" descripcion="Así aparecerá en productos y búsquedas.">
+<x-seccion titulo="Datos de la marca" icono="etiqueta">
 <div class="max-w-md">
     <label for="nombre" class="etiqueta">Nombre <span class="text-red-600" aria-hidden="true">*</span></label>
     <input id="nombre" name="nombre" type="text" maxlength="100" required autofocus autocomplete="off"
@@ -14,7 +14,7 @@
 </div>
 </x-seccion>
 
-<x-seccion titulo="¿Quién la distribuye?" icono="empresa" descripcion="Proveedores que la venden. Opcional; también se ve en la ficha de cada proveedor.">
+<x-seccion titulo="¿Quién la distribuye?" icono="empresa" descripcion="Opcional.">
     <label for="buscar-proveedor" class="etiqueta">Agregar proveedor</label>
     <x-seleccion-multiple name="proveedores" id="buscar-proveedor" :url="route('buscar.proveedores')" :elegidos="$proveedoresElegidos"
                           placeholder="Busque por razón social o RTN" vacio="Ningún proveedor elegido."

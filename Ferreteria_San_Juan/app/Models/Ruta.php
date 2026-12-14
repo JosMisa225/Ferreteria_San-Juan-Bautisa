@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Support\Facades\Auth;
 
 /**
  * Salida de reparto: un vehículo y su personal en una fecha.
@@ -33,23 +32,6 @@ class Ruta extends ModelBase
     public const CANCELADA = 'Cancelada';
 
     protected $table = 'rutas';
-
-    /**
-     * Ámbito global: con una cuenta de rol Repartidor, toda consulta de rutas
-     * (listado, detalle, API) devuelve solo aquellas en que va o ha ido su
-     * empleado. Así la regla vale igual en la web y en la API.
-     */
-    protected static function booted(): void
-    {
-        parent::booted();
-
-        static::addGlobalScope('repartidor', function (Builder $consulta) {
-            $usuario = Auth::user();
-            if ($usuario instanceof User && $usuario->esRepartidor()) {
-                $consulta->whereHas('personal', fn ($p) => $p->where('empleado_id', $usuario->empleado_id));
-            }
-        });
-    }
 
     protected $fillable = ['codigo', 'vehiculo_id', 'estado_ruta_id', 'fecha', 'hora_salida', 'hora_regreso', 'observacion'];
 
@@ -122,11 +104,5 @@ class Ruta extends ModelBase
             ->whereHas('pedidos.entregas', fn ($e) => $e->where('ruta_id', $this->id)
                 ->when($exceptoPedidoId, fn ($e) => $e->where('pedido_id', '!=', $exceptoPedidoId)))
             ->first();
-    }
-
-    /** ¿Este empleado va en la ruta? */
-    public function llevaA(?int $empleadoId): bool
-    {
-        return $empleadoId !== null && $this->personal()->where('empleado_id', $empleadoId)->exists();
     }
 }

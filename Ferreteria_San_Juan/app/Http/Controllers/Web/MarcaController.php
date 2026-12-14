@@ -8,8 +8,10 @@ use App\Http\Requests\Marca\StoreMarcaRequest;
 use App\Http\Requests\Marca\UpdateMarcaRequest;
 use App\Models\Marca;
 use App\Models\Proveedor;
+use App\Queries\BuscadorQuery;
 use App\Queries\MarcaQuery;
 use App\Services\MarcaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -42,9 +44,13 @@ class MarcaController extends Controller
         return view('marcas.create', ['marca' => new Marca]);
     }
 
-    public function store(StoreMarcaRequest $request): RedirectResponse
+    public function store(StoreMarcaRequest $request): RedirectResponse|JsonResponse
     {
         $marca = $this->servicio->crear($request->validated());
+        // Desde el diálogo del formulario de producto: se devuelve lista para elegirla en el buscador.
+        if ($request->expectsJson()) {
+            return response()->json(['data' => app(BuscadorQuery::class)->marcaPorId($marca->id)], 201);
+        }
 
         return redirect()->route('marcas.show', $marca->id)->with('status', 'Marca registrada correctamente.');
     }

@@ -40,8 +40,8 @@ class StoreMetodoPagoRequest extends FormRequest
                 ->when($this->metodoId(), fn ($q, $id) => $q->whereKeyNot($id))->first();
             if ($existente) {
                 $falla($existente->trashed()
-                    ? "El método «{$existente->nombre}» está en la papelera: restáurelo."
-                    : "Ya existe el método «{$existente->nombre}».");
+                    ? "El método «{$existente->nombre}» está en la papelera."
+                    : 'El método ya está registrado.');
             }
         };
 

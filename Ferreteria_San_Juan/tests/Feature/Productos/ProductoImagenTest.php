@@ -53,10 +53,10 @@ class ProductoImagenTest extends TestCase
         $this->put(route('productos.update', $producto->id), $this->datosProducto(['nombre' => 'Martillo grande']))->assertSessionHasNoErrors();
         $this->assertSame($segunda, $producto->refresh()->imagen);
 
+        // La foto no se quita: solo se reemplaza por otra (quitar_imagen ya no existe).
         $this->put(route('productos.update', $producto->id), $this->datosProducto(['quitar_imagen' => '1']))->assertSessionHasNoErrors();
-        $this->assertNull($producto->refresh()->imagen);
-        Storage::disk('local')->assertMissing($segunda);
-        $this->get(route('productos.imagen', $producto->id))->assertNotFound();
+        $this->assertSame($segunda, $producto->refresh()->imagen);
+        $this->get(route('productos.edit', $producto->id))->assertOk()->assertDontSee('quitar_imagen');
     }
 
     public function test_valida_el_archivo_y_no_deja_fotos_sueltas(): void

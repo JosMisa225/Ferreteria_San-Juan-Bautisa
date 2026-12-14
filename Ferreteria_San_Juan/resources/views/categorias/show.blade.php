@@ -5,7 +5,6 @@
 @section('content')
     <x-ficha :titulo="$categoria->nombre" icono="carpeta" :volver="route('categorias.index')" subtitulo="Categoría de productos">
         <x-slot:acciones>
-            <a href="{{ route('productos.index', ['categoria_id' => $categoria->id]) }}" class="btn btn-secundario"><x-icono nombre="producto" class="size-4" /> Ver sus productos</a>
             <a href="{{ route('categorias.edit', $categoria->id) }}" class="btn btn-primario"><x-icono nombre="lapiz" class="size-4" /> Editar</a>
             <form method="POST" action="{{ route('categorias.destroy', $categoria->id) }}"
                   onsubmit="return confirm('¿Enviar la categoría {{ $categoria->nombre }} a la papelera?')">

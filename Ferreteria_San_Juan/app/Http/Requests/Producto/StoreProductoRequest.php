@@ -47,12 +47,12 @@ class StoreProductoRequest extends FormRequest
             'modelo' => ['nullable', 'string', 'max:50'],
             'medida' => ['nullable', 'string', 'max:50'],
             'unidad_medida_id' => ['required', 'integer', $this->activo('unidades_medida')],
-            'estado_producto_id' => ['required', 'integer', $this->activo('estados_producto')],
+            // Todo producto nace Activo (ProductoService); el estado solo se cambia al editar.
+            'estado_producto_id' => $this->productoId() === null ? ['exclude'] : ['required', 'integer', $this->activo('estados_producto')],
             'precio_venta' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
             'existencia_minima' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             // Foto opcional: JPG, PNG o WebP de hasta 2 MB.
             'imagen' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4000,max_height=4000'],
-            'quitar_imagen' => ['nullable', 'boolean'],
         ];
     }
 

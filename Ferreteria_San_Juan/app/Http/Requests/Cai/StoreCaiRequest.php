@@ -72,7 +72,7 @@ class StoreCaiRequest extends FormRequest
     {
         return [
             'codigo.regex' => 'El código CAI solo admite letras, números y guiones.',
-            'codigo.unique' => 'Ya existe un CAI con este código.',
+            'codigo.unique' => 'El CAI ya está registrado.',
             'establecimiento.regex' => 'El establecimiento debe tener 3 dígitos (ej. 000).',
             'punto_emision.regex' => 'El punto de emisión debe tener 3 dígitos (ej. 001).',
             'tipo_documento.regex' => 'El tipo de documento debe tener 2 dígitos (01 = factura).',

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Categoria;
+use App\Models\EstadoProducto;
 use App\Models\Producto;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -30,6 +31,8 @@ class ProductoService
                 $campos = $this->campos($datos);
                 // El código siempre sale de la categoría; lockForUpdate: dos registros a la vez no reciben el mismo número.
                 $campos['codigo'] = Categoria::lockForUpdate()->findOrFail($campos['categoria_id'])->siguienteCodigo();
+                // Todo producto nace Activo y sin existencias; Descontinuado se pone después, al editar.
+                $campos['estado_producto_id'] = EstadoProducto::where('nombre', 'Activo')->firstOrFail()->id;
                 $producto = new Producto($campos);
                 $producto->imagen = $foto;
                 $producto->save();
@@ -59,7 +62,8 @@ class ProductoService
                 if ($producto->isDirty('categoria_id') || ! $categoria->esCodigoPropio($producto->codigo)) {
                     $producto->codigo = $categoria->siguienteCodigo();
                 }
-                if ($nueva || ! empty($datos['quitar_imagen'])) {
+                // La foto solo se reemplaza por otra; no se quita.
+                if ($nueva) {
                     $producto->imagen = $nueva;
                 }
                 $producto->save();
@@ -81,7 +85,7 @@ class ProductoService
     /** Campos del producto sin la foto, que se maneja aparte. */
     private function campos(array $datos): array
     {
-        return Arr::except($datos, ['imagen', 'quitar_imagen', 'codigo']);
+        return Arr::except($datos, ['imagen', 'codigo']);
     }
 
     private function guardarFoto(?UploadedFile $archivo): ?string

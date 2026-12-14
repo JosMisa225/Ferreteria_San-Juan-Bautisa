@@ -11,7 +11,6 @@ use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\Ruta;
 use App\Models\Venta;
-use App\Queries\RutaQuery;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -27,8 +26,8 @@ use Illuminate\Validation\ValidationException;
  *   mostrador no lo mueve: sus productos ya salieron con la venta.
  * - La ruta de un pedido es un viaje en entregas_ruta. «En ruta» lo pone
  *   RutaService al iniciar la ruta.
- * - El repartidor o conductor marca cada viaje: Entregado o No recibido. Basta
- *   con que lo marque uno. Cuando todos los de la ruta tienen resultado, la
+ * - Bodega marca cada viaje (Entregado o No recibido) con lo que reportan los
+ *   repartidores al regresar. Cuando todos los de la ruta tienen resultado, la
  *   ruta pasa sola a «De regreso».
  * - Al entregar un pedido que se paga al recibir, se genera su venta.
  * - Quién hace cada paso lo decide Pedido::rolPuede (403 si no le toca).
@@ -145,70 +144,49 @@ class PedidoService
         });
     }
 
-    /** Asigna una ruta programada, o la quita con null. También para volver a enviar un pedido no recibido. */
-    public function asignarRuta(int $id, ?int $rutaId): Pedido
+    /** Agrega un pedido a una ruta programada sin quitar los que ya lleva (mismas reglas). */
+    public function agregarARutaProgramada(int $pedidoId, int $rutaId): void
     {
-        return DB::transaction(function () use ($id, $rutaId) {
-            // Primero la ruta y luego el pedido: el mismo orden que al iniciar la ruta.
-            $ruta = $rutaId === null ? null : Ruta::with('estado')->lockForUpdate()->findOrFail($rutaId);
-            $pedido = $this->bloquear($id);
-            $this->exigirRol($pedido, 'ruta');
-            $this->exigirEstado($pedido, 'La ruta solo se cambia antes de que el pedido salga.', ...self::PUEDE_CAMBIAR_RUTA);
-
-            if ($ruta && ! $pedido->esADomicilio()) {
-                $this->rechazar('Un pedido para retirar en tienda no lleva ruta.', 'ruta_id');
+        DB::transaction(function () use ($pedidoId, $rutaId) {
+            $ruta = Ruta::with('estado')->lockForUpdate()->findOrFail($rutaId);
+            if (! $ruta->tieneEstado(Ruta::PROGRAMADA)) {
+                $this->rechazar('Elija una ruta programada.', 'pedidos');
             }
-            if ($ruta && ! $ruta->tieneEstado(Ruta::PROGRAMADA)) {
-                $this->rechazar('Elija una ruta programada.', 'ruta_id');
-            }
-            if ($this->entregaPendiente($pedido)?->ruta_id !== $ruta?->id) {
-                if ($ruta) {
-                    $this->exigirMismaCiudad($pedido, $ruta);
-                }
-                $this->quitarDeRuta($pedido);
-                if ($ruta) {
-                    $this->agregarARuta($pedido, $ruta);
-                }
-            }
-
-            return $pedido->load(self::RELACIONES);
+            $actuales = EntregaRuta::where('ruta_id', $ruta->id)->pendientes()->pluck('pedido_id')->all();
+            $this->asignarPedidosARuta($ruta, [...$actuales, $pedidoId]);
         });
     }
 
     /**
-     * Crea una ruta programada (solo vehículo y fecha) y le asigna el pedido.
-     * El personal se completa después en Rutas.
+     * Deja en la ruta programada exactamente estos pedidos (desde el formulario de la ruta: los pedidos se
+     * agregan a la ruta, no la ruta al pedido). Los que se quitan quedan sin ruta; los nuevos deben ser a
+     * domicilio, no haber salido y ser de la misma ciudad que los demás: una ruta va a una sola ciudad.
      *
-     * @param  array{vehiculo_id:int, fecha:string}  $datos
+     * @param  list<int|string>  $ids
      */
-    public function asignarRutaNueva(int $id, array $datos): Pedido
+    public function asignarPedidosARuta(Ruta $ruta, array $ids): void
     {
-        return DB::transaction(function () use ($id, $datos) {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $actuales = EntregaRuta::where('ruta_id', $ruta->id)->pendientes()->pluck('pedido_id')->all();
+
+        foreach (array_diff($actuales, $ids) as $id) {
+            $this->quitarDeRuta($this->bloquear($id));
+        }
+        foreach (array_diff($ids, $actuales) as $id) {
             $pedido = $this->bloquear($id);
-            $this->exigirRol($pedido, 'ruta-nueva');
-            $this->exigirEstado($pedido, 'La ruta solo se cambia antes de que el pedido salga.', ...self::PUEDE_CAMBIAR_RUTA);
             if (! $pedido->esADomicilio()) {
-                $this->rechazar('Un pedido para retirar en tienda no lleva ruta.', 'vehiculo_id');
+                $this->rechazar("El pedido {$pedido->codigo} se retira en tienda: no lleva ruta.", 'pedidos');
             }
-            if ($falta = app(RutaQuery::class)->faltaPersonal($datos['fecha'])) {
-                $this->rechazar($falta, 'fecha');
-            }
-
-            $ruta = app(RutaService::class)->crear([
-                'vehiculo_id' => $datos['vehiculo_id'],
-                'fecha' => $datos['fecha'],
-                'observacion' => "Creada para el pedido {$pedido->codigo}.",
-            ]);
-            $this->quitarDeRuta($pedido);
+            $this->exigirEstado($pedido, "El pedido {$pedido->codigo} ya salió o terminó: no se puede agregar.", ...self::PUEDE_CAMBIAR_RUTA);
+            $this->exigirMismaCiudad($pedido, $ruta, 'pedidos');
+            $this->quitarDeRuta($pedido); // si estaba en otra ruta programada, pasa a esta
             $this->agregarARuta($pedido, $ruta);
-
-            return $pedido->load(self::RELACIONES);
-        });
+        }
     }
 
     /**
-     * Entregado. A domicilio: lo marca quien va en la ruta (repartidor o
-     * conductor; basta con uno) mientras la ruta está en curso. En tienda: el
+     * Entregado. A domicilio: lo marca bodega mientras la ruta está en curso,
+     * según lo que reportan los repartidores. En tienda: el
      * cajero o el bodeguero, cuando ya está preparado. Genera la venta si falta.
      */
     public function entregar(int $id): Pedido
@@ -353,8 +331,7 @@ class PedidoService
         $destino = $ruta->direccionDeDestino($pedido->id);
         $direccion = $pedido->direccion;
         if ($destino && $direccion && $destino->ciudadComparable() !== $direccion->ciudadComparable()) {
-            $this->rechazar("La ruta {$ruta->codigo} va a {$destino->ciudad} y este pedido es para {$direccion->ciudad}. "
-                .'Una ruta lleva pedidos de una sola ciudad: elija otra ruta o cree una nueva.', $campo);
+            $this->rechazar("El pedido {$pedido->codigo} es para {$direccion->ciudad} y la ruta va a {$destino->ciudad}.", $campo);
         }
     }
 
@@ -372,8 +349,7 @@ class PedidoService
     }
 
     /**
-     * El viaje que va en camino, con la ruta en curso. Un repartidor solo
-     * marca los pedidos de una ruta en la que va.
+     * El viaje que va en camino, con la ruta en curso.
      */
     private function viajeEnCurso(Pedido $pedido, string $mensaje): EntregaRuta
     {
@@ -381,10 +357,6 @@ class PedidoService
         $entrega = $this->entregaPendiente($pedido);
         if (! $entrega?->ruta?->tieneEstado(Ruta::EN_CURSO)) {
             $this->rechazar($mensaje);
-        }
-        $usuario = Auth::user();
-        if ($usuario?->esRepartidor() && ! $entrega->ruta->llevaA($usuario->empleado_id)) {
-            throw new AuthorizationException('Solo quien va en la ruta '.$entrega->ruta->codigo.' puede marcar este pedido.');
         }
 
         return $entrega;
@@ -406,8 +378,8 @@ class PedidoService
         if (! $pedido->rolPuede(Auth::user(), $accion)) {
             throw new AuthorizationException(match ($accion) {
                 'preparar', 'regresar' => 'Los pedidos a domicilio los prepara bodega.',
-                'entregar' => $pedido->esADomicilio() ? 'Un pedido a domicilio lo marca quien va en la ruta.' : 'Su rol no entrega pedidos en tienda.',
-                'no-recibido' => 'Solo quien va en la ruta marca un pedido como no recibido.',
+                'entregar' => $pedido->esADomicilio() ? 'Las entregas a domicilio las marca bodega.' : 'Su rol no entrega pedidos en tienda.',
+                'no-recibido' => 'Los pedidos no recibidos los marca bodega.',
                 default => 'Las rutas las asigna bodega.',
             });
         }

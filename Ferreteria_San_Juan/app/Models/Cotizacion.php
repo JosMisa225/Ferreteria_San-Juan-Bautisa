@@ -26,6 +26,15 @@ class Cotizacion extends ModelBase
 
     public const VENDIDA = 'Vendida';
 
+    /** La pone una persona: el cliente dijo que no. */
+    public const RECHAZADA = 'Rechazada';
+
+    /** La pone el sistema: pasó la fecha de vencimiento sin venderse ni rechazarse. */
+    public const VENCIDA = 'Vencida';
+
+    /** Estados que vencen al pasar su fecha. */
+    public const VIGENTES = [self::PENDIENTE, self::APROBADA];
+
     protected $table = 'cotizaciones';
 
     protected $fillable = [
@@ -99,9 +108,26 @@ class Cotizacion extends ModelBase
         return $this->hasOne(Venta::class, 'cotizacion_id');
     }
 
-    /** Solo Pendiente o Aprobada se pueden convertir en venta. */
+    /** Solo Pendiente o Aprobada, y sin pasar su fecha de vencimiento, se convierten en venta. */
     public function sePuedeConvertir(): bool
     {
-        return in_array($this->estado?->nombre, [self::PENDIENTE, self::APROBADA], true);
+        return in_array($this->estado?->nombre, self::VIGENTES, true) && ! $this->fecha_vencimiento?->lt(today());
+    }
+
+    /**
+     * Pasa a Vencida las Pendientes o Aprobadas cuya fecha de vencimiento ya pasó. Lo hace el sistema
+     * (tarea diaria y antes de mostrar o vender cotizaciones), sin tocar updated_by: nadie la editó.
+     * Devuelve cuántas vencieron.
+     */
+    public static function vencerAtrasadas(): int
+    {
+        $vencida = EstadoCotizacion::where('nombre', self::VENCIDA)->value('id');
+        if ($vencida === null) {
+            return 0;
+        }
+
+        return static::query()->whereDate('fecha_vencimiento', '<', today())
+            ->whereHas('estado', fn ($q) => $q->whereIn('nombre', self::VIGENTES))
+            ->toBase()->update(['estado_cotizacion_id' => $vencida, 'updated_at' => now()]);
     }
 }

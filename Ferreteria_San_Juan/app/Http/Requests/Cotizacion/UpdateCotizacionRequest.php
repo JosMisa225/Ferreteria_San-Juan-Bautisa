@@ -7,7 +7,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Editar una cotización pendiente: mismos datos y líneas, más el estado.
- * "Vendida" no se puede elegir: la asigna el módulo de Ventas.
+ * "Vendida" no se puede elegir: la asigna el módulo de Ventas. "Vencida" tampoco:
+ * la pone el sistema cuando pasa la fecha de vencimiento (Cotizacion::vencerAtrasadas).
  */
 class UpdateCotizacionRequest extends StoreCotizacionRequest
 {
@@ -22,7 +23,7 @@ class UpdateCotizacionRequest extends StoreCotizacionRequest
                 'integer',
                 Rule::exists('estados_cotizacion', 'id')
                     ->whereNull('deleted_at')
-                    ->whereNot('nombre', Cotizacion::VENDIDA),
+                    ->whereNotIn('nombre', [Cotizacion::VENDIDA, Cotizacion::VENCIDA]),
             ],
         ];
     }

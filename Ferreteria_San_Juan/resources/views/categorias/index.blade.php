@@ -3,7 +3,7 @@
 @section('title', 'Categorías')
 
 @section('content')
-    <x-encabezado titulo="Categorías" descripcion="Grupos de productos. Cada categoría da el inicio del código de sus productos (HE-0001) y se usa para saber qué surte cada proveedor.">
+    <x-encabezado titulo="Categorías" descripcion="Grupos de productos y el prefijo de sus códigos.">
         <a href="{{ route('categorias.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nueva categoría</a>
     </x-encabezado>
 

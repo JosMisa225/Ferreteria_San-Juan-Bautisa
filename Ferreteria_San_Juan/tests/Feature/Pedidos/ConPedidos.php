@@ -15,9 +15,12 @@ use App\Models\TipoVehiculo;
 use App\Models\User;
 use App\Models\Venta;
 use App\Services\DireccionService;
+use App\Services\PedidoService;
 use App\Services\RutaService;
 use App\Services\VehiculoService;
 use App\Services\VentaService;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Ventas\ConDatosDeVenta;
 
 /** Datos comunes de las pruebas de pedidos: 10 martillos y 5 llaves en existencia. */
@@ -98,9 +101,33 @@ trait ConPedidos
         ));
     }
 
+    /**
+     * Agrega el pedido a la ruta como lo hace el formulario de la ruta (los pedidos se agregan a la ruta,
+     * no la ruta al pedido). Lanza ValidationException si no se puede. Deja la sesión API del usuario.
+     */
+    protected function agregarARuta(int $pedidoId, int $rutaId): void
+    {
+        try {
+            $this->comoActor($this->usuario, fn () => app(PedidoService::class)->agregarARutaProgramada($pedidoId, $rutaId));
+        } finally {
+            Sanctum::actingAs($this->usuario);
+        }
+    }
+
+    /** Deja la ruta con exactamente estos pedidos (vacío: sin pedidos). */
+    protected function pedidosDeRuta(int $rutaId, array $pedidos): void
+    {
+        try {
+            $this->comoActor($this->usuario, fn () => DB::transaction(fn () => app(PedidoService::class)
+                ->asignarPedidosARuta(Ruta::lockForUpdate()->findOrFail($rutaId), $pedidos)));
+        } finally {
+            Sanctum::actingAs($this->usuario);
+        }
+    }
+
     protected function crearRuta(string $placa = 'HAA1111'): Ruta
     {
-        $repartidor = $this->repartidor()->empleado_id; // marca las entregas: debe ir en la ruta
+        $repartidor = $this->crearUsuario()->empleado_id; // va en la ruta; no necesita cuenta
 
         return $this->comoActor($this->usuario, function () use ($placa, $repartidor) {
             $tipo = TipoVehiculo::firstOrCreate(['nombre' => 'Camión']);

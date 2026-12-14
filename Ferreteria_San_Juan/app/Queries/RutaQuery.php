@@ -66,31 +66,6 @@ class RutaQuery
         'entregas.pedido.cliente.persona.telefonos', 'entregas.pedido.cliente.empresa.telefonos',
     ];
 
-    /**
-     * Panel del repartidor (rutas.index con rol Repartidor). El ámbito global de
-     * Ruta ya deja solo las rutas en que va; aquí se separan en las que van en
-     * camino, las que esperan salir y el historial (10 por página).
-     *
-     * @return array{enCamino: Collection, porSalir: Collection, historial: LengthAwarePaginator}
-     */
-    public function delRepartidor(): array
-    {
-        $en = fn (string ...$estados) => Ruta::query()->with(RutaService::RELACIONES)
-            ->whereHas('estado', fn ($e) => $e->whereIn('nombre', $estados));
-
-        return [
-            'enCamino' => $en(Ruta::EN_CURSO, Ruta::DE_REGRESO)->with(self::RELACIONES_ENTREGA)
-                ->orderBy('fecha')->orderBy('id')->get(),
-            'porSalir' => $en(Ruta::PROGRAMADA)->with('entregas.pedido.direccion')
-                ->orderBy('fecha')->orderBy('id')->get(),
-            'historial' => $en(Ruta::FINALIZADA, Ruta::CANCELADA)
-                ->withCount(['entregas', 'entregas as entregadas_count' => fn ($e) => $e
-                    ->whereHas('resultado', fn ($r) => $r->where('nombre', Pedido::ENTREGADO))])
-                ->orderByDesc('fecha')->orderByDesc('id')
-                ->paginate(10, pageName: 'historial')->fragment('historial'),
-        ];
-    }
-
     public function estados(): Collection
     {
         return EstadoRuta::orderBy('id')->get();
@@ -149,6 +124,30 @@ class RutaQuery
             'conductores' => $empleados('conductor'),
             'repartidores' => $empleados('repartidor'),
         ];
+    }
+
+    /**
+     * Pedidos que se pueden agregar a la ruta: a domicilio, que no han salido (Recibido, Preparando o No
+     * recibido) y que no van ya en otra ruta abierta; más los que esta ruta ya lleva. «grupo» es la ciudad
+     * comparable: una ruta va a una sola ciudad (resources/js/seleccion-lista.js deshabilita las demás).
+     *
+     * @return Collection<int, array{id:int, texto:string, detalle:string, grupo:string, ciudad:string}>
+     */
+    public function pedidosDisponibles(?int $rutaId = null): Collection
+    {
+        return Pedido::with(['cliente.persona', 'cliente.empresa', 'direccion', 'estado'])
+            ->whereHas('tipoEntrega', fn ($t) => $t->where('nombre', Pedido::DOMICILIO))
+            ->whereHas('estado', fn ($e) => $e->whereIn('nombre', [Pedido::RECIBIDO, Pedido::PREPARANDO, Pedido::NO_RECIBIDO]))
+            ->whereDoesntHave('entregas', fn ($e) => $e->pendientes()
+                ->when($rutaId, fn ($q) => $q->where('ruta_id', '!=', $rutaId)))
+            ->orderBy('id')->get()
+            ->map(fn (Pedido $p) => [
+                'id' => $p->id,
+                'texto' => $p->codigo.' · '.($p->cliente?->nombreMostrar() ?? 'Sin cliente'),
+                'detalle' => ($p->direccion?->ciudad ?? 'Sin dirección').' · '.$p->estado?->nombre,
+                'grupo' => $p->direccion?->ciudadComparable() ?? '',
+                'ciudad' => $p->direccion?->ciudad ?? '',
+            ]);
     }
 
     /**
