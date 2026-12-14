@@ -5,7 +5,16 @@
 export function iniciarReporte(form) {
     const boton = form.querySelector('[data-ver-reporte]');
 
-    form.addEventListener('submit', () => {
+    form.addEventListener('submit', (evento) => {
+        // Mismas fechas que las mostradas: el navegador solo saltaría a #resultados sin
+        // recargar y el botón quedaría en «Generando…». Se recarga a propósito.
+        const datos = new FormData(form);
+        const actual = new URLSearchParams(location.search);
+        const mismas = ['desde', 'hasta'].every((c) => (actual.get(c) ?? '') === datos.get(c));
+        if (mismas && location.hash === '#resultados') {
+            evento.preventDefault();
+            location.reload();
+        }
         boton.disabled = true;
         boton.setAttribute('aria-busy', 'true');
         boton.querySelector('[data-cargando]').classList.remove('hidden');

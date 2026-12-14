@@ -11,8 +11,9 @@
     $obligatorio = '<span class="text-red-600" aria-hidden="true">*</span>';
 @endphp
 
-<div class="grid gap-5 lg:grid-cols-2 lg:items-start">
-<x-seccion titulo="Información personal y contacto" icono="usuario" class="lg:col-span-2">
+{{-- Una sección por fila, con los campos en la misma rejilla (2 y 4 columnas): sin huecos, haya o no cuenta. --}}
+<div class="grid gap-5">
+<x-seccion titulo="Información personal y contacto" icono="usuario">
 <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
     @foreach ([
         ['dni', 'DNI (13 dígitos, sin guiones)', 'text', 13, true],
@@ -49,7 +50,7 @@
 </x-seccion>
 
 <x-seccion titulo="Información laboral" icono="empresa" descripcion="El cargo define el rol en el sistema.">
-<div class="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+<div class="grid gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
     <div>
         <label for="cargo_id" class="etiqueta">Cargo <span class="text-red-600" aria-hidden="true">*</span></label>
         <select id="cargo_id" name="cargo_id" required class="campo"
@@ -74,11 +75,19 @@
             @error('fecha_contratacion')<p id="fecha_contratacion-error" class="campo-error">{{ $message }}</p>@enderror
         @endif
     </div>
+    {{-- Junto al cargo, lo que significa: el rol que da o que no tiene cuenta. --}}
+    <div data-con-rol @if ($sinAcceso) hidden @endif
+         class="flex flex-wrap items-center gap-2 self-end rounded-lg bg-superficie-2 px-3 py-2.5 sm:col-span-2">
+        <span class="text-sm text-tinta-suave">Rol en el sistema:</span>
+        <span class="insignia bg-acero text-white" data-rol-texto aria-live="polite">{{ $cargoActual ? ($rolDe($cargoActual) ?: '—') : 'Según el cargo' }}</span>
+        <span class="text-xs text-tinta-suave">Se asigna solo, según el cargo.</span>
+    </div>
+    <p data-sin-cuenta @if (! $cargoActual || $rolDe($cargoActual) !== '') hidden @endif
+       class="flex items-center gap-2 self-end rounded-lg border border-dashed border-linea-fuerte bg-superficie-2 px-3 py-2.5 text-sm text-tinta-suave sm:col-span-2">
+        <x-icono nombre="info" class="size-5 shrink-0" />
+        Este cargo no tiene cuenta en el sistema. Puede salir en las rutas de reparto.
+    </p>
 </div>
-<p data-sin-cuenta @if (! $cargoActual || $rolDe($cargoActual) !== '') hidden @endif
-   class="mt-4 rounded-lg border border-dashed border-linea-fuerte bg-superficie-2 p-3 text-sm text-tinta-suave">
-    Este cargo no tiene acceso al sistema, así que no se le crea cuenta. Puede ir como personal en una ruta de reparto.
-</p>
 </x-seccion>
 
 <x-seccion titulo="Cuenta de usuario" icono="candado" descripcion="Obligatoria: su cargo entra al sistema." data-cuenta class="space-y-4" :hidden="$sinAcceso && ! $usuario">
@@ -89,7 +98,7 @@
         <p class="aviso-atencion text-sm">Este empleado todavía no tiene cuenta y su cargo la necesita: créela para poder guardar.</p>
     @endif
 
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
         <div>
             <label for="usuario" class="etiqueta">Nombre de usuario {!! $obligatorio !!}</label>
             <input id="usuario" name="usuario" type="text" maxlength="50" autocomplete="off"
@@ -103,11 +112,6 @@
                    value="{{ old('email', $usuario?->email) }}" class="campo"
                    @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
             @error('email')<p id="email-error" class="campo-error">{{ $message }}</p>@enderror
-        </div>
-        <div class="sm:col-span-2 flex flex-wrap items-center gap-2 rounded-lg bg-superficie-2 px-3 py-2">
-            <span class="text-sm text-tinta-suave">Rol en el sistema:</span>
-            <span class="insignia bg-acero text-white" data-rol-texto aria-live="polite">{{ $cargoActual ? ($rolDe($cargoActual) ?: '—') : 'Según el cargo' }}</span>
-            <span class="text-xs text-tinta-suave">Se asigna solo, según el cargo.</span>
         </div>
         <div>
             <label for="password" class="etiqueta">{!! $usuario ? 'Nueva contraseña' : 'Contraseña '.$obligatorio !!}</label>

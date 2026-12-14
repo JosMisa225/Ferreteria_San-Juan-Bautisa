@@ -138,9 +138,8 @@
         @endif
     </section>
 
-    <div class="mt-6 grid gap-6 xl:grid-cols-2 xl:items-start">
-        {{-- Más vendidos. --}}
-        <section class="tarjeta min-w-0 break-inside-avoid xl:col-span-2" aria-labelledby="titulo-top">
+    {{-- Más vendidos, a todo el ancho. --}}
+    <section class="tarjeta mt-6 min-w-0 break-inside-avoid" aria-labelledby="titulo-top">
             <h2 id="titulo-top" class="mb-3 text-lg font-medium">Productos más vendidos</h2>
             @if ($r['mas_vendidos'])
                 <div class="overflow-x-auto">
@@ -174,6 +173,9 @@
                 <p class="text-tinta-suave">Sin productos vendidos en estas fechas.</p>
             @endif
         </section>
+
+    {{-- Columnas equilibradas: cada panel cae donde haya espacio, sin huecos debajo de los cortos. --}}
+    <div class="mt-6 gap-6 xl:columns-2 [&>section]:mb-6 [&>section]:w-full [&>section]:break-inside-avoid [&>section]:last:mb-0">
 
         @foreach ([
             ['titulo' => 'Por método de pago', 'filas' => $r['por_metodo'], 'columna' => 'Método', 'clave' => 'nombre', 'vacio' => 'Sin ventas en estas fechas.'],
