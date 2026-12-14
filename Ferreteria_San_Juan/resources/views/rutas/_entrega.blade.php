@@ -9,7 +9,7 @@
     $enCamino = $entrega->estaPendiente() && $ruta->tieneEstado('En curso');
     $telefonos = $pedido->cliente?->numerosTelefono() ?? [];
 @endphp
-<article class="flex flex-wrap items-start justify-between gap-3 border-b border-linea py-4 last:border-0">
+<article class="flex flex-wrap items-start justify-between gap-3 border-b border-linea py-4 first:pt-0 last:border-0 last:pb-0">
     <div class="min-w-0 flex-1 basis-64">
         <p class="flex flex-wrap items-center gap-2">
             <a href="{{ route('pedidos.show', $pedido->id) }}" class="enlace font-mono">{{ $pedido->codigo }}</a>

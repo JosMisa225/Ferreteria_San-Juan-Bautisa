@@ -139,7 +139,7 @@
         @endif
     </section>
 
-    <div class="mt-6 grid gap-6 xl:grid-cols-2">
+    <div class="mt-6 grid gap-6 xl:grid-cols-2 xl:items-start">
         {{-- Más vendidos. --}}
         <section class="tarjeta min-w-0 break-inside-avoid xl:col-span-2" aria-labelledby="titulo-top">
             <h2 id="titulo-top" class="mb-3 text-lg font-medium">Productos más vendidos</h2>

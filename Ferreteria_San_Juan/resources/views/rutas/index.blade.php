@@ -75,7 +75,7 @@
     </section>
 
     {{-- Quién puede salir hoy: libre o en qué ruta va. --}}
-    <section class="mt-6 grid gap-4 lg:grid-cols-2" aria-label="Personal de reparto de hoy">
+    <section class="mt-6 grid gap-4 lg:grid-cols-2 lg:items-start" aria-label="Personal de reparto de hoy">
         @foreach (['conductores' => 'Conductores', 'repartidores' => 'Repartidores'] as $lista => $titulo)
             @php($libres = $personal[$lista]->whereNull('ocupado')->count())
             <div class="tarjeta">

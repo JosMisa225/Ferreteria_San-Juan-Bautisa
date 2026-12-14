@@ -47,4 +47,14 @@ export function iniciarPedido(form) {
     if (cliente.type === 'hidden' && cliente.closest('[data-buscador]')) cliente.addEventListener('change', cargarDirecciones);
     tipo.addEventListener('change', mostrarDomicilio);
     mostrarDomicilio();
+
+    // Resumen: el envío se muestra aparte (no se suma al total de productos).
+    const envio = form.querySelector('[name=costo_envio]');
+    const envioResumen = form.querySelector('[data-envio-resumen]');
+    if (envio && envioResumen) {
+        const lempiras = new Intl.NumberFormat('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const mostrarEnvio = () => { envioResumen.textContent = 'L ' + lempiras.format(parseFloat(envio.value) || 0); };
+        envio.addEventListener('input', mostrarEnvio);
+        mostrarEnvio();
+    }
 }

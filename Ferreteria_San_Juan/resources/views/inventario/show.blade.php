@@ -11,27 +11,32 @@
         $signo = $movimiento->cantidadConSigno();
     @endphp
 
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="titulo">Movimiento #{{ $movimiento->id }}</h1>
-            <p class="mt-1 text-sm text-tinta-suave">{{ $movimiento->tipo?->nombre }} · {{ $movimiento->origen() }}</p>
-        </div>
+    <x-ficha titulo="Movimiento #{{ $movimiento->id }}" icono="movimiento" :volver="route('inventario.index')">
+        <x-slot:estado>
+            <span class="insignia bg-slate-100 text-slate-700">{{ $movimiento->tipo?->nombre }}</span>
+        </x-slot:estado>
+        <x-slot:meta>{{ $movimiento->producto?->codigo }} · {{ $movimiento->producto?->nombre }}</x-slot:meta>
         @if ($movimiento->esAjusteManual())
-            <div class="flex flex-wrap gap-2">
+            <x-slot:acciones>
                 @can('usar', 'inventario.edit')
-                    <a href="{{ route('inventario.edit', $movimiento->id) }}" class="btn btn-primario">Editar motivo</a>
+                    <a href="{{ route('inventario.edit', $movimiento->id) }}" class="btn btn-primario"><x-icono nombre="lapiz" class="size-4" /> Editar motivo</a>
                 @endcan
                 @can('usar', 'inventario.destroy')
                     <form method="POST" action="{{ route('inventario.destroy', $movimiento->id) }}"
                           onsubmit="return confirm('¿Enviar este ajuste a la papelera? Su efecto en la existencia se deshará.')">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-peligro">Eliminar</button>
+                        <button type="submit" class="btn btn-secundario text-red-700 hover:bg-red-50"><x-icono nombre="papelera" class="size-4" /> Eliminar</button>
                     </form>
                 @endcan
-            </div>
+            </x-slot:acciones>
         @endif
-    </div>
+        <x-slot:cifras>
+            <x-ficha-cifra etiqueta="Cantidad" destacado mono><span class="{{ $signo >= 0 ? 'text-green-700' : 'text-red-700' }}">{{ $signo >= 0 ? '+' : '−' }}{{ (float) $movimiento->cantidad }} {{ $movimiento->producto?->unidadMedida?->abreviatura }}</span></x-ficha-cifra>
+            <x-ficha-cifra etiqueta="Fecha">{{ $movimiento->fecha?->format('d/m/Y H:i') }}</x-ficha-cifra>
+            <x-ficha-cifra etiqueta="Origen">{{ $movimiento->origen() }}</x-ficha-cifra>
+        </x-slot:cifras>
+    </x-ficha>
 
     <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-2 lg:grid-cols-3">
         <div>
@@ -74,9 +79,5 @@
         @endforeach
     </dl>
 
-    <p class="mt-3 text-sm text-tinta-suave">
-        Registrado el {{ $movimiento->registradoPor() }}@if ($movimiento->updated_by); última edición el {{ $movimiento->editadoPor() }}@endif.
-    </p>
-
-    <a href="{{ route('inventario.index') }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al kardex</a>
+    <x-auditoria :modelo="$movimiento" />
 @endsection

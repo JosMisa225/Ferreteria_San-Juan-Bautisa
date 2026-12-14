@@ -1,4 +1,4 @@
-{{-- Formulario compartido de crear/editar: persona, empleo y cuenta de acceso. --}}
+{{-- Formulario compartido de crear/editar en tres secciones: persona y contacto, empleo y cuenta de usuario. Nunca muestra contraseñas guardadas. --}}
 @php
     $persona = $empleado->persona;
     $usuario = $empleado->usuario;
@@ -8,8 +8,9 @@
     $cargoActual = $cargos->firstWhere('id', (int) old('cargo_id', $empleado->cargo_id));
 @endphp
 
-<fieldset class="grid gap-4 sm:grid-cols-3">
-    <legend class="mb-2 text-lg font-medium">Datos personales</legend>
+<div class="grid gap-5 lg:grid-cols-2 lg:items-start">
+<x-seccion titulo="Información personal y contacto" icono="usuario" descripcion="Identidad del empleado y su correo personal." class="lg:col-span-2">
+<div class="grid gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
     @foreach ([
         ['dni', 'DNI (13 dígitos, sin guiones)', 'text', 13, true],
         ['primer_nombre', 'Primer nombre', 'text', 50, true],
@@ -39,12 +40,13 @@
         @error('sexo')<p class="campo-error">{{ $message }}</p>@enderror
     </div>
     @unless ($empleado->exists)
-        <x-confirmar-registrado campo="dni" class="sm:col-span-3" />
+        <x-confirmar-registrado campo="dni" class="sm:col-span-full" />
     @endunless
-</fieldset>
+</div>
+</x-seccion>
 
-<fieldset class="grid gap-4 sm:grid-cols-3">
-    <legend class="mb-2 text-lg font-medium">Empleo</legend>
+<x-seccion titulo="Información laboral" icono="empresa" descripcion="El cargo define el rol en el sistema.">
+<div class="grid gap-x-4 gap-y-3 sm:grid-cols-2">
     <div>
         <label for="cargo_id" class="etiqueta">Cargo <span class="text-red-600" aria-hidden="true">*</span></label>
         <select id="cargo_id" name="cargo_id" required class="campo"
@@ -69,15 +71,14 @@
             @error('fecha_contratacion')<p id="fecha_contratacion-error" class="campo-error">{{ $message }}</p>@enderror
         @endif
     </div>
-</fieldset>
-
+</div>
 <p data-sin-cuenta @if (! $cargoActual || $rolDe($cargoActual) !== '') hidden @endif
-   class="rounded-lg border border-dashed border-linea p-4 text-tinta-suave">
+   class="mt-4 rounded-lg border border-dashed border-linea-fuerte bg-superficie-2 p-3 text-sm text-tinta-suave">
     Este cargo no tiene acceso al sistema, así que no se le crea cuenta. Puede ir como personal en una ruta de reparto.
 </p>
+</x-seccion>
 
-<fieldset data-cuenta class="space-y-4 rounded-lg border border-linea p-4" @if ($cargoActual && $rolDe($cargoActual) === '' && ! $usuario) hidden @endif>
-    <legend class="px-1 text-lg font-medium">Cuenta de acceso <span class="text-sm font-normal text-tinta-suave">(opcional)</span></legend>
+<x-seccion titulo="Cuenta de usuario" icono="candado" descripcion="Opcional. Rol y acceso para iniciar sesión." data-cuenta class="space-y-4" :hidden="$cargoActual && $rolDe($cargoActual) === '' && ! $usuario">
 
     @if ($usuario)
         <p class="text-sm text-tinta-suave">Deje la contraseña vacía para conservar la actual. Si la cambia, sus sesiones abiertas se cierran.</p>
@@ -105,14 +106,11 @@
                    @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
             @error('email')<p id="email-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
-        <div>
-            <p class="etiqueta">Rol</p>
-            <p class="flex min-h-11 items-center font-medium" data-rol-texto aria-live="polite">
-                {{ $cargoActual ? ($rolDe($cargoActual) ?: '—') : 'Según el cargo' }}
-            </p>
-            <p class="text-sm text-tinta-suave">Se asigna solo, según el cargo.</p>
+        <div class="sm:col-span-2 flex flex-wrap items-center gap-2 rounded-lg bg-superficie-2 px-3 py-2">
+            <span class="text-sm text-tinta-suave">Rol en el sistema:</span>
+            <span class="insignia bg-acero text-white" data-rol-texto aria-live="polite">{{ $cargoActual ? ($rolDe($cargoActual) ?: '—') : 'Según el cargo' }}</span>
+            <span class="text-xs text-tinta-suave">Se asigna solo, según el cargo.</span>
         </div>
-        <div></div>
         <div>
             <label for="password" class="etiqueta">{{ $usuario ? 'Nueva contraseña' : 'Contraseña' }}</label>
             <input id="password" name="password" type="password" autocomplete="new-password"
@@ -127,4 +125,5 @@
                    class="campo">
         </div>
     </div>
-</fieldset>
+</x-seccion>
+</div>

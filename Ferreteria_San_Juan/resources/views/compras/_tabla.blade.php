@@ -18,22 +18,23 @@
                 <tr>
                     <th scope="col">N.º</th>
                     <th scope="col">Fecha</th>
-                    <th scope="col">Proveedor</th>
-                    <th scope="col">Factura del proveedor</th>
-                    <th scope="col" class="text-right">Líneas</th>
-                    <th scope="col" class="text-right">Total (L)</th>
+                    <th scope="col">Proveedor y factura</th>
+                    <th scope="col" class="text-right">Productos</th>
+                    <th scope="col" class="text-right">Costo total (L)</th>
                     <th scope="col"><span class="sr-only">Acciones</span></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($compras as $compra)
                     <tr>
-                        <td class="font-mono">#{{ $compra->id }}</td>
-                        <td>{{ $compra->fecha?->format('d/m/Y H:i') }}</td>
-                        <td>{{ $compra->proveedor?->empresa?->razon_social }}</td>
-                        <td class="font-mono">{{ $compra->numero_factura_proveedor }}</td>
-                        <td class="text-right">{{ $compra->detalles_count }}</td>
-                        <td class="text-right font-mono">{{ number_format((float) $compra->total_calculado, 2) }}</td>
+                        <td class="font-mono">@if ($papelera)#{{ $compra->id }}@else<a href="{{ route('compras.show', $compra->id) }}" class="enlace">#{{ $compra->id }}</a>@endif</td>
+                        <td class="whitespace-nowrap">{{ $compra->fecha?->format('d/m/Y') }} <span class="text-xs text-tinta-suave">{{ $compra->fecha?->format('H:i') }}</span></td>
+                        <td>
+                            <span class="block font-medium">{{ $compra->proveedor?->empresa?->razon_social }}</span>
+                            <span class="block font-mono text-xs text-tinta-suave">{{ $compra->numero_factura_proveedor }}</span>
+                        </td>
+                        <td class="text-right tabular-nums">{{ $compra->detalles_count }}</td>
+                        <td class="text-right font-mono font-semibold">{{ number_format((float) $compra->total_calculado, 2) }}</td>
                         <td>
                             <div class="acciones">
                                 @if ($papelera)

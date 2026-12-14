@@ -64,7 +64,11 @@ class CotizacionController extends Controller
     public function show(int $cotizacion): View
     {
         return view('cotizaciones.show', [
-            'cotizacion' => Cotizacion::with(['cliente.persona', 'cliente.empresa', 'empleado.persona', 'estado', 'detalles.producto.unidadMedida', 'venta'])
+            // La venta se trae con su estado (también si se anuló y se envió a la papelera) para mostrar ambos estados.
+            'cotizacion' => Cotizacion::with([
+                'cliente.persona', 'cliente.empresa', 'empleado.persona', 'estado', 'detalles.producto.unidadMedida',
+                'venta' => fn ($venta) => $venta->withTrashed()->with(['estado', 'factura.cai']),
+            ])
                 ->findOrFail($cotizacion),
             'metodos' => MetodoPago::orderBy('id')->get(['id', 'nombre']),
         ]);

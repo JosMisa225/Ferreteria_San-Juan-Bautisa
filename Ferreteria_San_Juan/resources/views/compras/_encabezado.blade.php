@@ -22,7 +22,7 @@
            @error('fecha') aria-invalid="true" aria-describedby="fecha-error" @enderror>
     @error('fecha')<p id="fecha-error" class="campo-error">{{ $message }}</p>@enderror
 </div>
-<div class="sm:col-span-full">
+<div class="md:col-span-2 xl:col-span-1">
     <label for="observacion" class="etiqueta">Observación</label>
     <input id="observacion" name="observacion" type="text" maxlength="255" value="{{ old('observacion', $compra->observacion) }}"
            class="campo"

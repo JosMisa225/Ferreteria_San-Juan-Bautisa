@@ -6,8 +6,10 @@
     $direccionElegida = old('direccion_cliente_id', $pedido->direccion_cliente_id);
 @endphp
 
-<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="sm:col-span-2">
+<section class="mb-5 rounded-xl border border-linea bg-superficie p-4 shadow-superficie" aria-labelledby="datos-pedido">
+<h2 id="datos-pedido" class="sr-only">Cliente y entrega</h2>
+<div class="grid gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+    <div class="md:col-span-2 xl:col-span-1">
         @if ($venta?->cliente_id)
             <p class="etiqueta">Cliente</p>
             <p class="flex min-h-11 items-center font-medium">{{ $venta->nombreCliente() }}</p>
@@ -17,7 +19,7 @@
             <x-buscador name="cliente_id" id="cliente_id" :url="route('buscar.clientes')" :elegido="app(\App\Queries\BuscadorQuery::class)->clientePorId(old('cliente_id', $pedido->cliente_id))" :error="$errors->first('cliente_id')" requerido
                         placeholder="Busque por nombre, DNI o RTN" />
             @can('usar', 'clientes.store')
-                <button type="button" data-nuevo-cliente="cliente_id" class="enlace mt-1 inline-flex min-h-11 items-center gap-1 text-sm"><x-icono nombre="mas" class="size-4!" /> Nuevo cliente</button>
+                <button type="button" data-nuevo-cliente="cliente_id" class="enlace inline-flex min-h-8 items-center gap-1 text-sm"><x-icono nombre="mas" class="size-4!" /> Nuevo cliente</button>
             @endcan
         @endif
     </div>
@@ -32,19 +34,14 @@
             @error('metodo_pago_id')<p id="metodo_pago_id-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
     @endunless
-</div>
-
-<fieldset>
-    <legend class="mb-2 text-lg font-medium">Entrega</legend>
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
             @if ($venta)
                 {{-- La entrega de una venta siempre es a domicilio: si el cliente se lo lleva, no hace falta pedido. --}}
-                <p class="etiqueta">Tipo</p>
+                <p class="etiqueta">Tipo de entrega</p>
                 <p class="flex min-h-11 items-center font-medium">A domicilio</p>
                 <input type="hidden" name="tipo_entrega_id" value="{{ $tiposEntrega->firstWhere('nombre', \App\Models\Pedido::DOMICILIO)?->id }}">
             @else
-                <label for="tipo_entrega_id" class="etiqueta">Tipo <span class="text-red-600" aria-hidden="true">*</span></label>
+                <label for="tipo_entrega_id" class="etiqueta">Tipo de entrega <span class="text-red-600" aria-hidden="true">*</span></label>
                 <select id="tipo_entrega_id" name="tipo_entrega_id" required class="campo" {{ $aria('tipo_entrega_id') }}>
                     @foreach ($tiposEntrega as $tipo)
                         <option value="{{ $tipo->id }}" @selected($tipoElegido == $tipo->id)>{{ $tipo->nombre }}</option>
@@ -56,7 +53,7 @@
         <div>
             <label for="fecha_entrega_estimada" class="etiqueta">Entrega estimada <span class="text-red-600" aria-hidden="true">*</span></label>
             <input id="fecha_entrega_estimada" name="fecha_entrega_estimada" type="datetime-local" required min="{{ now()->format('Y-m-d\TH:i') }}"
-                   value="{{ old('fecha_entrega_estimada', $pedido->fecha_entrega_estimada?->format('Y-m-d\TH:i')) }}" class="campo" {{ $aria('fecha_entrega_estimada') }}>
+                   value="{{ old('fecha_entrega_estimada', $pedido->fecha_entrega_estimada?->format('Y-m-d\TH:i') ?? ($pedido->exists ? null : now()->addHours(2)->startOfHour()->format('Y-m-d\TH:i'))) }}" class="campo" {{ $aria('fecha_entrega_estimada') }}>
             @error('fecha_entrega_estimada')<p id="fecha_entrega_estimada-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
         <div data-solo-domicilio>
@@ -65,7 +62,7 @@
                    value="{{ old('costo_envio', $pedido->costo_envio) }}" class="campo text-right" {{ $aria('costo_envio') }}>
             @error('costo_envio')<p id="costo_envio-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
-        <div data-solo-domicilio class="sm:col-span-2 lg:col-span-3">
+        <div data-solo-domicilio class="md:col-span-2">
             <label for="direccion_cliente_id" class="etiqueta">Dirección de entrega <span class="text-red-600" aria-hidden="true">*</span></label>
             @php
                 $clienteElegido = $venta?->cliente_id ?? old('cliente_id', $pedido->cliente_id);
@@ -87,14 +84,21 @@
                 Este cliente no tiene direcciones registradas: agregue una con «Nueva dirección».
             </p>
         </div>
+    <div class="md:col-span-2 xl:col-span-1">
+        <label for="observacion" class="etiqueta">Observación</label>
+        <textarea id="observacion" name="observacion" rows="1" maxlength="2000" class="campo min-h-11" {{ $aria('observacion') }}>{{ old('observacion', $pedido->observacion) }}</textarea>
+        @error('observacion')<p id="observacion-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
-</fieldset>
+</div>
+</section>
 
-<fieldset>
-    <legend class="mb-2 text-lg font-medium">Productos</legend>
-    @error('detalles')<p class="mb-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
+<x-espacio-comercial :titulo="$venta ? 'Productos de esta entrega' : 'Productos del pedido'">
+    @unless ($venta)
+        <x-slot:catalogo>@include('ventas._catalogo', ['destino' => 'pedido'])</x-slot:catalogo>
+    @endunless
 
     @if ($venta)
+        @error('detalles')<p class="mb-2 text-sm text-red-700" role="alert">{{ $message }}</p>@enderror
         @php
             $enPedido = $pedido->exists ? $pedido->detalles->pluck('cantidad', 'producto_id') : null;
         @endphp
@@ -130,53 +134,30 @@
             // Al editar, los productos que ya estaban muestran (y conservan) el precio pactado.
             $elegidos = app(\App\Queries\BuscadorQuery::class)->productosDeLineas($filas, $pedido->detalles->pluck('precio_unitario', 'producto_id'));
         @endphp
-        @include('ventas._catalogo', ['destino' => 'pedido'])
-        <div class="mt-4 overflow-x-auto">
-            <table class="min-w-full text-sm">
-                <thead class="text-left text-tinta-suave">
-                    <tr>
-                        <th scope="col" class="pb-1">Producto</th>
-                        <th scope="col" class="w-36 pb-1 pr-2 text-right">Cantidad</th>
-                        <th scope="col" class="w-28 pb-1 pr-2 text-right">Precio (L)</th>
-                        <th scope="col" class="w-32 pb-1 pr-2 text-right">Subtotal</th>
-                        <th scope="col" class="w-16 pb-1"><span class="sr-only">Quitar</span></th>
-                    </tr>
-                </thead>
-                <tbody data-cuerpo-lineas>
-                    @foreach ($filas as $i => $linea)
-                        @include('ventas._linea', ['i' => $i, 'linea' => $linea])
-                    @endforeach
-                </tbody>
-                <tfoot class="font-mono">
-                    <tr>
-                        <td colspan="3" class="pt-3 text-right font-sans">Subtotal</td>
-                        <td class="pt-3 text-right" data-total-subtotal>—</td><td></td>
-                    </tr>
-                    <tr>
-                        <td colspan="3" class="text-right font-sans">ISV ({{ $isv * 100 }} %)</td>
-                        <td class="text-right" data-total-impuesto>—</td><td></td>
-                    </tr>
-                    <tr>
-                        <td colspan="3" class="text-right font-sans font-medium">Total de productos</td>
-                        <td class="text-right text-lg font-semibold" data-total aria-live="polite">—</td><td></td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-
-        <template data-plantilla-linea>
-            @include('ventas._linea', ['i' => '__INDICE__', 'linea' => []])
-        </template>
-
-        <p class="mt-1 text-sm text-tinta-suave">Se usa el precio de venta vigente más ISV; el envío se cobra aparte. Las filas sin producto ni cantidad se ignoran.</p>
+        @include('ventas._lineas', ['fila' => 'ventas._linea'])
+        <p class="mt-2 text-xs text-tinta-suave">Se usa el precio de venta vigente más ISV. Las filas sin producto ni cantidad se ignoran.</p>
     @endif
-</fieldset>
 
-<div>
-    <label for="observacion" class="etiqueta">Observación</label>
-    <textarea id="observacion" name="observacion" rows="2" maxlength="2000" class="campo" {{ $aria('observacion') }}>{{ old('observacion', $pedido->observacion) }}</textarea>
-    @error('observacion')<p id="observacion-error" class="campo-error">{{ $message }}</p>@enderror
-</div>
+    <x-slot:pie>
+        @unless ($venta)
+            <x-resumen-documento :isv="$isv" etiqueta-total="Total de productos">
+                <x-slot:extra>
+                    <div class="flex justify-between gap-4 pt-1 text-tinta-suave" data-solo-domicilio>
+                        <dt>Envío (se cobra aparte)</dt><dd class="font-mono" data-envio-resumen>L 0.00</dd>
+                    </div>
+                </x-slot:extra>
+            </x-resumen-documento>
+        @else
+            <p class="text-sm text-tinta-suave">Los productos ya están pagados; el envío se cobra aparte.</p>
+        @endunless
+        <div class="mt-4 flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primario flex-1">{{ $boton }}</button>
+            <a href="{{ $cancelar }}" class="btn btn-secundario">Cancelar</a>
+        </div>
+    </x-slot:pie>
+</x-espacio-comercial>
+
+
 
 @include('clientes._dialogo')
 @include('direcciones._dialogo')

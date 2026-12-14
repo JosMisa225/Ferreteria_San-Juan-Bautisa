@@ -15,7 +15,7 @@
 
 /*
  | Sistema de diseño. Identidad del logo (public/img/logo-azul.webp): azul marino
- | para la estructura y naranja para la acción. El naranja del logo (#f7770f)
+ | para la estructura y naranja para la acción. El naranja del logo (#ff7900)
  | no tiene contraste con texto blanco: botones y enlaces usan uno más oscuro.
  | Estilo ERP: superficies blancas planas sobre gris azulado, bordes finos,
  | sin degradados ni texturas y sombras solo en lo que flota (menús, diálogos).
@@ -26,22 +26,34 @@
     --font-mono: 'Fira Code', ui-monospace, Consolas, monospace;
     --font-login: var(--font-sans);
 
-    /* Marca */
-    --color-marca: #c2410c; /* botones y enlaces: contraste 5.2:1 con blanco */
-    --color-marca-oscura: #9a3412; /* al pasar el cursor */
-    --color-marca-viva: #f7770f; /* naranja del logo: acentos, nunca texto sobre blanco */
+    /* Marca (Industrial Corporate ERP) */
+    --color-marca: #bf4508; /* acciones principales: contraste 5.0:1 con blanco */
+    --color-marca-oscura: #9a3706; /* al pasar el cursor */
+    --color-marca-viva: #ff7900; /* naranja del logo: acentos, nunca texto sobre blanco */
     --color-marca-suave: #fff4ec; /* fondo de lo seleccionado */
-    --color-acero: #0b2545; /* azul marino del logo: menú lateral */
-    --color-acero-claro: #1d3a63;
+    --color-acero: #0c2541; /* azul marino principal: menú lateral y encabezados de ficha */
+    --color-acero-claro: #153b62; /* azul secundario */
+    --color-acero-medio: #24496b; /* azul complementario: detalles sobre el marino */
     --color-logo: #02224c; /* fondo azul del logo (public/img/logo-azul.webp) */
 
     /* Superficies, texto y bordes */
-    --color-fondo: #f3f5f8;
+    --color-fondo: #f1f4f8;
     --color-superficie: #ffffff;
-    --color-tinta: #0b2545; /* texto principal */
-    --color-tinta-suave: #475569; /* texto secundario: 7.5:1 sobre blanco */
-    --color-linea: #dfe4eb; /* bordes de tarjetas y tablas */
+    --color-superficie-2: #f8fafc; /* cabeceras de tabla, paneles secundarios */
+    --color-tinta: #0f253d; /* texto principal */
+    /* Texto secundario: se mantiene #475569 (7.5:1) y no #64748b, que sobre el
+       fondo gris queda por debajo de 4.5:1 en textos pequeños. */
+    --color-tinta-suave: #475569;
+    --color-linea: #e2e8f0; /* bordes de tarjetas y tablas */
     --color-linea-fuerte: #c3ccd8; /* bordes de campos */
+
+    /* Estados (siempre con texto o icono, nunca solo color) */
+    --color-exito: #15803d;
+    --color-aviso: #b45309;
+    --color-peligro: #b91c1c;
+
+    /* Sombra moderada de superficies (las que flotan usan shadow-lg). */
+    --shadow-superficie: 0 1px 2px 0 rgb(15 37 61 / 0.05), 0 1px 3px 0 rgb(15 37 61 / 0.04);
 
     /* Medidas del esqueleto */
     --spacing-menu: 15rem;
@@ -106,7 +118,7 @@
         @apply mt-1 text-sm text-tinta-suave;
     }
     .tarjeta {
-        @apply rounded-xl border border-linea bg-superficie p-4 sm:p-5;
+        @apply rounded-xl border border-linea bg-superficie p-4 shadow-superficie sm:p-5;
     }
     /* Banda azul marino (bienvenida del inicio): color plano. */
     .tarjeta-marca {
@@ -235,7 +247,7 @@
 
     /* Indicadores (x-indicador): cifra con icono, plana. */
     .cifra {
-        @apply flex h-full items-start gap-3 rounded-xl border border-linea bg-superficie p-4 transition-colors duration-150 motion-reduce:transition-none;
+        @apply flex h-full items-start gap-3 rounded-xl border border-linea bg-superficie p-4 shadow-superficie transition-colors duration-150 motion-reduce:transition-none;
     }
     a.cifra {
         @apply hover:border-acero/30 hover:bg-slate-50;
@@ -246,7 +258,7 @@
      | filtros arriba, el resumen, la tabla a todo el ancho y la paginación.
      */
     .listado {
-        @apply rounded-xl border border-linea bg-superficie;
+        @apply rounded-xl border border-linea bg-superficie shadow-superficie;
     }
     .listado-filtros {
         @apply gap-3 border-b border-linea p-4;

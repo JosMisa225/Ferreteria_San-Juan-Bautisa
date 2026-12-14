@@ -48,3 +48,29 @@ export function iniciarFormulario(form) {
         }
     });
 }
+
+// Evita registros duplicados: cuando un formulario POST se envía (y nadie lo
+// canceló: validación, confirm()…), los envíos siguientes se ignoran y sus
+// botones se ven ocupados. Escucha en document, después de los demás manejadores.
+// Al volver con «Atrás» se libera.
+export function evitarDobleEnvio() {
+    const liberar = form => {
+        delete form.dataset.enviando;
+        form.removeAttribute('aria-busy');
+        form.querySelectorAll('[type="submit"]').forEach(b => b.classList.remove('cursor-wait', 'opacity-70'));
+    };
+
+    document.addEventListener('submit', evento => {
+        const form = evento.target;
+        if (!(form instanceof HTMLFormElement) || form.method !== 'post' || form.target) return;
+        if (form.dataset.enviando) {
+            evento.preventDefault();
+            return;
+        }
+        if (evento.defaultPrevented) return;
+        form.dataset.enviando = '1';
+        form.setAttribute('aria-busy', 'true');
+        form.querySelectorAll('[type="submit"]').forEach(b => b.classList.add('cursor-wait', 'opacity-70'));
+    });
+    window.addEventListener('pageshow', () => document.querySelectorAll('form[data-enviando]').forEach(liberar));
+}

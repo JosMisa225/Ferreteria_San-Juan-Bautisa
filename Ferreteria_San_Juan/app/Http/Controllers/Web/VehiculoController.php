@@ -53,7 +53,12 @@ class VehiculoController extends Controller
 
     public function show(int $vehiculo): View
     {
-        return view('vehiculos.show', ['vehiculo' => Vehiculo::with(VehiculoService::RELACIONES)->findOrFail($vehiculo)]);
+        // Para la ficha: sus 5 rutas más recientes con estado y cuántas lleva (solo lectura).
+        $vehiculo = Vehiculo::with([...VehiculoService::RELACIONES, 'rutas' => fn ($rutas) => $rutas->with('estado')->latest('fecha')->latest('id')->limit(5)])
+            ->withCount('rutas')
+            ->findOrFail($vehiculo);
+
+        return view('vehiculos.show', ['vehiculo' => $vehiculo]);
     }
 
     public function edit(int $vehiculo): View

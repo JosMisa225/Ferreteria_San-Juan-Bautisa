@@ -68,7 +68,7 @@ class VentaWebTest extends TestCase
             ->assertRedirect(route('ventas.show', Venta::firstOrFail()->id));
 
         $this->get(route('cotizaciones.show', $cotizacion->id))
-            ->assertDontSee('Convertir en venta')->assertSee('Convertida en la');
+            ->assertDontSee('Convertir en venta')->assertSee('Venta asociada');
     }
 
     public function test_editar_cobro_anular_eliminar_y_listado_parcial(): void

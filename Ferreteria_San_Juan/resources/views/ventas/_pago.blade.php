@@ -20,7 +20,10 @@
     </div>
 
     <div data-pago-efectivo>
-        <label for="monto_recibido" class="etiqueta">Paga con (L) <span class="text-red-600" aria-hidden="true">*</span></label>
+        <div class="flex items-end justify-between gap-2">
+            <label for="monto_recibido" class="etiqueta">Paga con (L) <span class="text-red-600" aria-hidden="true">*</span></label>
+            <button type="button" data-pago-exacto class="enlace mb-1 hidden min-h-8 text-sm">Monto exacto</button>
+        </div>
         <input id="monto_recibido" name="monto_recibido" type="text" inputmode="decimal" data-numero data-positivo
                value="{{ old('monto_recibido', $venta?->monto_recibido) }}" class="campo font-mono"
                aria-describedby="monto_recibido-cambio @error('monto_recibido') monto_recibido-error @enderror"

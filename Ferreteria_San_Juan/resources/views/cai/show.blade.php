@@ -3,18 +3,13 @@
 @section('title', 'CAI '.$cai->codigo)
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="titulo">CAI <span class="font-mono text-lg">{{ $cai->codigo }}</span></h1>
-            <p class="mt-1 flex items-center gap-2">
-                @include('cai._situacion', ['cai' => $cai])
-                @if ($aviso = $cai->aviso())
-                    <span class="text-sm text-amber-700">{{ $aviso }}</span>
-                @endif
-            </p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ route('cai.edit', $cai->id) }}" class="btn btn-primario">Editar</a>
+    <x-ficha titulo="CAI" icono="numeral" :volver="route('cai.index')">
+        <x-slot:estado>
+            @include('cai._situacion', ['cai' => $cai])
+        </x-slot:estado>
+        <x-slot:meta><span class="font-mono break-all">{{ $cai->codigo }}</span></x-slot:meta>
+        <x-slot:acciones>
+            <a href="{{ route('cai.edit', $cai->id) }}" class="btn btn-primario"><x-icono nombre="lapiz" class="size-4" /> Editar</a>
             @if ($cai->situacion() === 'Inactivo')
                 <form method="POST" action="{{ route('cai.activar', $cai->id) }}"
                       onsubmit="return confirm('¿Activar este CAI? El CAI activo actual se desactivará.')">
@@ -27,11 +22,20 @@
                       onsubmit="return confirm('¿Enviar este CAI a la papelera?')">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-peligro">Eliminar</button>
+                    <button type="submit" class="btn btn-secundario text-red-700 hover:bg-red-50"><x-icono nombre="papelera" class="size-4" /> Eliminar</button>
                 </form>
             @endunless
-        </div>
-    </div>
+        </x-slot:acciones>
+        <x-slot:cifras>
+            <x-ficha-cifra etiqueta="Disponibles" destacado>{{ number_format($cai->disponibles()) }}</x-ficha-cifra>
+            <x-ficha-cifra etiqueta="Usados">{{ number_format($cai->usados()) }}</x-ficha-cifra>
+            <x-ficha-cifra etiqueta="Fecha límite">{{ $cai->fecha_limite_emision?->format('d/m/Y') }}</x-ficha-cifra>
+        </x-slot:cifras>
+    </x-ficha>
+
+    @if ($aviso = $cai->aviso())
+        <p class="aviso-atencion mb-6">{{ $aviso }}</p>
+    @endif
 
     @foreach (['cai', 'activo'] as $clave)
         @error($clave)
@@ -39,34 +43,25 @@
         @enderror
     @endforeach
 
-    <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-2 lg:grid-cols-4">
-        @foreach ([
-            'Establecimiento-punto-tipo' => $cai->establecimiento.'-'.$cai->punto_emision.'-'.$cai->tipo_documento,
-            'Rango autorizado' => number_format($cai->rango_inicial).' a '.number_format($cai->rango_final),
-            'Fecha límite de emisión' => $cai->fecha_limite_emision?->format('d/m/Y'),
-            'Usados / disponibles' => number_format($cai->usados()).' / '.number_format($cai->disponibles()),
-            'Último número emitido' => $cai->ultimoCorrelativo() ? $cai->numero($cai->ultimoCorrelativo()) : '—',
-            'Siguiente número' => $cai->disponibles() > 0 ? $cai->numero(($cai->ultimoCorrelativo() ?? $cai->rango_inicial - 1) + 1) : '— (agotado)',
-            'Registrado' => $cai->registradoPor(),
-            'Última edición' => $cai->editadoPor() ?? '—',
-        ] as $etiqueta => $valor)
-            <div>
-                <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>
-                <dd class="font-medium {{ str_contains($etiqueta, 'número') || str_contains($etiqueta, 'punto') ? 'font-mono' : '' }}">{{ $valor }}</dd>
-            </div>
-        @endforeach
-    </dl>
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+    <x-ficha-seccion titulo="Numeración autorizada" icono="numeral">
+        <dl class="space-y-3">
+            <x-dato etiqueta="Establecimiento-punto-tipo" mono>{{ $cai->establecimiento }}-{{ $cai->punto_emision }}-{{ $cai->tipo_documento }}</x-dato>
+            <x-dato etiqueta="Rango autorizado" mono>{{ number_format($cai->rango_inicial) }} a {{ number_format($cai->rango_final) }}</x-dato>
+            <x-dato etiqueta="Último número emitido" mono>{{ $cai->ultimoCorrelativo() ? $cai->numero($cai->ultimoCorrelativo()) : '' }}</x-dato>
+            <x-dato etiqueta="Siguiente número" mono>{{ $cai->disponibles() > 0 ? $cai->numero(($cai->ultimoCorrelativo() ?? $cai->rango_inicial - 1) + 1) : '— (agotado)' }}</x-dato>
+        </dl>
+    </x-ficha-seccion>
 
-    <section class="mt-6 tarjeta">
-        <h2 class="mb-2 text-lg font-medium">Últimas facturas</h2>
+    <x-ficha-seccion titulo="Últimas facturas" icono="documento" plano>
         @if ($facturas->isEmpty())
-            <p class="text-sm text-tinta-suave">Este CAI todavía no tiene facturas.</p>
+            <p class="p-4 text-sm text-tinta-suave sm:px-5">Este CAI todavía no tiene facturas.</p>
         @else
-            <ul class="divide-y divide-slate-100 text-sm">
+            <ul class="divide-y divide-linea text-sm">
                 @foreach ($facturas as $factura)
-                    <li class="flex justify-between py-2">
+                    <li class="flex min-h-11 flex-wrap items-center justify-between gap-x-4 px-4 py-2 sm:px-5">
                         <span class="font-mono">{{ $cai->numero($factura->correlativo) }}</span>
-                        <span>{{ $factura->fecha_emision?->format('d/m/Y H:i') }}</span>
+                        <span class="text-tinta-suave">{{ $factura->fecha_emision?->format('d/m/Y H:i') }}</span>
                         @if ($factura->venta)
                             <a href="{{ route('ventas.show', $factura->venta_id) }}" class="enlace">Venta #{{ $factura->venta_id }}</a>
                         @else
@@ -76,7 +71,8 @@
                 @endforeach
             </ul>
         @endif
-    </section>
+    </x-ficha-seccion>
+    </div>
 
-    <a href="{{ route('cai.index') }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al listado</a>
+    <x-auditoria :modelo="$cai" />
 @endsection

@@ -12,6 +12,7 @@ use App\Queries\ClienteQuery;
 use App\Services\ClienteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
@@ -62,7 +63,28 @@ class ClienteController extends Controller
             'cliente' => $cliente,
             // Papelera de direcciones: ya no hay listado propio, se restauran aquí.
             'direccionesEliminadas' => $cliente->direcciones()->onlyTrashed()->latest('deleted_at')->get(),
+            'historial' => $this->historial($cliente),
         ]);
+    }
+
+    /**
+     * Historial comercial de la ficha: las 5 operaciones más recientes de cada tipo
+     * y su total, solo de los módulos que el rol puede ver (null si no puede).
+     *
+     * @return array<string, array{total: int, recientes: Collection}|null>
+     */
+    private function historial(Cliente $cliente): array
+    {
+        $usuario = request()->user();
+        $de = fn (string $modulo, $consulta) => $usuario->can('usar', "$modulo.index")
+            ? ['total' => (clone $consulta)->count(), 'recientes' => $consulta->limit(5)->get()]
+            : null;
+
+        return [
+            'ventas' => $de('ventas', $cliente->ventas()->with(['estado', 'factura.cai'])->latest('fecha')->latest('id')),
+            'cotizaciones' => $de('cotizaciones', $cliente->cotizaciones()->with('estado')->latest('fecha')->latest('id')),
+            'pedidos' => $de('pedidos', $cliente->pedidos()->with(['estado', 'tipoEntrega'])->latest('fecha')->latest('id')),
+        ];
     }
 
     public function edit(int $cliente): View

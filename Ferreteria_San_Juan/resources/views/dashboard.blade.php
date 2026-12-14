@@ -92,7 +92,7 @@
         @endif
     </section>
 
-    <div @class(['mt-6 grid gap-6', 'xl:grid-cols-2' => $productos !== null])>
+    <div @class(['mt-6 grid gap-6 xl:items-start', 'xl:grid-cols-2' => $productos !== null])>
         <section class="tarjeta min-w-0" aria-labelledby="titulo-rutas">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h2 id="titulo-rutas" class="text-lg font-medium">Rutas de hoy</h2>

@@ -55,7 +55,12 @@ class EmpleadoController extends Controller
 
     public function show(int $empleado): View
     {
-        return view('empleados.show', ['empleado' => Empleado::with(EmpleadoService::RELACIONES)->findOrFail($empleado)]);
+        // Conteos de su actividad registrada para la franja de la ficha (solo lectura).
+        $empleado = Empleado::with(EmpleadoService::RELACIONES)
+            ->withCount(['ventas', 'cotizaciones', 'compras', 'participacionesRuta'])
+            ->findOrFail($empleado);
+
+        return view('empleados.show', ['empleado' => $empleado]);
     }
 
     public function edit(int $empleado): View

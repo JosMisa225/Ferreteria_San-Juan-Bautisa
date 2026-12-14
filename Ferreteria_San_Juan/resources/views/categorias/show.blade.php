@@ -3,57 +3,38 @@
 @section('title', 'Categoría '.$categoria->nombre)
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <p class="text-sm text-tinta-suave">Categoría</p>
-            <h1 class="titulo">{{ $categoria->nombre }}</h1>
-        </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ route('productos.index', ['categoria_id' => $categoria->id]) }}" class="btn btn-secundario">Ver sus productos</a>
-            <a href="{{ route('categorias.edit', $categoria->id) }}" class="btn btn-primario">Editar</a>
+    <x-ficha :titulo="$categoria->nombre" icono="carpeta" :volver="route('categorias.index')" subtitulo="Categoría de productos">
+        <x-slot:acciones>
+            <a href="{{ route('productos.index', ['categoria_id' => $categoria->id]) }}" class="btn btn-secundario"><x-icono nombre="producto" class="size-4" /> Ver sus productos</a>
+            <a href="{{ route('categorias.edit', $categoria->id) }}" class="btn btn-primario"><x-icono nombre="lapiz" class="size-4" /> Editar</a>
             <form method="POST" action="{{ route('categorias.destroy', $categoria->id) }}"
                   onsubmit="return confirm('¿Enviar la categoría {{ $categoria->nombre }} a la papelera?')">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="btn btn-peligro">Eliminar</button>
+                <button type="submit" class="btn btn-secundario text-red-700 hover:bg-red-50"><x-icono nombre="papelera" class="size-4" /> Eliminar</button>
             </form>
-        </div>
-    </div>
+        </x-slot:acciones>
+        <x-slot:cifras>
+            <x-ficha-cifra etiqueta="Productos" destacado>{{ $categoria->productos_count }}</x-ficha-cifra>
+            <x-ficha-cifra etiqueta="Código de sus productos" mono>{{ $categoria->prefijo }}-0001</x-ficha-cifra>
+            <x-ficha-cifra etiqueta="Proveedores">{{ $categoria->proveedores->count() }}</x-ficha-cifra>
+        </x-slot:cifras>
+    </x-ficha>
 
     @error('categoria')
         <div class="aviso-error" role="alert">{{ $message }}</div>
     @enderror
 
-    <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-2 lg:grid-cols-4">
-        @foreach ([
-            'Prefijo del código' => $categoria->prefijo.'-0001',
-            'Productos' => $categoria->productos_count,
-            'La surten' => $categoria->proveedores->map(fn ($p) => $p->empresa?->razon_social)->filter()->join(', ') ?: 'Ningún proveedor todavía',
-            'Registrada' => $categoria->registradoPor(),
-        ] as $etiqueta => $valor)
-            <div>
-                <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>
-                <dd class="font-medium">{{ $valor }}</dd>
-            </div>
-        @endforeach
-    </dl>
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-start">
+        @include('categorias._productos-lista', ['productos' => $productos, 'total' => $categoria->productos_count, 'vacio' => 'Esta categoría todavía no tiene productos.', 'detalle' => fn ($p) => $p->marca?->nombre ?? 'Sin marca'])
+        <x-ficha-seccion titulo="La surten" icono="empresa">
+            @forelse ($categoria->proveedores as $proveedor)
+                <p class="py-1 text-sm font-medium">{{ $proveedor->empresa?->razon_social }}</p>
+            @empty
+                <p class="text-sm text-tinta-suave">Ningún proveedor todavía.</p>
+            @endforelse
+        </x-ficha-seccion>
+    </div>
 
-    <section class="mt-6 tarjeta">
-        <h2 class="mb-3 text-lg font-medium">Productos</h2>
-        @forelse ($productos as $producto)
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-linea py-2 last:border-0">
-                <a href="{{ route('productos.show', $producto->id) }}" class="enlace">
-                    <span class="font-mono text-sm">{{ $producto->codigo }}</span> · {{ $producto->nombre }}
-                </a>
-                <span class="text-sm text-tinta-suave">{{ $producto->marca?->nombre ?? 'Sin marca' }}</span>
-            </div>
-        @empty
-            <p class="text-tinta-suave">Esta categoría todavía no tiene productos.</p>
-        @endforelse
-        @if ($categoria->productos_count > $productos->count())
-            <p class="mt-2 text-sm text-tinta-suave">Se muestran {{ $productos->count() }} de {{ $categoria->productos_count }}.</p>
-        @endif
-    </section>
-
-    <a href="{{ route('categorias.index') }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al listado</a>
+    <x-auditoria :modelo="$categoria" />
 @endsection

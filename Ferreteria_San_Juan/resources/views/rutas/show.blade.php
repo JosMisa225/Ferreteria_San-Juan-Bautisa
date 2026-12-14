@@ -3,33 +3,25 @@
 @section('title', 'Ruta '.$ruta->codigo)
 
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="titulo">Ruta <span class="font-mono">{{ $ruta->codigo }}</span></h1>
-            @php
-                $entregas = $ruta->entregas;
-                $pendientes = $entregas->filter->estaPendiente();
-                $marcadas = $entregas->count() - $pendientes->count();
-                $paso = match (true) {
-                    $ruta->tieneEstado('Programada') && $entregas->isEmpty() => 'Asígnele pedidos desde cada pedido a domicilio antes de iniciarla.',
-                    $ruta->tieneEstado('Programada') => 'Lista para salir cuando sus pedidos estén preparados y tenga conductor.',
-                    $ruta->tieneEstado('En curso') => "En camino: {$marcadas} de {$entregas->count()} entregas marcadas por el repartidor.",
-                    $ruta->tieneEstado('De regreso') => 'Todas las entregas están marcadas. Finalícela cuando el vehículo llegue a la ferretería.',
-                    default => null,
-                };
-            @endphp
-            <p class="mt-1 flex flex-wrap items-center gap-2">
-                @include('rutas._estado', ['estado' => $ruta->estado])
-                @if ($paso)<span class="text-sm text-tinta-suave">{{ $paso }}</span>@endif
-            </p>
-            @if ($ruta->tieneEstado('En curso') && $entregas->isNotEmpty())
-                <div class="mt-3 h-2 w-64 max-w-full overflow-hidden rounded-full bg-slate-200" role="progressbar"
-                     aria-valuemin="0" aria-valuemax="{{ $entregas->count() }}" aria-valuenow="{{ $marcadas }}" aria-label="Entregas marcadas">
-                    <div class="h-full rounded-full bg-marca" style="width: {{ round($marcadas / $entregas->count() * 100) }}%"></div>
-                </div>
-            @endif
-        </div>
-        <div class="flex flex-wrap gap-2">
+    @php
+        $entregas = $ruta->entregas;
+        $pendientes = $entregas->filter->estaPendiente();
+        $marcadas = $entregas->count() - $pendientes->count();
+        $paso = match (true) {
+            $ruta->tieneEstado('Programada') && $entregas->isEmpty() => 'Asígnele pedidos desde cada pedido a domicilio antes de iniciarla.',
+            $ruta->tieneEstado('Programada') => 'Lista para salir cuando sus pedidos estén preparados y tenga conductor.',
+            $ruta->tieneEstado('En curso') => "En camino: {$marcadas} de {$entregas->count()} entregas marcadas por el repartidor.",
+            $ruta->tieneEstado('De regreso') => 'Todas las entregas están marcadas. Finalícela cuando el vehículo llegue a la ferretería.',
+            default => null,
+        };
+    @endphp
+
+    <x-ficha :titulo="'Ruta '.$ruta->codigo" icono="mapa" :volver="route('rutas.index')">
+        <x-slot:estado>
+            @include('rutas._estado', ['estado' => $ruta->estado])
+        </x-slot:estado>
+        <x-slot:meta>{{ $ruta->vehiculo?->descripcion() }}</x-slot:meta>
+        <x-slot:acciones>
             @if ($ruta->tieneEstado('Programada'))
                 @can('usar', 'rutas.iniciar')
                     <form method="POST" action="{{ route('rutas.iniciar', $ruta->id) }}"
@@ -67,67 +59,66 @@
                     </form>
                 @endcan
             @endif
+        </x-slot:acciones>
+        <x-slot:cifras>
+            <x-ficha-cifra etiqueta="Fecha" destacado>{{ $ruta->fecha?->format('d/m/Y') }}</x-ficha-cifra>
+            <x-ficha-cifra etiqueta="Entregas">{{ $marcadas }} de {{ $entregas->count() }} marcadas</x-ficha-cifra>
+            <x-ficha-cifra etiqueta="Salida">{{ $ruta->hora_salida?->format('d/m/Y H:i') ?? '—' }}</x-ficha-cifra>
+            <x-ficha-cifra etiqueta="Regreso">{{ $ruta->hora_regreso?->format('d/m/Y H:i') ?? '—' }}</x-ficha-cifra>
+        </x-slot:cifras>
+    </x-ficha>
+
+    @if ($paso)
+        <div class="mb-6 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+            <p class="flex items-center gap-2"><x-icono nombre="info" class="size-5 shrink-0" /> {{ $paso }}</p>
+            @if ($ruta->tieneEstado('En curso') && $entregas->isNotEmpty())
+                <div class="mt-2 h-2 w-full max-w-md overflow-hidden rounded-full bg-white" role="progressbar"
+                     aria-valuemin="0" aria-valuemax="{{ $entregas->count() }}" aria-valuenow="{{ $marcadas }}" aria-label="Entregas marcadas">
+                    <div class="h-full rounded-full bg-marca" style="width: {{ round($marcadas / $entregas->count() * 100) }}%"></div>
+                </div>
+            @endif
         </div>
-    </div>
+    @endif
 
     @error('ruta')
         <div class="aviso-error" role="alert">{{ $message }}</div>
     @enderror
 
-    <dl class="grid gap-x-6 gap-y-3 tarjeta sm:grid-cols-2 lg:grid-cols-4">
-        @foreach ([
-            'Vehículo' => $ruta->vehiculo?->descripcion(),
-            'Fecha' => $ruta->fecha?->format('d/m/Y'),
-            'Salida' => $ruta->hora_salida?->format('d/m/Y H:i') ?? '—',
-            'Regreso' => $ruta->hora_regreso?->format('d/m/Y H:i') ?? '—',
-            'Registrada' => $ruta->registradoPor(),
-            'Última edición' => $ruta->editadoPor() ?? '—',
-        ] as $etiqueta => $valor)
-            <div>
-                <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>
-                <dd class="font-medium">{{ $valor }}</dd>
-            </div>
-        @endforeach
-        @if ($ruta->observacion)
-            <div class="sm:col-span-2 lg:col-span-4">
-                <dt class="text-sm text-tinta-suave">Observación</dt>
-                <dd class="whitespace-pre-line">{{ $ruta->observacion }}</dd>
-            </div>
-        @endif
-    </dl>
 
-    <section class="mt-6 overflow-x-auto tarjeta">
-        <table class="tabla">
-            <caption class="mb-2 text-left text-lg font-medium">Personal</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Empleado</th>
-                    <th scope="col">Rol en la ruta</th>
-                    <th scope="col">Cargo</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($ruta->personal as $participacion)
-                    <tr>
-                        <td>{{ $participacion->nombreEmpleado() }}</td>
-                        <td>{{ $participacion->rol?->nombre }}</td>
-                        <td>{{ $participacion->empleado?->cargo?->nombre }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="3" class="text-tinta-suave">Sin personal asignado: edite la ruta para elegir conductor y repartidores antes de iniciarla.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </section>
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-start">
+        <x-ficha-seccion titulo="Entregas" icono="pedido">
+            @forelse ($entregas as $entrega)
+                @include('rutas._entrega', ['volver' => 'ruta'])
+            @empty
+                <p class="text-sm text-tinta-suave">Aún no lleva pedidos. Se asignan desde el detalle de cada pedido a domicilio.</p>
+            @endforelse
+        </x-ficha-seccion>
 
-    <section class="mt-6 tarjeta">
-        <h2 class="mb-3 text-lg font-medium">Entregas</h2>
-        @forelse ($entregas as $entrega)
-            @include('rutas._entrega', ['volver' => 'ruta'])
-        @empty
-            <p class="text-tinta-suave">Aún no lleva pedidos. Se asignan desde el detalle de cada pedido a domicilio.</p>
-        @endforelse
-    </section>
+        <div class="space-y-6">
+            <x-ficha-seccion titulo="Personal" icono="personas">
+                @if ($ruta->personal->isEmpty())
+                    <p class="text-sm text-tinta-suave">Sin personal asignado: edite la ruta para elegir conductor y repartidores antes de iniciarla.</p>
+                @else
+                    <ul class="space-y-3">
+                        @foreach ($ruta->personal as $participacion)
+                            <li class="flex items-center justify-between gap-3">
+                                <span class="min-w-0">
+                                    <span class="block font-medium">{{ $participacion->nombreEmpleado() }}</span>
+                                    <span class="block text-xs text-tinta-suave">{{ $participacion->empleado?->cargo?->nombre }}</span>
+                                </span>
+                                <span class="insignia bg-slate-100 text-slate-700">{{ $participacion->rol?->nombre }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </x-ficha-seccion>
+            @if ($ruta->observacion)
+                <x-ficha-seccion titulo="Observación" icono="documento">
+                    <p class="text-sm whitespace-pre-line">{{ $ruta->observacion }}</p>
+                </x-ficha-seccion>
+            @endif
+        </div>
+    </div>
 
-    <a href="{{ route('rutas.index') }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al listado</a>
+    <x-auditoria :modelo="$ruta" />
 @endsection

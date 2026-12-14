@@ -1,83 +1,95 @@
+{{--
+    Ficha comercial de un producto: precio y disponibilidad arriba (lo que más se
+    consulta), foto, datos del catálogo e inventario, y acceso al kardex si el rol puede.
+--}}
 @extends('layouts.app')
 
 @section('title', $producto->nombre)
 
+@php
+    $existencia = (float) $producto->existencia;
+    $minima = (float) $producto->existencia_minima;
+    $unidad = $producto->unidadMedida?->abreviatura;
+    [$disponibilidad, $tono, $iconoEstado] = match (true) {
+        $existencia <= 0 => ['Sin existencia', 'bg-red-50 text-red-800', 'agotado'],
+        $producto->bajoExistencia() => ['Bajo el mínimo', 'bg-amber-50 text-amber-800', 'alerta'],
+        default => ['Disponible', 'bg-green-50 text-green-800', 'listo'],
+    };
+    $activo = $producto->estadoProducto?->nombre === 'Activo';
+@endphp
+
 @section('content')
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="titulo">{{ $producto->nombre }}</h1>
-        <div class="flex flex-wrap gap-2">
+    <x-ficha :titulo="$producto->nombre" icono="producto" :volver="route('productos.index')">
+        <x-slot:estado>
+            <span @class(['insignia insignia-punto', 'bg-green-50 text-green-800' => $activo, 'bg-slate-100 text-slate-700' => ! $activo])>{{ $producto->estadoProducto?->nombre ?? 'Sin estado' }}</span>
+        </x-slot:estado>
+        <x-slot:meta>
+            <span class="font-mono">{{ $producto->codigo }}</span> · {{ $producto->categoria?->nombre ?? 'Sin categoría' }}{{ $producto->marca ? ' · '.$producto->marca->nombre : '' }}
+        </x-slot:meta>
+        <x-slot:acciones>
             @can('usar', 'inventario.index')
-                <a href="{{ route('inventario.index', ['producto_id' => $producto->id]) }}" class="btn btn-secundario">Ver kardex</a>
+                <a href="{{ route('inventario.index', ['producto_id' => $producto->id]) }}" class="btn btn-secundario"><x-icono nombre="movimiento" class="size-4" /> Ver kardex</a>
             @endcan
             @can('usar', 'productos.edit')
-                <a href="{{ route('productos.edit', $producto->id) }}" class="btn btn-primario">Editar</a>
+                <a href="{{ route('productos.edit', $producto->id) }}" class="btn btn-primario"><x-icono nombre="lapiz" class="size-4" /> Editar</a>
             @endcan
             @can('usar', 'productos.destroy')
                 <form method="POST" action="{{ route('productos.destroy', $producto->id) }}"
                       onsubmit="return confirm('¿Enviar este producto a la papelera?')">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-peligro">Eliminar</button>
+                    <button type="submit" class="btn btn-secundario text-red-700 hover:bg-red-50"><x-icono nombre="papelera" class="size-4" /> Eliminar</button>
                 </form>
             @endcan
-        </div>
-    </div>
+        </x-slot:acciones>
+        <x-slot:cifras>
+            <x-ficha-cifra etiqueta="Precio de venta" destacado mono>L {{ number_format((float) $producto->precio_venta, 2) }}</x-ficha-cifra>
+            <x-ficha-cifra etiqueta="Existencia" destacado>{{ $existencia }} <span class="text-base font-normal text-tinta-suave">{{ $unidad }}</span></x-ficha-cifra>
+            <x-ficha-cifra etiqueta="Mínimo">{{ $minima }} {{ $unidad }}</x-ficha-cifra>
+            <x-ficha-cifra etiqueta="Disponibilidad">
+                <span class="insignia {{ $tono }}"><x-icono :nombre="$iconoEstado" class="size-3.5" /> {{ $disponibilidad }}</span>
+            </x-ficha-cifra>
+        </x-slot:cifras>
+    </x-ficha>
 
-    {{-- Foto a la izquierda (cuadro fijo, la imagen completa sin recortar) y los datos a la derecha. --}}
-    <div class="grid gap-6 tarjeta md:grid-cols-[minmax(0,18rem)_1fr] lg:grid-cols-[minmax(0,22rem)_1fr]">
-        <div class="grid aspect-square place-items-center overflow-hidden rounded-lg border border-linea bg-white p-4">
+    <div class="grid gap-6 md:grid-cols-[minmax(0,16rem)_1fr] lg:grid-cols-[minmax(0,20rem)_1fr]">
+        {{-- Foto completa, sin recortar. Sin foto: un recuadro bajo, no un cuadrado vacío. --}}
+        <div @class(['grid place-items-center overflow-hidden rounded-xl border border-linea bg-superficie shadow-superficie', 'aspect-square p-4' => $producto->imagen, 'min-h-32 p-6 md:self-start' => ! $producto->imagen])>
             @if ($producto->imagen)
                 <img src="{{ $producto->urlImagen() }}" alt="Foto de {{ $producto->nombre }}" class="size-full object-contain">
             @else
-                <div class="flex flex-col items-center gap-2 text-tinta-suave">
-                    <x-icono nombre="producto" class="size-12" />
-                    <span class="text-sm">Sin foto</span>
-                </div>
+                <span class="flex flex-col items-center gap-2 text-sm text-tinta-suave">
+                    <x-icono nombre="foto" class="size-8" /> Sin foto
+                </span>
             @endif
         </div>
 
-        <div class="min-w-0">
-            <p class="font-mono text-sm text-tinta-suave">{{ $producto->codigo }} · {{ $producto->categoria?->nombre ?? 'Sin categoría' }}</p>
-            <div class="mt-3 flex flex-wrap items-end gap-x-8 gap-y-3">
-                <div>
-                    <p class="text-sm text-tinta-suave">Precio de venta</p>
-                    <p class="font-mono text-3xl font-semibold">L {{ number_format((float) $producto->precio_venta, 2) }}</p>
-                </div>
-                <div>
-                    <p class="text-sm text-tinta-suave">Existencia</p>
-                    <p class="flex items-center gap-2 text-xl font-semibold">
-                        <span class="font-mono">{{ (float) $producto->existencia }}</span>
-                        <span class="text-base font-normal">{{ $producto->unidadMedida?->abreviatura }}</span>
-                        @if ($producto->bajoExistencia())
-                            <span class="insignia bg-amber-100 text-amber-800">En o bajo el mínimo ({{ (float) $producto->existencia_minima }})</span>
-                        @endif
-                    </p>
-                </div>
-            </div>
+        <div class="space-y-6">
+            <x-ficha-seccion titulo="Catálogo" icono="etiqueta">
+                <dl class="grid grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-3">
+                    <x-dato etiqueta="Código" mono>{{ $producto->codigo }}</x-dato>
+                    <x-dato etiqueta="Categoría">{{ $producto->categoria?->nombre }}</x-dato>
+                    <x-dato etiqueta="Marca">{{ $producto->marca?->nombre }}</x-dato>
+                    <x-dato etiqueta="Modelo">{{ $producto->modelo }}</x-dato>
+                    <x-dato etiqueta="Medida">{{ $producto->medida }}</x-dato>
+                    <x-dato etiqueta="Unidad de medida">{{ $producto->unidadMedida ? "{$producto->unidadMedida->nombre} ({$producto->unidadMedida->abreviatura})" : '' }}</x-dato>
+                    <x-dato etiqueta="Descripción" ancho><span class="font-normal whitespace-pre-line">{{ $producto->descripcion }}</span></x-dato>
+                </dl>
+            </x-ficha-seccion>
 
-            <dl class="mt-6 grid gap-x-6 gap-y-3 border-t border-linea pt-4 sm:grid-cols-2">
-                @foreach ([
-                    'Marca' => $producto->marca?->nombre ?? 'Sin marca',
-                    'Modelo' => $producto->modelo ?? '—',
-                    'Medida' => $producto->medida ?? '—',
-                    'Unidad de medida' => $producto->unidadMedida ? "{$producto->unidadMedida->nombre} ({$producto->unidadMedida->abreviatura})" : '—',
-                    'Estado' => $producto->estadoProducto?->nombre ?? '—',
-                    'Existencia mínima' => (float) $producto->existencia_minima,
-                    'Creado' => $producto->registradoPor(),
-                    'Última edición' => $producto->editadoPor() ?? '—',
-                ] as $etiqueta => $valor)
-                    <div>
-                        <dt class="text-sm text-tinta-suave">{{ $etiqueta }}</dt>
-                        <dd class="font-medium">{{ $valor }}</dd>
-                    </div>
-                @endforeach
-                <div class="sm:col-span-2">
-                    <dt class="text-sm text-tinta-suave">Descripción</dt>
-                    <dd class="whitespace-pre-line">{{ $producto->descripcion ?? '—' }}</dd>
-                </div>
-            </dl>
+            <x-ficha-seccion titulo="Inventario" icono="movimiento">
+                <p class="text-sm">
+                    Hay <strong class="tabular-nums">{{ $existencia }} {{ $unidad }}</strong> y el mínimo es <span class="tabular-nums">{{ $minima }} {{ $unidad }}</span>.
+                    @if ($existencia <= 0)
+                        Está agotado: no se puede vender hasta que entre mercadería.
+                    @elseif ($producto->bajoExistencia())
+                        Conviene reabastecer.
+                    @endif
+                </p>
+                <p class="mt-2 text-sm text-tinta-suave">La existencia cambia solo con movimientos: compras, ventas, pedidos y ajustes del kardex.</p>
+            </x-ficha-seccion>
         </div>
     </div>
 
-    <a href="{{ route('productos.index') }}" class="enlace mt-6 inline-flex min-h-11 items-center">← Volver al listado</a>
+    <x-auditoria :modelo="$producto" />
 @endsection

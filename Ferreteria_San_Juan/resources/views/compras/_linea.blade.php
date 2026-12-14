@@ -3,7 +3,7 @@
     $err = fn ($campo) => is_int($i) ? $errors->first("detalles.$i.$campo") : null;
 @endphp
 <tr data-linea>
-    <td class="min-w-64 py-1 pr-2 align-top">
+    <td class="min-w-56 py-1 pr-2 align-top">
         <label for="detalles-{{ $i }}-producto" class="sr-only">Producto de la línea</label>
         <x-buscador name="detalles[{{ $i }}][producto_id]" id="detalles-{{ $i }}-producto" :url="route('buscar.productos')" con="proveedor_id"
                     :elegido="$elegidos->get($linea['producto_id'] ?? '')" :error="$err('producto_id')" compacto
@@ -25,6 +25,6 @@
     </td>
     <td class="py-1 pr-2 pt-3 align-top text-right font-mono" data-subtotal>—</td>
     <td class="py-1 pt-2 align-top">
-        <button type="button" data-quitar-linea class="tabla-accion hidden text-red-700">Quitar</button>
+        <button type="button" data-quitar-linea class="btn-icono hidden hover:bg-red-50 hover:text-red-700" title="Quitar"><x-icono nombre="papelera" /><span class="sr-only">Quitar</span></button>
     </td>
 </tr>

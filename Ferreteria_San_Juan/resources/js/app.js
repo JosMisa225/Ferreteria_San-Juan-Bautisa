@@ -15,7 +15,7 @@ import { iniciarEmpleado } from './empleado-form';
 import { iniciarLogin, iniciarToast } from './login';
 import { iniciarReporte } from './reporte';
 import { iniciarMenuLateral } from './menu-lateral';
-import { iniciarFormulario } from './formulario';
+import { evitarDobleEnvio, iniciarFormulario } from './formulario';
 import { iniciarImagenProducto } from './imagen-producto';
 import './buscador';
 
@@ -38,6 +38,7 @@ iniciarMenuLateral();
 document.querySelectorAll('form[data-validar]').forEach(iniciarFormulario);
 document.querySelectorAll('[data-imagen-producto]').forEach(iniciarImagenProducto);
 iniciarNumeros();
+evitarDobleEnvio();
 
 // Diálogos simples (x-dialogo-motivo): un botón [data-abrir-dialogo="id"] los abre.
 document.querySelectorAll('[data-abrir-dialogo]').forEach(boton => {

@@ -16,8 +16,7 @@
             <caption class="sr-only">Listado de empleados</caption>
             <thead>
                 <tr>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">DNI</th>
+                    <th scope="col">Empleado</th>
                     <th scope="col">Cargo</th>
                     <th scope="col">Contratación</th>
                     <th scope="col">Cuenta</th>
@@ -27,14 +26,30 @@
             <tbody>
                 @foreach ($empleados as $empleado)
                     <tr>
-                        <td>{{ $empleado->persona?->nombreCompleto() }}</td>
-                        <td class="font-mono">{{ $empleado->persona?->dni }}</td>
-                        <td>{{ $empleado->cargo?->nombre }}</td>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-acero text-xs font-semibold text-white" aria-hidden="true">{{ mb_strtoupper(mb_substr($empleado->persona?->primer_nombre ?? '', 0, 1).mb_substr($empleado->persona?->primer_apellido ?? '', 0, 1)) }}</span>
+                                <span class="min-w-0">
+                                    @if ($papelera)
+                                        <span class="block font-medium">{{ $empleado->persona?->nombreCompleto() }}</span>
+                                    @else
+                                        <a href="{{ route('empleados.show', $empleado->id) }}" class="block font-medium hover:text-marca">{{ $empleado->persona?->nombreCompleto() }}</a>
+                                    @endif
+                                    <span class="block font-mono text-xs text-tinta-suave">{{ $empleado->persona?->dni }}{{ $empleado->persona?->correo ? ' · '.$empleado->persona->correo : '' }}</span>
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            {{ $empleado->cargo?->nombre }}
+                            <span @class(['mt-0.5 flex items-center gap-1 text-xs', 'text-green-700' => ! $papelera, 'text-red-700' => $papelera])>
+                                <span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ $papelera ? 'Dado de baja' : 'Activo' }}
+                            </span>
+                        </td>
                         <td>{{ $empleado->fecha_contratacion?->format('d/m/Y') }}</td>
                         <td>
                             @if ($empleado->usuario)
                                 <span class="font-mono">{{ $empleado->usuario->name }}</span>
-                                <span class="insignia ml-1 bg-slate-100">{{ $empleado->usuario->rol?->nombre }}</span>
+                                <span class="insignia ml-1 bg-acero/10 text-acero">{{ $empleado->usuario->rol?->nombre }}</span>
                                 @if ($papelera)<span class="ml-1 text-xs text-red-700">sin acceso</span>@endif
                             @else
                                 <span class="text-tinta-suave">Sin cuenta</span>
@@ -56,7 +71,7 @@
                                               onsubmit="return confirm('¿Dar de baja a {{ $empleado->persona?->nombreCompleto() }}? Su cuenta perderá el acceso de inmediato.')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="tabla-accion text-red-700">Dar de baja</button>
+                                            <button type="submit" class="btn-icono hover:bg-red-50 hover:text-red-700" title="Dar de baja"><x-icono nombre="baja" /><span class="sr-only">Dar de baja</span></button>
                                         </form>
                                     @endif
                                 @endif
