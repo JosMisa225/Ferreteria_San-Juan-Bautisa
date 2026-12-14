@@ -38,7 +38,7 @@
 
     {{-- Rango de fechas. --}}
     <section class="tarjeta mb-6 print:hidden" aria-label="Rango de fechas">
-        <form method="GET" action="{{ route('reportes.index') }}" class="flex flex-wrap items-end gap-3" novalidate data-form-reporte>
+        <form method="GET" action="{{ route('reportes.index') }}#resultados" class="flex flex-wrap items-end gap-3" novalidate data-form-reporte>
             <div>
                 <label for="desde" class="etiqueta">Desde</label>
                 <input id="desde" name="desde" type="date" value="{{ old('desde', $r['desde']) }}" max="{{ $hoy->toDateString() }}" class="campo"
@@ -56,14 +56,14 @@
                 </svg>
                 <span data-texto>Ver reporte</span>
             </button>
-            <p class="w-full text-sm text-tinta-suave">El reporte se actualiza al cambiar una fecha.</p>
+            <p class="w-full text-sm text-tinta-suave">Elija las fechas y pulse «Ver reporte», o use un rango rápido.</p>
             @error('desde')<p id="desde-error" class="campo-error w-full">{{ $message }}</p>@enderror
             @error('hasta')<p id="hasta-error" class="campo-error w-full">{{ $message }}</p>@enderror
         </form>
         <div class="mt-4 flex flex-wrap gap-2" aria-label="Rangos rápidos">
             @foreach ($rapidos as $nombre => [$desde, $hasta])
                 @php($activo = $desde->toDateString() === $r['desde'] && $hasta->toDateString() === $r['hasta'])
-                <a href="{{ route('reportes.index', ['desde' => $desde->toDateString(), 'hasta' => $hasta->toDateString()]) }}"
+                <a href="{{ route('reportes.index', ['desde' => $desde->toDateString(), 'hasta' => $hasta->toDateString()]) }}#resultados"
                    @if ($activo) aria-current="true" @endif
                    class="inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium transition-colors {{ $activo ? 'border-acero bg-acero text-white' : 'border-linea bg-white text-tinta hover:border-acero/40' }}">
                     {{ $nombre }}
@@ -71,6 +71,11 @@
             @endforeach
         </div>
     </section>
+
+    {{-- «Ver reporte» y los rangos rápidos traen aquí (#resultados): se ve que el reporte cambió. --}}
+    <h2 id="resultados" tabindex="-1" class="mb-4 scroll-mt-20 text-lg font-semibold focus:outline-none print:hidden" data-resultados>
+        Reporte del {{ $fecha($r['desde']) }} al {{ $fecha($r['hasta']) }}
+    </h2>
 
     @unless ($r['hay_datos'])
         <div class="aviso-atencion mb-6" role="status">

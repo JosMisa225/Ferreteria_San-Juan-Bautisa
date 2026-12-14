@@ -144,10 +144,8 @@ class PedidoController extends Controller
             ? "Pedido {$entregado->codigo} entregado."
             : "Pedido {$entregado->codigo} entregado. Se generó la venta #{$entregado->venta_id}".($entregado->venta->factura ? " con factura {$entregado->venta->factura->numero()}." : ' sin factura: no hay un CAI vigente.');
 
-        // El repartidor marca desde la ruta: vuelve a ella.
-        return $request->input('volver') === 'ruta' && $entregado->ruta
-            ? redirect()->route('rutas.show', $entregado->ruta->id)->with('status', $mensaje)
-            : $this->alDetalle($pedido, $mensaje);
+        // El repartidor marca desde la ruta o desde su panel: vuelve ahí.
+        return $this->volver($request->input('volver'), $entregado, $mensaje);
     }
 
     /** Llegaron y nadie lo recibió. Vuelve a la ruta si se marcó desde ahí. */
@@ -156,9 +154,19 @@ class PedidoController extends Controller
         $marcado = $this->servicio->noRecibido($pedido, $request->validated('observacion'));
         $mensaje = "Pedido {$marcado->codigo} marcado como no recibido: queda sin cobrar y bodega puede enviarlo en otra ruta.";
 
-        return $request->input('volver') === 'ruta' && $marcado->ruta
-            ? redirect()->route('rutas.show', $marcado->ruta->id)->with('status', $mensaje)
-            : $this->alDetalle($pedido, $mensaje);
+        return $this->volver($request->input('volver'), $marcado, $mensaje);
+    }
+
+    /** Tras marcar una entrega: a la ruta (volver=ruta), al panel del repartidor (volver=mis-rutas) o al pedido. */
+    private function volver(?string $volver, Pedido $pedido, string $mensaje): RedirectResponse
+    {
+        $ruta = $pedido->ruta;
+
+        return match (true) {
+            $volver === 'ruta' && $ruta !== null => redirect()->route('rutas.show', $ruta->id)->with('status', $mensaje),
+            $volver === 'mis-rutas' && $ruta !== null => redirect()->to(route('rutas.index').'#ruta-'.$ruta->id)->with('status', $mensaje),
+            default => $this->alDetalle($pedido->id, $mensaje),
+        };
     }
 
     public function cancelar(int $pedido): RedirectResponse

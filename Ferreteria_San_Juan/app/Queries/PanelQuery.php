@@ -19,13 +19,15 @@ class PanelQuery
     public const POR_LISTA = 5;
 
     /**
-     * Las ventas y el aviso del CAI son null si el rol del usuario no puede ver ventas.
+     * Las ventas y el aviso del CAI son null si el rol del usuario no puede ver ventas;
+     * los productos con poca existencia, si no puede ver productos (Repartidor).
      *
      * @return array<string, mixed>
      */
     public function resumen(User $usuario): array
     {
         $veVentas = $usuario->puedeUsar('ventas.index');
+        $veProductos = $usuario->puedeUsar('productos.index');
         $pedidos = Pedido::query()->abiertos();
         $rutas = $this->rutasDelDia();
         $productos = Producto::query()->whereColumn('existencia', '<=', 'existencia_minima');
@@ -49,9 +51,9 @@ class PanelQuery
                 ->orderBy('fecha')->orderBy('id')
                 ->limit(self::POR_LISTA)->get(),
 
-            'total_productos' => (clone $productos)->count(),
+            'total_productos' => ! $veProductos ? null : (clone $productos)->count(),
             // Primero los agotados y los que están más por debajo de su mínimo.
-            'productos' => $productos->with('unidadMedida')
+            'productos' => ! $veProductos ? null : $productos->with('unidadMedida')
                 ->orderByRaw('existencia - existencia_minima')->orderBy('nombre')
                 ->limit(self::POR_LISTA)->get(),
 

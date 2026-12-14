@@ -31,15 +31,19 @@
         </p>
     @endif
 
-    {{-- Las ventas solo llegan si el rol puede verlas. --}}
-    <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 {{ $ventas_hoy ? 'xl:grid-cols-4' : 'lg:grid-cols-3' }}">
+    {{-- Las ventas y los productos solo llegan si el rol puede verlos (null si no). --}}
+    @php
+        $verPedidos = auth()->user()->can('usar', 'pedidos.index') ? route('pedidos.index') : route('rutas.index');
+        $columnas = 2 + ($ventas_hoy ? 1 : 0) + ($productos !== null ? 1 : 0);
+    @endphp
+    <ul @class(['grid grid-cols-1 gap-3 sm:grid-cols-2', 'xl:grid-cols-4' => $columnas === 4, 'lg:grid-cols-3' => $columnas === 3])>
         @foreach (array_filter([
             $ventas_hoy ? ['Ventas de hoy', 'L '.number_format($ventas_hoy['total'], 2),
                 $ventas_hoy['cantidad'].($ventas_hoy['cantidad'] === 1 ? ' venta' : ' ventas').' · L '.number_format($ventas_mes['total'], 2).' este mes',
                 route('ventas.index', ['fecha_desde' => today()->toDateString(), 'fecha_hasta' => today()->toDateString()]), 'venta', 'marca'] : null,
-            ['Pedidos pendientes', $total_pedidos, 'Por entregar o retirar', route('pedidos.index'), 'pedido', 'neutral'],
+            ['Pedidos pendientes', $total_pedidos, 'Por entregar o retirar', $verPedidos, 'pedido', 'neutral'],
             ['Rutas en curso', $total_rutas_en_curso, 'Vehículos repartiendo', route('rutas.index'), 'camion', 'neutral'],
-            ['Poca existencia', $total_productos, 'Productos en o bajo el mínimo', route('productos.index', ['stock' => 'bajo']), 'alerta', $total_productos ? 'atencion' : 'neutral'],
+            $productos !== null ? ['Poca existencia', $total_productos, 'Productos en o bajo el mínimo', route('productos.index', ['stock' => 'bajo']), 'alerta', $total_productos ? 'atencion' : 'neutral'] : null,
         ]) as [$nombre, $valor, $detalle, $enlace, $icono, $tono])
             <li class="min-w-0">
                 <x-indicador :titulo="$nombre" :valor="$valor" :detalle="$detalle" :enlace="$enlace" :icono="$icono" :tono="$tono" />
@@ -50,7 +54,7 @@
     <section class="tarjeta mt-6" aria-labelledby="titulo-pedidos">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 id="titulo-pedidos" class="text-lg font-medium">Próximas entregas</h2>
-            <a href="{{ route('pedidos.index') }}" class="enlace inline-flex min-h-11 items-center">Ver pedidos</a>
+            <a href="{{ $verPedidos }}" class="enlace inline-flex min-h-11 items-center">{{ auth()->user()->can('usar', 'pedidos.index') ? 'Ver pedidos' : 'Ver mis rutas' }}</a>
         </div>
         @if ($pedidos->isEmpty())
             <p class="text-tinta-suave">No hay pedidos pendientes.</p>
@@ -88,7 +92,7 @@
         @endif
     </section>
 
-    <div class="mt-6 grid gap-6 xl:grid-cols-2">
+    <div @class(['mt-6 grid gap-6', 'xl:grid-cols-2' => $productos !== null])>
         <section class="tarjeta min-w-0" aria-labelledby="titulo-rutas">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h2 id="titulo-rutas" class="text-lg font-medium">Rutas de hoy</h2>
@@ -114,6 +118,7 @@
             @endif
         </section>
 
+        @if ($productos !== null)
         <section class="tarjeta min-w-0" aria-labelledby="titulo-existencia">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h2 id="titulo-existencia" class="text-lg font-medium">Productos con poca existencia</h2>
@@ -138,5 +143,6 @@
                 <p class="text-tinta-suave">Todos los productos están por encima de su mínimo.</p>
             @endforelse
         </section>
+        @endif
     </div>
 @endsection

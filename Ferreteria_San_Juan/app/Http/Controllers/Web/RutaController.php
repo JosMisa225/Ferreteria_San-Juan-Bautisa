@@ -26,6 +26,11 @@ class RutaController extends Controller
 
     public function index(IndexRutaRequest $request): View
     {
+        // El repartidor marca entregas desde el teléfono: ve sus rutas por etapa, no la tabla.
+        if ($request->user()->esRepartidor() && ! $request->ajax()) {
+            return view('rutas.mis-rutas', $this->consulta->delRepartidor());
+        }
+
         $filtros = $request->filtros();
         $rutas = $this->consulta->paginar($filtros);
 
@@ -68,9 +73,7 @@ class RutaController extends Controller
     public function show(int $ruta): View
     {
         return view('rutas.show', ['ruta' => Ruta::with([
-            ...RutaService::RELACIONES, 'personal.empleado.cargo', 'entregas.resultado',
-            'entregas.pedido.estado', 'entregas.pedido.tipoEntrega', 'entregas.pedido.metodoPago', 'entregas.pedido.detalles',
-            'entregas.pedido.cliente.persona.telefonos', 'entregas.pedido.cliente.empresa.telefonos', 'entregas.pedido.direccion',
+            ...RutaService::RELACIONES, 'personal.empleado.cargo', ...RutaQuery::RELACIONES_ENTREGA,
         ])->findOrFail($ruta)]);
     }
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * Dirección de entrega de un cliente.
@@ -25,6 +26,12 @@ class DireccionCliente extends ModelBase
     public function textoCompleto(): string
     {
         return $this->direccion.', '.$this->ciudad.($this->referencia ? " ({$this->referencia})" : '');
+    }
+
+    /** Ciudad para comparar: sin mayúsculas, tildes ni espacios de más («San Marcos de Colón» = «san marcos de colon»). */
+    public function ciudadComparable(): string
+    {
+        return Str::of($this->ciudad)->ascii()->lower()->squish()->toString();
     }
 
     public function pedidos(): HasMany

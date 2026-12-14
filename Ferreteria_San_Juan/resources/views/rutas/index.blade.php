@@ -80,7 +80,7 @@
             @php($libres = $personal[$lista]->whereNull('ocupado')->count())
             <div class="tarjeta">
                 <h2 class="mb-1 flex flex-wrap items-baseline justify-between gap-2 text-lg font-medium">
-                    {{ $titulo }} hoy
+                    {{ $titulo }}
                     <span class="text-sm font-normal {{ $libres ? 'text-tinta-suave' : 'text-red-700' }}">{{ $libres }} de {{ $personal[$lista]->count() }} disponibles</span>
                 </h2>
                 @if ($personal[$lista]->isEmpty())

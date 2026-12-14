@@ -92,6 +92,11 @@ class PedidoService
                 $this->quitarDeRuta($pedido); // retiro en tienda: no viaja en una ruta
             }
             $pedido->fill($campos);
+            if ($pedido->isDirty('direccion_cliente_id') && $campos['direccion_cliente_id'] !== null
+                && ($asignada = $this->entregaPendiente($pedido)?->ruta)) {
+                $pedido->unsetRelation('direccion');
+                $this->exigirMismaCiudad($pedido, $asignada, 'direccion_cliente_id');
+            }
             $pedido->marcarEditado(); // aunque solo cambien las líneas
             $pedido->save();
 
@@ -157,6 +162,9 @@ class PedidoService
                 $this->rechazar('Elija una ruta programada.', 'ruta_id');
             }
             if ($this->entregaPendiente($pedido)?->ruta_id !== $ruta?->id) {
+                if ($ruta) {
+                    $this->exigirMismaCiudad($pedido, $ruta);
+                }
                 $this->quitarDeRuta($pedido);
                 if ($ruta) {
                     $this->agregarARuta($pedido, $ruta);
@@ -334,6 +342,20 @@ class PedidoService
             $this->rechazar("El pedido ya salió en la ruta {$entrega->ruta?->codigo}: márquelo como entregado o no recibido.");
         }
         $entrega->delete();
+    }
+
+    /**
+     * Una ruta va a una sola ciudad: el pedido tiene que ser de la misma ciudad
+     * que los que ya lleva (sean de la misma venta o no).
+     */
+    private function exigirMismaCiudad(Pedido $pedido, Ruta $ruta, string $campo = 'ruta_id'): void
+    {
+        $destino = $ruta->direccionDeDestino($pedido->id);
+        $direccion = $pedido->direccion;
+        if ($destino && $direccion && $destino->ciudadComparable() !== $direccion->ciudadComparable()) {
+            $this->rechazar("La ruta {$ruta->codigo} va a {$destino->ciudad} y este pedido es para {$direccion->ciudad}. "
+                .'Una ruta lleva pedidos de una sola ciudad: elija otra ruta o cree una nueva.', $campo);
+        }
     }
 
     /** unique(ruta_id, pedido_id) cuenta la papelera: si ya estuvo en esa ruta, se restaura. */

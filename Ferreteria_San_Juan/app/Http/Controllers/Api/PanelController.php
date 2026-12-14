@@ -45,7 +45,8 @@ class PanelController extends Controller
                     'pedidos_pendientes' => $ruta->pedidos_pendientes_count,
                 ]),
             ],
-            'productos_bajo_minimo' => [
+            // null si el rol no ve productos (Repartidor).
+            'productos_bajo_minimo' => $r['productos'] === null ? null : [
                 'total' => $r['total_productos'],
                 'primeros' => $r['productos']->map->only(['id', 'codigo', 'nombre', 'existencia', 'existencia_minima']),
             ],

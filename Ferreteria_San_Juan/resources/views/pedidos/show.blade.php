@@ -186,8 +186,15 @@
                     <select id="ruta_id" name="ruta_id" class="campo min-w-0 flex-1 basis-60"
                             @error('ruta_id') aria-invalid="true" aria-describedby="ruta_id-error" @enderror>
                         <option value="">Sin ruta</option>
+                        {{-- Una ruta lleva pedidos de una sola ciudad: las de otra ciudad salen deshabilitadas. --}}
                         @foreach ($rutas as $ruta)
-                            <option value="{{ $ruta->id }}" @selected($asignada?->id == $ruta->id)>{{ $ruta->codigo }} · {{ $ruta->fecha->format('d/m/Y') }} · {{ $ruta->vehiculo?->descripcion() }}</option>
+                            @php
+                                $destino = $ruta->pedidos->firstWhere('id', '!=', $pedido->id)?->direccion;
+                                $otraCiudad = $destino && $pedido->direccion && $destino->ciudadComparable() !== $pedido->direccion->ciudadComparable();
+                            @endphp
+                            <option value="{{ $ruta->id }}" @selected($asignada?->id == $ruta->id) @disabled($otraCiudad && $asignada?->id != $ruta->id)>
+                                {{ $ruta->codigo }} · {{ $ruta->fecha->format('d/m/Y') }} · {{ $ruta->vehiculo?->descripcion() }}{{ $destino ? ' · '.$destino->ciudad : ' · sin pedidos' }}{{ $otraCiudad ? ' (otra ciudad)' : '' }}
+                            </option>
                         @endforeach
                     </select>
                     <button type="submit" class="btn btn-secundario">Guardar ruta</button>
@@ -195,6 +202,8 @@
                 @error('ruta_id')<p id="ruta_id-error" class="campo-error">{{ $message }}</p>@enderror
                 @if ($rutas->isEmpty())
                     <p class="mt-1 text-sm text-tinta-suave">No hay rutas programadas: cree una aquí abajo.</p>
+                @else
+                    <p class="mt-1 text-sm text-tinta-suave">Cada ruta lleva pedidos de una sola ciudad{{ $pedido->direccion ? ': este va a '.$pedido->direccion->ciudad : '' }}.</p>
                 @endif
             </form>
         @can('usar', 'pedidos.ruta-nueva')

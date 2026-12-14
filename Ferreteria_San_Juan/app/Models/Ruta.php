@@ -112,6 +112,18 @@ class Ruta extends ModelBase
         return $this->hasManyThrough(Pedido::class, EntregaRuta::class, 'ruta_id', 'id', 'id', 'pedido_id');
     }
 
+    /**
+     * Una ruta va a una sola ciudad: la de los pedidos que ya lleva (sin contar
+     * $exceptoPedidoId). Devuelve la dirección de uno de ellos, o null si aún no lleva.
+     */
+    public function direccionDeDestino(?int $exceptoPedidoId = null): ?DireccionCliente
+    {
+        return DireccionCliente::withTrashed()
+            ->whereHas('pedidos.entregas', fn ($e) => $e->where('ruta_id', $this->id)
+                ->when($exceptoPedidoId, fn ($e) => $e->where('pedido_id', '!=', $exceptoPedidoId)))
+            ->first();
+    }
+
     /** ¿Este empleado va en la ruta? */
     public function llevaA(?int $empleadoId): bool
     {

@@ -42,6 +42,7 @@ class PedidoController extends Controller
             'metodos_pago' => $this->consulta->metodosPago()->map->only(['id', 'nombre']),
             'rutas_programadas' => $this->consulta->rutasProgramadas()->map(fn ($r) => [
                 'id' => $r->id, 'codigo' => $r->codigo, 'fecha' => $r->fecha->toDateString(), 'vehiculo' => $r->vehiculo?->descripcion(),
+                'ciudad' => $r->pedidos->first()?->direccion?->ciudad, // null: aún no lleva pedidos, acepta cualquier ciudad
             ]),
         ]]);
     }

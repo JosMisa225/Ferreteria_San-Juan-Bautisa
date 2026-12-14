@@ -5,6 +5,7 @@ namespace App\Queries;
 use App\Models\Cargo;
 use App\Models\Empleado;
 use App\Models\EstadoRuta;
+use App\Models\Pedido;
 use App\Models\Ruta;
 use App\Models\Vehiculo;
 use App\Services\RutaService;
@@ -56,6 +57,38 @@ class RutaQuery
             ->orderByDesc('id')
             ->paginate((int) ($filtros['per_page'] ?? self::POR_PAGINA))
             ->appends($filtros);
+    }
+
+    /** Lo que necesita cada entrega para marcarla desde el teléfono (cliente, teléfonos, dirección, cobro). */
+    public const RELACIONES_ENTREGA = [
+        'entregas.resultado', 'entregas.pedido.estado', 'entregas.pedido.tipoEntrega', 'entregas.pedido.metodoPago',
+        'entregas.pedido.detalles', 'entregas.pedido.direccion',
+        'entregas.pedido.cliente.persona.telefonos', 'entregas.pedido.cliente.empresa.telefonos',
+    ];
+
+    /**
+     * Panel del repartidor (rutas.index con rol Repartidor). El ámbito global de
+     * Ruta ya deja solo las rutas en que va; aquí se separan en las que van en
+     * camino, las que esperan salir y el historial (10 por página).
+     *
+     * @return array{enCamino: Collection, porSalir: Collection, historial: LengthAwarePaginator}
+     */
+    public function delRepartidor(): array
+    {
+        $en = fn (string ...$estados) => Ruta::query()->with(RutaService::RELACIONES)
+            ->whereHas('estado', fn ($e) => $e->whereIn('nombre', $estados));
+
+        return [
+            'enCamino' => $en(Ruta::EN_CURSO, Ruta::DE_REGRESO)->with(self::RELACIONES_ENTREGA)
+                ->orderBy('fecha')->orderBy('id')->get(),
+            'porSalir' => $en(Ruta::PROGRAMADA)->with('entregas.pedido.direccion')
+                ->orderBy('fecha')->orderBy('id')->get(),
+            'historial' => $en(Ruta::FINALIZADA, Ruta::CANCELADA)
+                ->withCount(['entregas', 'entregas as entregadas_count' => fn ($e) => $e
+                    ->whereHas('resultado', fn ($r) => $r->where('nombre', Pedido::ENTREGADO))])
+                ->orderByDesc('fecha')->orderByDesc('id')
+                ->paginate(10, pageName: 'historial')->fragment('historial'),
+        ];
     }
 
     public function estados(): Collection

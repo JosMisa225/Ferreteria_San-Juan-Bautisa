@@ -110,8 +110,9 @@ class PedidosSeeder extends Seeder
             $this->viaje($deRegreso, $pedido, null, entregado: true, finalizar: false);
         }
 
-        // 4. Preparado para la ruta programada de mañana, junto con el pedido no recibido de ayer.
-        $manana = $this->porEncargo('0601199200303', 150, [['CO-0002', 2], ['CO-0001', 5]], '[Prueba 4] Descargar junto al corredor');
+        // 4. Preparado para la ruta programada de mañana, junto con el pedido no recibido de ayer
+        //    (los dos son de San Marcos de Colón: una ruta lleva pedidos de una sola ciudad).
+        $manana = $this->porEncargo('0601198500404', 150, [['CO-0002', 2], ['CO-0001', 5]], '[Prueba 4] Descargar junto al corredor');
         $this->pedidos->preparar($manana->id);
         $programada = $this->rutaDePrueba(5);
         if ($programada) {

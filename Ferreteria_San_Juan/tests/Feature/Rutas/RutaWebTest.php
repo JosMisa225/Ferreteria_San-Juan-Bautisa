@@ -63,7 +63,7 @@ class RutaWebTest extends TestCase
     public function test_personal_del_dia_y_sin_personal_libre_no_se_programa(): void
     {
         $this->actingAs($this->usuario)->get(route('rutas.index'))->assertOk()
-            ->assertSee('Conductores hoy')->assertSee('2 de 2 disponibles')->assertSee('href="'.route('rutas.create').'"', false);
+            ->assertSee('Conductores')->assertSee('2 de 2 disponibles')->assertSee('href="'.route('rutas.create').'"', false);
 
         // Rosa sale con Kevin y Elvin: Marvin queda libre, pero solo, sin repartidor.
         $this->post(route('rutas.store'), $this->datos(['repartidores' => [$this->kevin->id, $this->elvin->id]]));

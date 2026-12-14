@@ -92,7 +92,7 @@ class PedidoQuery
     /** Rutas a las que todavía se les puede asignar un pedido. */
     public function rutasProgramadas(): Collection
     {
-        return Ruta::with('vehiculo.modelo.marca')
+        return Ruta::with(['vehiculo.modelo.marca', 'pedidos.direccion'])
             ->whereHas('estado', fn ($e) => $e->where('nombre', Ruta::PROGRAMADA))
             ->orderBy('fecha')->orderBy('id')->get();
     }

@@ -123,58 +123,7 @@
     <section class="mt-6 tarjeta">
         <h2 class="mb-3 text-lg font-medium">Entregas</h2>
         @forelse ($entregas as $entrega)
-            @php
-                $pedido = $entrega->pedido;
-                $enCamino = $entrega->estaPendiente() && $ruta->tieneEstado('En curso');
-            @endphp
-            <article class="flex flex-wrap items-start justify-between gap-3 border-b border-linea py-3 last:border-0">
-                <div class="min-w-0 flex-1 basis-72">
-                    <p class="flex flex-wrap items-center gap-2">
-                        <a href="{{ route('pedidos.show', $pedido->id) }}" class="enlace font-mono">{{ $pedido->codigo }}</a>
-                        @if ($entrega->resultado)
-                            @include('pedidos._estado', ['estado' => $entrega->resultado])
-                            <span class="text-sm text-tinta-suave">{{ $entrega->fecha_resultado?->format('H:i') }} · {{ \App\Models\User::etiqueta($entrega->updated_by) }}</span>
-                        @else
-                            <span class="insignia bg-slate-100 text-slate-700">{{ $ruta->tieneEstado('En curso') ? 'En camino' : 'Asignado' }}</span>
-                        @endif
-                    </p>
-                    <p class="mt-1 font-medium">{{ $pedido->cliente?->nombreMostrar() }}
-                        <span class="font-normal text-tinta-suave">· {{ collect($pedido->cliente?->numerosTelefono())->join(', ') ?: 'sin teléfono' }}</span></p>
-                    <p class="text-tinta-suave">{{ $pedido->direccion?->textoCompleto() }}</p>
-                    @if ($entrega->observacion)
-                        <p class="mt-1 text-sm">Observación: {{ $entrega->observacion }}</p>
-                    @endif
-                </div>
-                <div class="flex flex-col items-end gap-2">
-                    <p class="text-right text-sm">
-                        @if ($pedido->esDeMostrador())
-                            <span class="text-tinta-suave">Ya pagado</span>
-                        @else
-                            <span class="text-tinta-suave">Cobrar ({{ $pedido->metodoPago?->nombre }})</span>
-                            <span class="block font-mono text-base font-semibold">L {{ number_format($pedido->totalACobrar(), 2) }}</span>
-                        @endif
-                    </p>
-                    @if ($enCamino)
-                        <div class="flex flex-wrap justify-end gap-2">
-                            @if ($pedido->rolPuede(auth()->user(), 'entregar'))
-                                <form method="POST" action="{{ route('pedidos.entregar', $pedido->id) }}"
-                                      onsubmit="return confirm('¿Se entregó {{ $pedido->codigo }}{{ $pedido->esDeMostrador() ? '' : ' y se cobró' }}?')">
-                                    @csrf
-                                    <input type="hidden" name="volver" value="ruta">
-                                    <button type="submit" class="btn btn-primario">Entregado</button>
-                                </form>
-                            @endif
-                            @if ($pedido->rolPuede(auth()->user(), 'no-recibido'))
-                                <button type="button" data-abrir-dialogo="no-recibido-{{ $pedido->id }}" class="btn btn-secundario">No recibido</button>
-                                <x-dialogo-motivo id="no-recibido-{{ $pedido->id }}" titulo="{{ $pedido->codigo }}: no recibido"
-                                                  :accion="route('pedidos.no-recibido', $pedido->id)" campo="observacion" :requerido="false"
-                                                  etiqueta="¿Qué pasó?" boton="Marcar no recibido" :peligro="false" :ocultos="['volver' => 'ruta']"
-                                                  aviso="Llegaron y nadie lo recibió. Queda sin entregar ni cobrar; bodega podrá enviarlo en otra ruta." />
-                            @endif
-                        </div>
-                    @endif
-                </div>
-            </article>
+            @include('rutas._entrega', ['volver' => 'ruta'])
         @empty
             <p class="text-tinta-suave">Aún no lleva pedidos. Se asignan desde el detalle de cada pedido a domicilio.</p>
         @endforelse
