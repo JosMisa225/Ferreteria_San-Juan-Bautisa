@@ -2,10 +2,13 @@
 @php
     $persona = $empleado->persona;
     $usuario = $empleado->usuario;
-    $conCuenta = $usuario !== null || (bool) old('crear_cuenta');
     // Rol que da cada cargo; vacío = ese cargo no tiene cuenta (Vendedor, Ayudante).
     $rolDe = fn ($cargo) => \App\Models\Rol::nombreParaCargo($cargo->nombre) ?? '';
     $cargoActual = $cargos->firstWhere('id', (int) old('cargo_id', $empleado->cargo_id));
+    // La cuenta es obligatoria para los cargos con rol y no existe para los demás.
+    // Sin cargo elegido se muestra (sin JavaScript no podría aparecer después); con JavaScript se oculta hasta elegirlo.
+    $sinAcceso = $cargoActual && $rolDe($cargoActual) === '';
+    $obligatorio = '<span class="text-red-600" aria-hidden="true">*</span>';
 @endphp
 
 <div class="grid gap-5 lg:grid-cols-2 lg:items-start">
@@ -78,29 +81,24 @@
 </p>
 </x-seccion>
 
-<x-seccion titulo="Cuenta de usuario" icono="candado" descripcion="Opcional. Rol y acceso para iniciar sesión." data-cuenta class="space-y-4" :hidden="$cargoActual && $rolDe($cargoActual) === '' && ! $usuario">
+<x-seccion titulo="Cuenta de usuario" icono="candado" descripcion="Obligatoria: su cargo entra al sistema." data-cuenta class="space-y-4" :hidden="$sinAcceso && ! $usuario">
 
     @if ($usuario)
         <p class="text-sm text-tinta-suave">Deje la contraseña vacía para conservar la actual. Si la cambia, sus sesiones abiertas se cierran.</p>
-    @else
-        <label class="flex items-center gap-2">
-            <input type="hidden" name="crear_cuenta" value="0">
-            <input type="checkbox" name="crear_cuenta" value="1" @checked($conCuenta)>
-            Crear una cuenta para que este empleado inicie sesión
-        </label>
-        <p class="text-sm text-tinta-suave">Sin marcar, los campos de abajo se ignoran.</p>
+    @elseif ($empleado->exists)
+        <p class="aviso-atencion text-sm">Este empleado todavía no tiene cuenta y su cargo la necesita: créela para poder guardar.</p>
     @endif
 
     <div class="grid gap-4 sm:grid-cols-2">
         <div>
-            <label for="usuario" class="etiqueta">Nombre de usuario</label>
+            <label for="usuario" class="etiqueta">Nombre de usuario {!! $obligatorio !!}</label>
             <input id="usuario" name="usuario" type="text" maxlength="50" autocomplete="off"
                    value="{{ old('usuario', $usuario?->name) }}" class="campo font-mono"
                    @error('usuario') aria-invalid="true" aria-describedby="usuario-error" @enderror>
             @error('usuario')<p id="usuario-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
         <div>
-            <label for="email" class="etiqueta">Correo de acceso (para iniciar sesión)</label>
+            <label for="email" class="etiqueta">Correo de acceso (para iniciar sesión) {!! $obligatorio !!}</label>
             <input id="email" name="email" type="email" maxlength="255" autocomplete="off"
                    value="{{ old('email', $usuario?->email) }}" class="campo"
                    @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
@@ -112,7 +110,7 @@
             <span class="text-xs text-tinta-suave">Se asigna solo, según el cargo.</span>
         </div>
         <div>
-            <label for="password" class="etiqueta">{{ $usuario ? 'Nueva contraseña' : 'Contraseña' }}</label>
+            <label for="password" class="etiqueta">{!! $usuario ? 'Nueva contraseña' : 'Contraseña '.$obligatorio !!}</label>
             <input id="password" name="password" type="password" autocomplete="new-password"
                    class="campo"
                    @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
@@ -120,7 +118,7 @@
             @error('password')<p id="password-error" class="campo-error">{{ $message }}</p>@enderror
         </div>
         <div>
-            <label for="password_confirmation" class="etiqueta">Confirmar contraseña</label>
+            <label for="password_confirmation" class="etiqueta">{!! $usuario ? 'Confirmar contraseña' : 'Confirmar contraseña '.$obligatorio !!}</label>
             <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password"
                    class="campo">
         </div>

@@ -1,30 +1,44 @@
-// Producto nuevo: al elegir la categoría se pide el siguiente código libre
-// (GET /productos/siguiente-codigo?categoria_id=) y se escribe en «Código».
-// Si la persona ya escribió su propio código, no se toca.
+// Código del producto: no se escribe, sale de la categoría (HE-0005) y lo
+// asigna el servidor al guardar. Aquí solo se muestra el que tendrá:
+// al crear, el siguiente libre de la categoría elegida; al editar, el actual,
+// o el siguiente de la nueva categoría si se cambia.
 export function iniciarProducto(caja) {
     const categoria = caja.querySelector('#categoria_id');
-    const codigo = caja.querySelector('#codigo');
+    const valor = caja.querySelector('[data-codigo-valor]');
     const ayuda = caja.querySelector('[data-codigo-ayuda]');
-    let sugerido = '';
+    const original = caja.dataset.categoriaOriginal ?? '';
+    const codigoOriginal = caja.dataset.codigoOriginal ?? '';
+    const editando = original !== '';
     let pedido = 0;
 
-    async function sugerir() {
-        if (!categoria.value || (codigo.value.trim() && codigo.value.trim() !== sugerido)) return;
+    async function mostrar() {
         const numero = ++pedido;
+        if (editando && categoria.value === original) {
+            valor.textContent = codigoOriginal;
+            ayuda.textContent = 'Fijo. Solo cambia si cambia la categoría.';
+            return;
+        }
+        if (!categoria.value) {
+            valor.textContent = '—';
+            ayuda.textContent = 'Se asigna según la categoría al guardar.';
+            return;
+        }
         try {
             const url = `${caja.dataset.urlCodigo}?categoria_id=${encodeURIComponent(categoria.value)}`;
             const respuesta = await fetch(url, { headers: { Accept: 'application/json' } });
             if (!respuesta.ok) throw new Error(respuesta.status);
-            const { codigo: nuevo } = await respuesta.json();
+            const { codigo } = await respuesta.json();
             if (numero !== pedido) return; // llegó una respuesta más nueva
-            sugerido = nuevo;
-            codigo.value = nuevo;
-            ayuda.textContent = `Código sugerido para la categoría: ${nuevo}. Puede cambiarlo.`;
+            valor.textContent = codigo;
+            ayuda.textContent = editando
+                ? `Al guardar pasará de ${codigoOriginal} a ${codigo} (código de la nueva categoría).`
+                : 'Siguiente código libre de la categoría; se confirma al guardar.';
         } catch {
-            ayuda.textContent = 'No se pudo sugerir el código; escríbalo o déjelo vacío para asignarlo al guardar.';
+            valor.textContent = '—';
+            ayuda.textContent = 'Se asigna según la categoría al guardar.';
         }
     }
 
-    categoria.addEventListener('change', sugerir);
-    sugerir(); // al volver con errores, si ya había categoría
+    categoria.addEventListener('change', mostrar);
+    mostrar(); // al volver con errores, si ya había categoría
 }

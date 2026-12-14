@@ -24,7 +24,7 @@ class Cotizacion extends ModelBase
 
     public const APROBADA = 'Aprobada';
 
-    public const CONVERTIDA = 'Convertida';
+    public const VENDIDA = 'Vendida';
 
     protected $table = 'cotizaciones';
 

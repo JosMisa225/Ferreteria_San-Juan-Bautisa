@@ -170,8 +170,7 @@ class VehiculoApiTest extends TestCase
     public function test_catalogos_para_el_formulario(): void
     {
         Sanctum::actingAs($this->a);
-        $id = $this->postJson('/api/vehiculos', $this->datos(['marca' => 'Toyotta']))->json('data.id');
-        $this->putJson("/api/vehiculos/$id", $this->datos())->assertOk();
+        $this->postJson('/api/vehiculos', $this->datos())->assertCreated();
 
         // Marcas y modelos registrados (cada modelo con su tipo), colores y rango de años.
         $this->getJson('/api/vehiculos/catalogos')->assertOk()
@@ -182,18 +181,19 @@ class VehiculoApiTest extends TestCase
             ->assertJsonPath('data.anio.minimo', 1950);
     }
 
-    public function test_actualiza_como_reemplazo_y_registra_editor(): void
+    public function test_al_editar_solo_cambian_placa_y_color(): void
     {
         Sanctum::actingAs($this->a);
         $id = $this->postJson('/api/vehiculos', $this->datos())->json('data.id');
+        $anio = Vehiculo::find($id)->anio;
 
         Sanctum::actingAs($this->b);
-        $datos = $this->datos(['modelo' => 'Tacoma']);
-        unset($datos['anio'], $datos['color']);
-        $this->putJson("/api/vehiculos/$id", $datos)->assertOk()
-            ->assertJsonPath('data.modelo.nombre', 'Tacoma')
-            ->assertJsonPath('data.anio', null)
-            ->assertJsonPath('data.color', null)
+        // Tipo, marca, modelo y año enviados se ignoran.
+        $this->putJson("/api/vehiculos/$id", $this->datos(['modelo' => 'Tacoma', 'marca' => 'Nissan', 'anio' => 1999, 'placa' => 'hbb-5678', 'color' => 'Rojo']))->assertOk()
+            ->assertJsonPath('data.modelo.nombre', 'Hilux')
+            ->assertJsonPath('data.anio', $anio)
+            ->assertJsonPath('data.placa', 'HBB5678')
+            ->assertJsonPath('data.color', 'Rojo')
             ->assertJsonPath('data.created_by', $this->a->id)
             ->assertJsonPath('data.updated_by', $this->b->id);
 

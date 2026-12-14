@@ -58,7 +58,7 @@ class CotizacionWebTest extends TestCase
         $this->actingAs($this->usuario)->post('/cotizaciones', $this->datosCotizacion());
         $cotizacion = Cotizacion::firstOrFail();
 
-        $this->get(route('cotizaciones.edit', $cotizacion->id))->assertOk()->assertDontSee('>Convertida<', false);
+        $this->get(route('cotizaciones.edit', $cotizacion->id))->assertOk()->assertDontSee('>Vendida<', false);
 
         $this->put(route('cotizaciones.update', $cotizacion->id), $this->datosCotizacion([
             'estado_cotizacion_id' => $this->estado('Aprobada')->id,

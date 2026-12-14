@@ -24,6 +24,8 @@ class EmpleadoApiTest extends TestCase
 
     private Rol $rolBodega;
 
+    private Cargo $vendedor;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -32,6 +34,7 @@ class EmpleadoApiTest extends TestCase
             Auth::setUser($this->admin);
             $this->bodeguero = Cargo::firstOrCreate(['nombre' => 'Bodeguero']);
             $this->rolBodega = Rol::firstOrCreate(['nombre' => 'Bodeguero']);
+            $this->vendedor = Cargo::firstOrCreate(['nombre' => 'Vendedor']); // cargo sin acceso al sistema
         } finally {
             Auth::forgetGuards();
         }
@@ -87,15 +90,22 @@ class EmpleadoApiTest extends TestCase
 
     public function test_sin_cuenta_y_validaciones(): void
     {
-        $data = $this->crear(['crear_cuenta' => false, 'usuario' => 'x', 'password' => '']);
+        // Un cargo con acceso exige la cuenta, aunque se pida no crearla.
+        $this->postJson('/api/empleados', $this->datos(['crear_cuenta' => false, 'usuario' => '', 'email' => '', 'password' => '']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['usuario', 'email', 'password']);
+
+        // Un cargo sin acceso no tiene cuenta: los datos de cuenta se ignoran.
+        $data = $this->crear(['cargo_id' => $this->vendedor->id, 'usuario' => 'x', 'password' => '']);
         $this->assertNull($data['cuenta']);
 
         $this->postJson('/api/empleados', $this->datos([
             'dni' => '0601-1999', 'primer_nombre' => '', 'fecha_nacimiento' => '', 'cargo_id' => 999, 'fecha_contratacion' => now()->addDay()->toDateString(),
             'usuario' => 'Con Espacio', 'email' => 'admin@pruebas.test', 'password' => 'corta', 'rol_id' => null,
         ]))->assertUnprocessable()->assertJsonValidationErrors([
-            'dni', 'primer_nombre', 'fecha_nacimiento', 'cargo_id', 'fecha_contratacion', 'usuario', 'email', 'password',
+            'dni', 'primer_nombre', 'fecha_nacimiento', 'cargo_id', 'fecha_contratacion',
         ]);
+        $this->postJson('/api/empleados', $this->datos(['dni' => '0601199900333', 'correo' => null, 'usuario' => 'Con Espacio', 'email' => 'admin@pruebas.test', 'password' => 'corta']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['usuario', 'email', 'password']);
 
         // El mismo DNI ya es empleado.
         $this->postJson('/api/empleados', $this->datos(['usuario' => 'otro', 'email' => 'otro@ferreteria.test']))
@@ -138,7 +148,10 @@ class EmpleadoApiTest extends TestCase
         $this->assertTrue(Hash::check('Nueva2027x', $usuario->fresh()->password));
         $this->assertSame(0, $usuario->tokens()->count());
 
-        $sinCuenta = $this->crear(['dni' => '0601199900222', 'correo' => null, 'crear_cuenta' => false])['id'];
+        // Un empleado sin cuenta que pasa a un cargo con acceso debe recibir una.
+        $sinCuenta = $this->crear(['dni' => '0601199900222', 'correo' => null, 'cargo_id' => $this->vendedor->id])['id'];
+        $this->putJson("/api/empleados/{$sinCuenta}", $this->datos(['dni' => '0601199900222', 'correo' => null, 'usuario' => '', 'email' => '', 'password' => '']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['usuario', 'email', 'password']);
         $this->putJson("/api/empleados/{$sinCuenta}", $this->datos([
             'dni' => '0601199900222', 'correo' => null, 'usuario' => 'repartidor', 'email' => 'repartidor@ferreteria.test',
         ]))->assertOk()->assertJsonPath('data.cuenta.usuario', 'repartidor');
@@ -188,13 +201,14 @@ class EmpleadoApiTest extends TestCase
     public function test_busca_filtra_y_pagina(): void
     {
         $this->crear();
-        $this->crear(['dni' => '0601199900222', 'primer_nombre' => 'Ana', 'primer_apellido' => 'Zelaya', 'fecha_nacimiento' => '1990-01-01', 'correo' => null, 'crear_cuenta' => false]);
+        $this->crear(['dni' => '0601199900222', 'primer_nombre' => 'Ana', 'primer_apellido' => 'Zelaya', 'fecha_nacimiento' => '1990-01-01', 'correo' => null, 'cargo_id' => $this->vendedor->id]);
 
         $this->getJson('/api/empleados?q=pgomez')->assertJsonPath('meta.total', 1);
         $this->getJson('/api/empleados?q=zelaya')->assertJsonPath('meta.total', 1);
         $this->getJson('/api/empleados?cuenta=sin')->assertJsonPath('meta.total', 1);
         $this->getJson("/api/empleados?rol_id={$this->rolBodega->id}")->assertJsonPath('meta.total', 1);
-        $this->getJson("/api/empleados?cargo_id={$this->bodeguero->id}")->assertJsonPath('meta.total', 2);
+        $this->getJson("/api/empleados?cargo_id={$this->bodeguero->id}")->assertJsonPath('meta.total', 1);
+        $this->getJson("/api/empleados?cargo_id={$this->vendedor->id}")->assertJsonPath('meta.total', 1);
         $this->getJson('/api/empleados?per_page=10')->assertJsonPath('meta.per_page', 10)
             ->assertJsonPath('data.0.persona.primer_apellido', 'Gómez'); // por apellido
     }
@@ -257,11 +271,15 @@ class EmpleadoApiTest extends TestCase
         $data = $this->crear(['cargo_id' => $conductor->id, 'rol_id' => $rolCajero->id]);
         $this->assertSame('Repartidor', $data['cuenta']['rol']['nombre']);
 
+        // Vendedor y Ayudante nunca tienen cuenta: aunque se envíen datos de cuenta, no se crea.
         foreach ([$vendedor, $ayudante] as $i => $cargo) {
-            $this->postJson('/api/empleados', $this->datos(['dni' => '060119990020'.$i, 'correo' => null, 'cargo_id' => $cargo->id, 'usuario' => 'sin'.$i, 'email' => "sin{$i}@ferreteria.test"]))
-                ->assertStatus(422)->assertJsonValidationErrors(['cargo_id' => 'no tiene acceso al sistema']);
-            $sinCuenta = $this->crear(['dni' => '060119990020'.$i, 'correo' => null, 'cargo_id' => $cargo->id, 'crear_cuenta' => false]);
+            $sinCuenta = $this->crear(['dni' => '060119990020'.$i, 'correo' => null, 'cargo_id' => $cargo->id, 'usuario' => 'sin'.$i, 'email' => "sin{$i}@ferreteria.test", 'crear_cuenta' => true]);
             $this->assertNull($sinCuenta['cuenta']);
+            $this->assertFalse(User::where('name', 'sin'.$i)->exists());
         }
+
+        // Con cuenta, no puede pasar a un cargo sin acceso hasta darla de baja.
+        $this->putJson("/api/empleados/{$data['id']}", $this->datos(['cargo_id' => $vendedor->id, 'password' => '', 'password_confirmation' => '']))
+            ->assertStatus(422)->assertJsonValidationErrors(['cargo_id' => 'no tiene acceso al sistema']);
     }
 }

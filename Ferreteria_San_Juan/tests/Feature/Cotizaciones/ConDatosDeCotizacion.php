@@ -26,7 +26,7 @@ trait ConDatosDeCotizacion
     {
         $this->crearCatalogos($actor);
         $this->comoActor($actor, function () {
-            foreach (['Pendiente', 'Aprobada', 'Rechazada', 'Vencida', 'Convertida'] as $nombre) {
+            foreach (['Pendiente', 'Aprobada', 'Rechazada', 'Vencida', 'Vendida'] as $nombre) {
                 EstadoCotizacion::create(['nombre' => $nombre]);
             }
             $persona = Persona::create(['dni' => '0601199500101', 'primer_nombre' => 'María', 'primer_apellido' => 'Rodríguez', 'fecha_nacimiento' => '1990-01-01']);

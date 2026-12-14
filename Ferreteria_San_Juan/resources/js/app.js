@@ -17,6 +17,7 @@ import { iniciarReporte } from './reporte';
 import { iniciarMenuLateral } from './menu-lateral';
 import { evitarDobleEnvio, iniciarFormulario } from './formulario';
 import { iniciarImagenProducto } from './imagen-producto';
+import { iniciarSeleccionMultiple } from './seleccion-multiple';
 import './buscador';
 
 document.querySelectorAll('[data-list-form]').forEach(iniciarListado);
@@ -37,6 +38,7 @@ iniciarDialogos();
 iniciarMenuLateral();
 document.querySelectorAll('form[data-validar]').forEach(iniciarFormulario);
 document.querySelectorAll('[data-imagen-producto]').forEach(iniciarImagenProducto);
+document.querySelectorAll('[data-seleccion-multiple]').forEach(iniciarSeleccionMultiple);
 iniciarNumeros();
 evitarDobleEnvio();
 

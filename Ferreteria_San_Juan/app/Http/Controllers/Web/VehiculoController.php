@@ -65,7 +65,7 @@ class VehiculoController extends Controller
     {
         return view('vehiculos.edit', [
             'vehiculo' => Vehiculo::with(VehiculoService::RELACIONES)->findOrFail($vehiculo),
-        ] + $this->catalogos());
+        ]);
     }
 
     public function update(UpdateVehiculoRequest $request, int $vehiculo): RedirectResponse

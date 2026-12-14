@@ -62,7 +62,7 @@ class VehiculoWebTest extends TestCase
             ->assertOk()->assertSee('HAA1234')->assertDontSee('<html', false);
         $this->get(route('vehiculos.index', ['q' => 'zzz']))->assertSee('No se encontraron vehículos');
 
-        $this->get(route('vehiculos.edit', $vehiculo->id))->assertOk()->assertSee('value="Hilux"', false);
+        $this->get(route('vehiculos.edit', $vehiculo->id))->assertOk()->assertSee('Hilux')->assertDontSee('name="modelo"', false)->assertDontSee('name="anio"', false);
         $this->put(route('vehiculos.update', $vehiculo->id), $this->datos(['color' => 'Verde']))
             ->assertRedirect(route('vehiculos.show', $vehiculo->id));
         $this->assertSame('Verde', $vehiculo->fresh()->color);

@@ -106,7 +106,7 @@ class CotizacionApiTest extends TestCase
     {
         $id = $this->crear()['id'];
 
-        $this->putJson("/api/cotizaciones/{$id}", $this->datosCotizacion(['estado_cotizacion_id' => $this->estado('Convertida')->id]))
+        $this->putJson("/api/cotizaciones/{$id}", $this->datosCotizacion(['estado_cotizacion_id' => $this->estado('Vendida')->id]))
             ->assertUnprocessable()->assertJsonValidationErrors('estado_cotizacion_id');
     }
 
@@ -126,7 +126,7 @@ class CotizacionApiTest extends TestCase
     public function test_no_elimina_convertida(): void
     {
         $id = $this->crear()['id'];
-        $this->comoActor($this->usuario, fn () => Cotizacion::find($id)->update(['estado_cotizacion_id' => $this->estado('Convertida')->id]));
+        $this->comoActor($this->usuario, fn () => Cotizacion::find($id)->update(['estado_cotizacion_id' => $this->estado('Vendida')->id]));
         Sanctum::actingAs($this->usuario);
 
         $this->deleteJson("/api/cotizaciones/{$id}")->assertUnprocessable()->assertJsonValidationErrors('cotizacion');

@@ -69,6 +69,12 @@ class Categoria extends ModelBase
         return $this->prefijo.'-'.str_pad((string) ($mayor + 1), self::DIGITOS_CODIGO, '0', STR_PAD_LEFT);
     }
 
+    /** ¿El código tiene la forma de esta categoría (HE-0001)? */
+    public function esCodigoPropio(?string $codigo): bool
+    {
+        return is_string($codigo) && preg_match('/^'.preg_quote($this->prefijo, '/').'-\d+$/', $codigo) === 1;
+    }
+
     public function productos(): HasMany
     {
         return $this->hasMany(Producto::class, 'categoria_id');

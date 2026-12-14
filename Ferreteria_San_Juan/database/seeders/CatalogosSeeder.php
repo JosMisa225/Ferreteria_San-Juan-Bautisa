@@ -33,7 +33,7 @@ class CatalogosSeeder extends Seeder
         Categoria::class => ['Herramientas eléctricas', 'Fontanería', 'Construcción', 'Pintura', 'Electricidad'],
         EstadoProducto::class => ['Activo', 'Descontinuado'],
         MetodoPago::class => ['Efectivo', 'Tarjeta', 'Transferencia'],
-        EstadoCotizacion::class => ['Pendiente', 'Aprobada', 'Rechazada', 'Vencida', 'Convertida'],
+        EstadoCotizacion::class => ['Pendiente', 'Aprobada', 'Rechazada', 'Vencida', 'Vendida'],
         EstadoVenta::class => ['Pagada', 'Anulada'],
         EstadoPedido::class => ['Recibido', 'Preparando', 'En ruta', 'Entregado', 'Cancelado', 'No recibido'],
         TipoEntrega::class => ['Domicilio', 'Retiro en tienda'],

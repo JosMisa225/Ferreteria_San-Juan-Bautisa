@@ -43,7 +43,6 @@ trait ConCatalogosDeProducto
     protected function datosProducto(array $cambios = []): array
     {
         return array_merge([
-            'codigo' => 'HER-001',
             'nombre' => 'Martillo de uña',
             'descripcion' => 'Mango de fibra',
             'categoria_id' => $this->herramientas->id,
@@ -59,7 +58,7 @@ trait ConCatalogosDeProducto
 
     protected function crearProducto(User $actor, array $cambios = []): Producto
     {
-        return $this->comoActor($actor, fn () => Producto::create($this->datosProducto($cambios)));
+        return $this->comoActor($actor, fn () => Producto::create($this->datosProducto($cambios) + ['codigo' => 'HE-'.str_pad((string) (Producto::withTrashed()->count() + 1), 4, '0', STR_PAD_LEFT)]));
     }
 
     protected function comoActor(User $actor, callable $accion): mixed

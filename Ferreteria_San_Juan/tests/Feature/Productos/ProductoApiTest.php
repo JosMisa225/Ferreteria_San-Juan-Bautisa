@@ -39,10 +39,11 @@ class ProductoApiTest extends TestCase
         $respuesta = $this->postJson('/api/productos', $this->datosProducto([
             'created_by' => $this->b->id,
             'existencia' => 999,
+            'codigo' => 'HOLA',
         ]));
 
         $respuesta->assertCreated()
-            ->assertJsonPath('data.codigo', 'HER-001')
+            ->assertJsonPath('data.codigo', 'HE-0001')
             ->assertJsonPath('data.categoria.nombre', 'Herramientas')
             ->assertJsonPath('data.existencia', '0.00')
             ->assertJsonPath('data.created_by', $this->a->id)
@@ -57,12 +58,10 @@ class ProductoApiTest extends TestCase
 
         $this->getJson('/api/productos/siguiente-codigo?categoria_id='.$categoria->id)->assertOk()->assertJsonPath('codigo', 'HE-0001');
 
-        // Sin código, el servidor asigna el siguiente; los de otro formato no cuentan.
-        $this->postJson('/api/productos', $this->datosProducto(['codigo' => 'HE-0007']))->assertCreated();
-        $this->postJson('/api/productos', $this->datosProducto(['codigo' => 'HER-0100', 'nombre' => 'Otro']))->assertCreated();
-        $this->postJson('/api/productos', $this->datosProducto(['codigo' => '', 'nombre' => 'Sin código']))
-            ->assertCreated()->assertJsonPath('data.codigo', 'HE-0008');
-        $this->getJson('/api/productos/siguiente-codigo?categoria_id='.$categoria->id)->assertJsonPath('codigo', 'HE-0009');
+        // El servidor asigna el siguiente; un código enviado se ignora.
+        $this->postJson('/api/productos', $this->datosProducto(['codigo' => 'HE-0007']))->assertCreated()->assertJsonPath('data.codigo', 'HE-0001');
+        $this->postJson('/api/productos', $this->datosProducto(['nombre' => 'Otro']))->assertCreated()->assertJsonPath('data.codigo', 'HE-0002');
+        $this->getJson('/api/productos/siguiente-codigo?categoria_id='.$categoria->id)->assertJsonPath('codigo', 'HE-0003');
 
         $this->getJson('/api/productos/siguiente-codigo?categoria_id=999')->assertUnprocessable();
     }
@@ -80,17 +79,28 @@ class ProductoApiTest extends TestCase
             ->assertJsonValidationErrors(['precio_venta', 'categoria_id']);
     }
 
-    public function test_codigo_unico_incluye_la_papelera_y_se_ignora_al_editar_el_mismo(): void
+    public function test_el_codigo_es_fijo_y_cambia_solo_con_la_categoria(): void
     {
-        $producto = $this->crearProducto($this->a);
         Sanctum::actingAs($this->a);
+        $id = $this->postJson('/api/productos', $this->datosProducto())->assertCreated()->json('data.id');
 
-        $this->putJson("/api/productos/{$producto->id}", $this->datosProducto(['nombre' => 'Martillo']))->assertOk();
+        // Editar con la misma categoría no lo cambia, aunque se envíe otro.
+        $this->putJson("/api/productos/{$id}", $this->datosProducto(['nombre' => 'Martillo', 'codigo' => 'HOLA']))
+            ->assertOk()->assertJsonPath('data.codigo', 'HE-0001');
 
-        $this->deleteJson("/api/productos/{$producto->id}")->assertNoContent();
-        $this->postJson('/api/productos', $this->datosProducto())
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('codigo');
+        // Otra categoría: recibe el siguiente de la nueva.
+        $this->assertSame('FO', $this->fontaneria->prefijo);
+        $this->putJson("/api/productos/{$id}", $this->datosProducto(['categoria_id' => $this->fontaneria->id]))
+            ->assertOk()->assertJsonPath('data.codigo', 'FO-0001');
+
+        // Un código que no es de su categoría (datos antiguos) se corrige al guardar.
+        Producto::whereKey($id)->update(['codigo' => 'HOLA']);
+        $this->putJson("/api/productos/{$id}", $this->datosProducto(['categoria_id' => $this->fontaneria->id]))
+            ->assertOk()->assertJsonPath('data.codigo', 'FO-0001');
+
+        // La papelera cuenta: su número no se reutiliza.
+        $this->deleteJson("/api/productos/{$id}")->assertNoContent();
+        $this->getJson('/api/productos/siguiente-codigo?categoria_id='.$this->fontaneria->id)->assertJsonPath('codigo', 'FO-0002');
     }
 
     public function test_no_acepta_categoria_borrada_suavemente(): void

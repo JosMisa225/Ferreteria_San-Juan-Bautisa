@@ -42,7 +42,7 @@ class MarcaWebTest extends TestCase
         Marca::create(['nombre' => 'Truper']);
         Auth::forgetGuards();
 
-        $this->actingAs($this->usuario)->get('/proveedores/create')->assertSee('Marcas que distribuye')->assertSee('name="marcas[]"', false);
+        $this->actingAs($this->usuario)->get('/proveedores/create')->assertSee('Marcas que distribuye')->assertSee('data-name="marcas[]"', false);
         $this->post('/proveedores', [
             'razon_social' => 'Pinturas Tropicales', 'rtn' => '08019015000404', 'telefonos' => ['2239-4040'],
             'categorias' => [$pintura->id], 'marcas' => [$sherwin->id],
@@ -52,5 +52,38 @@ class MarcaWebTest extends TestCase
         $this->assertSame(['Sherwin-Williams'], $proveedor->marcas->pluck('nombre')->all());
         $this->get(route('marcas.show', $sherwin->id))->assertSee('Pinturas Tropicales');
         $this->get('/marcas?proveedor_id='.$proveedor->id)->assertSee('Sherwin-Williams')->assertDontSee('>Truper<', false);
+
+        // Al editar el proveedor, la marca aparece como etiqueta; quitarlas todas las desvincula.
+        $this->get(route('proveedores.edit', $proveedor->id))->assertSee('name="marcas[]" value="'.$sherwin->id.'"', false);
+        $this->put(route('proveedores.update', $proveedor->id), [
+            'razon_social' => 'Pinturas Tropicales', 'rtn' => '08019015000404', 'telefonos' => ['2239-4040'],
+            'categorias' => [$pintura->id], 'marcas' => '',
+        ])->assertSessionHasNoErrors();
+        $this->assertCount(0, $proveedor->fresh()->marcas);
+    }
+
+    public function test_la_marca_elige_sus_proveedores(): void
+    {
+        Auth::setUser($this->usuario);
+        $pintura = Categoria::create(['nombre' => 'Pintura']);
+        Auth::forgetGuards();
+        $this->actingAs($this->usuario)->post('/proveedores', [
+            'razon_social' => 'Pinturas Tropicales', 'rtn' => '08019015000404', 'telefonos' => ['2239-4040'], 'categorias' => [$pintura->id],
+        ])->assertSessionHasNoErrors();
+        $proveedor = Proveedor::firstOrFail();
+
+        $this->get('/marcas/create')->assertOk()->assertSee('¿Quién la distribuye?')->assertSee('data-name="proveedores[]"', false);
+        $this->post('/marcas', ['nombre' => 'Sherwin-Williams', 'proveedores' => [$proveedor->id]])->assertSessionHasNoErrors();
+        $marca = Marca::firstOrFail();
+        $this->assertSame([$proveedor->id], $marca->proveedores->pluck('id')->all());
+        $this->get(route('proveedores.show', $proveedor->id))->assertSee('Sherwin-Williams');
+
+        // Renombrar sin enviar proveedores no los toca; enviar vacío los quita.
+        $this->put(route('marcas.update', $marca->id), ['nombre' => 'Sherwin Williams'])->assertSessionHasNoErrors();
+        $this->assertCount(1, $marca->fresh()->proveedores);
+        $this->put(route('marcas.update', $marca->id), ['nombre' => 'Sherwin Williams', 'proveedores' => ''])->assertSessionHasNoErrors();
+        $this->assertCount(0, $marca->fresh()->proveedores);
+
+        $this->post('/marcas', ['nombre' => 'Truper', 'proveedores' => [999]])->assertSessionHasErrors('proveedores.0');
     }
 }

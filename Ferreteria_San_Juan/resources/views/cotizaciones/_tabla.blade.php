@@ -46,7 +46,7 @@
                                     @if ($cotizacion->esPendiente())
                                         <a href="{{ route('cotizaciones.edit', $cotizacion->id) }}" class="btn-icono hover:text-marca" title="Editar"><x-icono nombre="lapiz" /><span class="sr-only">Editar</span></a>
                                     @endif
-                                    @if ($cotizacion->estado?->nombre !== 'Convertida' && auth()->user()->can('usar', 'cotizaciones.destroy'))
+                                    @if ($cotizacion->estado?->nombre !== 'Vendida' && auth()->user()->can('usar', 'cotizaciones.destroy'))
                                         <form method="POST" action="{{ route('cotizaciones.destroy', $cotizacion->id) }}"
                                               onsubmit="return confirm('¿Enviar la cotización {{ $cotizacion->codigo }} a la papelera?')">
                                             @csrf

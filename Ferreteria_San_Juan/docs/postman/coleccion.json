@@ -621,7 +621,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"codigo\": \"HE-0001\",\n    \"nombre\": \"Martillo de uña\",\n    \"descripcion\": \"Mango de fibra de vidrio\",\n    \"categoria_id\": 1,\n    \"marca_id\": 1,\n    \"modelo\": \"MU-16\",\n    \"medida\": \"16 oz\",\n    \"unidad_medida_id\": 1,\n    \"estado_producto_id\": 1,\n    \"precio_venta\": 185.5,\n    \"existencia_minima\": 5\n}"
+              "raw": "{\n  \"nombre\": \"Martillo de uña\",\n  \"descripcion\": \"Mango de fibra de vidrio\",\n  \"categoria_id\": 1,\n  \"marca_id\": 1,\n  \"modelo\": \"MU-16\",\n  \"medida\": \"16 oz\",\n  \"unidad_medida_id\": 1,\n  \"estado_producto_id\": 1,\n  \"precio_venta\": 185.5,\n  \"existencia_minima\": 5\n}"
             },
             "url": {
               "raw": "{{base_url}}/productos",
@@ -632,7 +632,7 @@
                 "productos"
               ]
             },
-            "description": "201 con el producto creado. marca_id, modelo, medida y descripcion son opcionales. Las FK deben apuntar a registros activos."
+            "description": "201 con el producto creado. marca_id, modelo, medida y descripcion son opcionales. Las FK deben apuntar a registros activos. El código no se envía: lo asigna el servidor según la categoría (HE-0001) y cambia solo si cambia la categoría."
           },
           "response": [
             {
@@ -662,11 +662,6 @@
             "body": {
               "mode": "formdata",
               "formdata": [
-                {
-                  "key": "codigo",
-                  "value": "HER-001",
-                  "type": "text"
-                },
                 {
                   "key": "nombre",
                   "value": "Martillo de uña",
@@ -733,7 +728,7 @@
                 "productos"
               ]
             },
-            "description": "201. Igual que «Crear producto», pero como form-data para enviar la foto en «imagen» (JPG, PNG o WebP, hasta 2 MB). Elija el archivo en Postman."
+            "description": "201. Igual que «Crear producto», pero como form-data para enviar la foto en «imagen» (JPG, PNG o WebP, hasta 2 MB). Elija el archivo en Postman. El código no se envía: lo asigna el servidor según la categoría (HE-0001) y cambia solo si cambia la categoría."
           },
           "response": []
         },
@@ -753,7 +748,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"codigo\": \"HE-0001\",\n    \"nombre\": \"Martillo de uña\",\n    \"descripcion\": \"Mango de fibra de vidrio\",\n    \"categoria_id\": 1,\n    \"marca_id\": 1,\n    \"modelo\": \"MU-16\",\n    \"medida\": \"16 oz\",\n    \"unidad_medida_id\": 1,\n    \"estado_producto_id\": 1,\n    \"precio_venta\": 199.99,\n    \"existencia_minima\": 5\n}"
+              "raw": "{\n  \"nombre\": \"Martillo de uña\",\n  \"descripcion\": \"Mango de fibra de vidrio\",\n  \"categoria_id\": 1,\n  \"marca_id\": 1,\n  \"modelo\": \"MU-16\",\n  \"medida\": \"16 oz\",\n  \"unidad_medida_id\": 1,\n  \"estado_producto_id\": 1,\n  \"precio_venta\": 199.99,\n  \"existencia_minima\": 5\n}"
             },
             "url": {
               "raw": "{{base_url}}/productos/1",
@@ -765,7 +760,7 @@
                 "1"
               ]
             },
-            "description": "Actualización completa: envíe todos los campos. 200 con el producto; updated_by = usuario del token."
+            "description": "Actualización completa: envíe todos los campos. 200 con el producto; updated_by = usuario del token. El código no se envía: lo asigna el servidor según la categoría (HE-0001) y cambia solo si cambia la categoría."
           },
           "response": []
         },
@@ -785,11 +780,6 @@
                 {
                   "key": "_method",
                   "value": "PUT",
-                  "type": "text"
-                },
-                {
-                  "key": "codigo",
-                  "value": "HER-001",
                   "type": "text"
                 },
                 {
@@ -1051,7 +1041,8 @@
               "path": [
                 "marcas"
               ]
-            }
+            },
+            "description": "Opcional proveedores: lista de ids de proveedores que la distribuyen (si no se envía, no cambian; vacía, se quitan)."
           },
           "response": []
         },
@@ -1082,7 +1073,8 @@
                 "marcas",
                 "1"
               ]
-            }
+            },
+            "description": "Opcional proveedores: lista de ids de proveedores que la distribuyen (si no se envía, no cambian; vacía, se quitan)."
           },
           "response": []
         },
@@ -2147,7 +2139,7 @@
     },
     {
       "name": "Cotizaciones",
-      "description": "CRUD de cotizaciones con sus líneas (auth:sanctum, 60/min). El servidor asigna código (COT-000001…), empleado (el del token), estado inicial Pendiente, total y auditoría. Solo se editan las Pendientes; 'Convertida' la asigna Ventas y no se puede eliminar.",
+      "description": "CRUD de cotizaciones con sus líneas (auth:sanctum, 60/min). El servidor asigna código (COT-000001…), empleado (el del token), estado inicial Pendiente, total y auditoría. Solo se editan las Pendientes; 'Vendida' la asigna Ventas y no se puede eliminar.",
       "item": [
         {
           "name": "Listar cotizaciones",
@@ -2393,7 +2385,7 @@
                 "1"
               ]
             },
-            "description": "Reemplaza datos y líneas (las anteriores van a la papelera). Requiere estado_cotizacion_id (no 'Convertida'). 422 si ya no está Pendiente."
+            "description": "Reemplaza datos y líneas (las anteriores van a la papelera). Requiere estado_cotizacion_id (no 'Vendida'). 422 si ya no está Pendiente."
           },
           "response": [
             {
@@ -2430,7 +2422,7 @@
                 "1"
               ]
             },
-            "description": "Borrado suave: 204. 422 si está Convertida."
+            "description": "Borrado suave: 204. 422 si está Vendida."
           },
           "response": []
         },
@@ -2700,7 +2692,7 @@
                 "ventas"
               ]
             },
-            "description": "201. Solo cotizacion_id y método de pago: cliente y líneas salen de la cotización (precio cotizado). La cotización pasa a Convertida."
+            "description": "201. Solo cotizacion_id y método de pago: cliente y líneas salen de la cotización (precio cotizado). La cotización pasa a Vendida."
           },
           "response": [
             {
@@ -4314,7 +4306,7 @@
               "mode": "raw",
               "raw": "{\n    \"tipo_vehiculo_id\": 2,\n    \"marca\": \"Toyota\",\n    \"modelo\": \"Hilux\",\n    \"placa\": \"HAA1234\",\n    \"anio\": 2020,\n    \"color\": \"Gris\"\n}"
             },
-            "description": "anio: opcional, 4 dígitos, de 1950 al año próximo."
+            "description": "Solo cambian placa y color (omitido, queda vacío); tipo, marca, modelo y año se ignoran."
           },
           "response": []
         },
@@ -5443,7 +5435,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"primer_nombre\": \"Pedro\",\n    \"segundo_nombre\": null,\n    \"primer_apellido\": \"Gómez\",\n    \"segundo_apellido\": null,\n    \"fecha_nacimiento\": \"1995-04-12\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"fecha_contratacion\": \"2026-01-15\",\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"<contraseña de prueba>\",\n    \"password_confirmation\": \"<contraseña de prueba>\"\n}"
+              "raw": "{\n  \"dni\": \"0601199900111\",\n  \"primer_nombre\": \"Pedro\",\n  \"segundo_nombre\": null,\n  \"primer_apellido\": \"Gómez\",\n  \"segundo_apellido\": null,\n  \"fecha_nacimiento\": \"1995-04-12\",\n  \"sexo\": \"M\",\n  \"correo\": \"pedro.gomez@example.com\",\n  \"cargo_id\": 1,\n  \"fecha_contratacion\": \"2026-01-15\",\n  \"usuario\": \"pgomez\",\n  \"email\": \"pgomez@ferreteria.example\",\n  \"password\": \"<contraseña de prueba>\",\n  \"password_confirmation\": \"<contraseña de prueba>\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/empleados",
@@ -5454,7 +5446,7 @@
                 "empleados"
               ]
             },
-            "description": "201. Con crear_cuenta=false se omiten usuario, email y password. El rol no se envía: sale del cargo (Administrador, Cajero, Bodeguero; Conductor y Repartidor → Repartidor). Vendedor y Ayudante no pueden tener cuenta (422 en cargo_id). Si el DNI ya es de otra persona responde 422; para usarla sin cambiar sus datos, repita el DNI en confirmar_dni. Primer nombre, primer apellido y fecha de nacimiento (mayor de 18 años) son obligatorios; segundo nombre y segundo apellido, opcionales."
+            "description": "201. La cuenta (usuario, email, password) es obligatoria si el cargo da acceso al sistema; para los demás se ignora. El rol no se envía: sale del cargo (Administrador, Cajero, Bodeguero; Conductor y Repartidor → Repartidor). Vendedor y Ayudante no tienen cuenta. Si el DNI ya es de otra persona responde 422; para usarla sin cambiar sus datos, repita el DNI en confirmar_dni. Primer nombre, primer apellido y fecha de nacimiento (mayor de 18 años) son obligatorios; segundo nombre y segundo apellido, opcionales."
           },
           "response": [
             {
@@ -5487,7 +5479,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"dni\": \"0601199900111\",\n    \"primer_nombre\": \"Pedro\",\n    \"segundo_nombre\": null,\n    \"primer_apellido\": \"Gómez\",\n    \"segundo_apellido\": null,\n    \"fecha_nacimiento\": \"1995-04-12\",\n    \"sexo\": \"M\",\n    \"correo\": \"pedro.gomez@example.com\",\n    \"cargo_id\": 1,\n    \"crear_cuenta\": true,\n    \"usuario\": \"pgomez\",\n    \"email\": \"pgomez@ferreteria.example\",\n    \"password\": \"\",\n    \"password_confirmation\": \"\"\n}"
+              "raw": "{\n  \"dni\": \"0601199900111\",\n  \"primer_nombre\": \"Pedro\",\n  \"segundo_nombre\": null,\n  \"primer_apellido\": \"Gómez\",\n  \"segundo_apellido\": null,\n  \"fecha_nacimiento\": \"1995-04-12\",\n  \"sexo\": \"M\",\n  \"correo\": \"pedro.gomez@example.com\",\n  \"cargo_id\": 1,\n  \"usuario\": \"pgomez\",\n  \"email\": \"pgomez@ferreteria.example\",\n  \"password\": \"\",\n  \"password_confirmation\": \"\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/empleados/1",

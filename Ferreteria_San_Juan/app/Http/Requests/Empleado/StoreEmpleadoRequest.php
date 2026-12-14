@@ -14,7 +14,7 @@ use Illuminate\Validation\Rules\Password;
 
 /**
  * Registrar un empleado (web y API): datos de la persona, cargo, fecha de
- * contratación y, si se pide, su cuenta de acceso (usuario, correo y
+ * contratación y, si el cargo da acceso al sistema, su cuenta (obligatoria: usuario, correo y
  * contraseña). El rol no se elige: sale del cargo (config/permisos.php,
  * rol_por_cargo); los cargos sin rol (Vendedor, Ayudante) no tienen cuenta. Si el DNI ya es de una persona registrada (por
  * ejemplo, un cliente), hay que confirmarlo enviando ese mismo DNI en
@@ -43,7 +43,9 @@ class StoreEmpleadoRequest extends FormRequest
                 $limpio[$campo] = mb_strtolower($limpio[$campo]);
             }
         }
-        $this->merge($limpio + ['crear_cuenta' => $this->boolean('crear_cuenta'), 'rol_id' => $this->rolDelCargo()]);
+        // La cuenta no se elige: es obligatoria para los cargos con rol y no existe para los demás.
+        $rol = $this->rolDelCargo();
+        $this->merge($limpio + ['crear_cuenta' => $rol !== null, 'rol_id' => $rol]);
     }
 
     /** Id del rol que corresponde al cargo elegido, o null si ese cargo no tiene cuenta. */
@@ -67,10 +69,10 @@ class StoreEmpleadoRequest extends FormRequest
         return null;
     }
 
-    /** ¿Se validan los datos de cuenta? */
+    /** ¿Se validan los datos de cuenta? Sí, si el cargo da acceso al sistema. */
     protected function conCuenta(): bool
     {
-        return $this->boolean('crear_cuenta');
+        return $this->input('rol_id') !== null;
     }
 
     /** ¿Se confirmó usar la persona ya registrada con este DNI? Entonces sus datos no se piden. */

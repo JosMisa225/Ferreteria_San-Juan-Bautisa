@@ -9,7 +9,7 @@ use Illuminate\Validation\Rules\Password;
 /**
  * Editar un empleado. El DNI no puede ser el de otra persona. Si ya tiene
  * cuenta, se editan sus datos (la contraseña vacía se conserva); si no la
- * tiene, puede crearse marcando crear_cuenta. La fecha de contratación no cambia.
+ * tiene y su cargo da acceso, se le pide crearla. La fecha de contratación no cambia.
  */
 class UpdateEmpleadoRequest extends StoreEmpleadoRequest
 {

@@ -1,7 +1,7 @@
 {{--
     Campos compartidos por crear y editar, en tres secciones. La existencia no se edita aquí: cambia con
     compras, ventas y ajustes (Kardex). Al crear, elegir la categoría sugiere el código (HE-0005) con
-    resources/js/producto-form.js; si se deja vacío, el servidor asigna el siguiente de la categoría.
+    resources/js/producto-form.js (solo para mostrarlo): el servidor lo asigna al guardar y no se edita a mano.
 --}}
 @php
     $nuevo = ! $producto->exists;
@@ -10,7 +10,8 @@
     $obligatorio = '<span class="text-red-600" aria-hidden="true">*</span>';
 @endphp
 
-<div class="grid items-start gap-5 lg:grid-cols-3" @if ($nuevo) data-form-producto data-url-codigo="{{ route('productos.siguiente-codigo') }}" @endif>
+<div class="grid items-start gap-5 lg:grid-cols-3" data-form-producto data-url-codigo="{{ route('productos.siguiente-codigo') }}"
+     data-categoria-original="{{ $producto->categoria_id }}" data-codigo-original="{{ $producto->codigo }}">
     <div class="space-y-5 lg:col-span-2">
         {{-- 1. Información general --}}
         <x-seccion titulo="Información general" icono="documento" descripcion="Cómo se identifica el producto en ventas, compras y cotizaciones.">
@@ -29,15 +30,16 @@
                     @endcan
                 </div>
 
+                {{-- El código no se escribe: sale de la categoría (HE-0005) y lo asigna el servidor al guardar. --}}
                 <div>
-                    <label for="codigo" class="etiqueta">Código @unless ($nuevo){!! $obligatorio !!}@endunless</label>
-                    <input id="codigo" name="codigo" type="text" maxlength="30" @required(! $nuevo)
-                           value="{{ old('codigo', $producto->codigo) }}" class="campo font-mono uppercase placeholder:font-sans placeholder:normal-case"
-                           @if ($nuevo) placeholder="Elija primero la categoría" aria-describedby="codigo-ayuda" @endif {!! $invalido('codigo') !!}>
-                    @if ($nuevo)
-                        <p id="codigo-ayuda" data-codigo-ayuda class="ayuda">Se genera según la categoría (ej. HE-0005). Puede cambiarlo.</p>
-                    @endif
-                    @error('codigo')<p id="codigo-error" class="campo-error">{{ $message }}</p>@enderror
+                    <p class="etiqueta" id="codigo-titulo">Código</p>
+                    <p class="campo flex items-center gap-2 bg-superficie-2 font-mono" aria-labelledby="codigo-titulo" aria-describedby="codigo-ayuda">
+                        <x-icono nombre="candado" class="size-4 shrink-0 text-tinta-suave" />
+                        <span data-codigo-valor>{{ $producto->codigo ?: '—' }}</span>
+                    </p>
+                    <p id="codigo-ayuda" data-codigo-ayuda class="ayuda" aria-live="polite">
+                        {{ $nuevo ? 'Se asigna según la categoría al guardar.' : 'Fijo. Solo cambia si cambia la categoría.' }}
+                    </p>
                 </div>
 
                 <div class="sm:col-span-2">
@@ -130,7 +132,7 @@
                 <select id="estado_producto_id" name="estado_producto_id" required class="campo" {!! $invalido('estado_producto_id') !!}>
                     <option value="">Seleccione…</option>
                     @foreach ($estados as $opcion)
-                        <option value="{{ $opcion->id }}" @selected(old('estado_producto_id', $producto->estado_producto_id) == $opcion->id)>{{ $opcion->nombre }}</option>
+                        <option value="{{ $opcion->id }}" @selected(old('estado_producto_id', $producto->estado_producto_id ?? ($nuevo && $opcion->nombre === 'Activo' ? $opcion->id : null)) == $opcion->id)>{{ $opcion->nombre }}</option>
                     @endforeach
                 </select>
                 @error('estado_producto_id')<p id="estado_producto_id-error" class="campo-error">{{ $message }}</p>@enderror

@@ -95,7 +95,7 @@ class VentaService
 
             if ($cotizacion) {
                 $cotizacion->update([
-                    'estado_cotizacion_id' => EstadoCotizacion::where('nombre', Cotizacion::CONVERTIDA)->firstOrFail()->id,
+                    'estado_cotizacion_id' => EstadoCotizacion::where('nombre', Cotizacion::VENDIDA)->firstOrFail()->id,
                 ]);
             }
 

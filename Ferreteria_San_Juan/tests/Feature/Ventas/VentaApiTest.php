@@ -126,7 +126,7 @@ class VentaApiTest extends TestCase
         $this->assertSame($this->cliente->id, $data['cliente']['id']);
         $this->assertSame('510.00', $data['subtotal']); // 3×170 (precio cotizado)
         $this->assertSame('586.50', $data['total']);
-        $this->assertSame('Convertida', $cotizacion->fresh()->estado->nombre);
+        $this->assertSame('Vendida', $cotizacion->fresh()->estado->nombre);
         $this->assertSame('7.00', $this->existencia($this->martillo));
 
         // Una cotización se convierte una sola vez.

@@ -33,24 +33,13 @@ class StoreProductoRequest extends FormRequest
         return Rule::exists($tabla, 'id')->whereNull('deleted_at');
     }
 
-    /** El código se guarda en mayúsculas y sin espacios a los lados: he-001 y HE-001 son el mismo. */
-    protected function prepareForValidation(): void
-    {
-        if (is_string($this->input('codigo'))) {
-            $this->merge(['codigo' => strtoupper(trim($this->input('codigo')))]);
-        }
-    }
-
     /**
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            // unique también considera productos en la papelera.
-            // Código interno: letras, números y guiones, sin espacios (HE-0001).
-            // Al crear es opcional: vacío, el servidor usa el siguiente de la categoría.
-            'codigo' => [$this->productoId() ? 'required' : 'nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/', Rule::unique('productos', 'codigo')->ignore($this->productoId())],
+            // El código no se recibe: lo asigna el servidor según la categoría (ProductoService).
             'nombre' => ['required', 'string', 'min:3', 'max:150', 'regex:/\p{L}/u'],
             'descripcion' => ['nullable', 'string', 'max:5000'],
             'categoria_id' => ['required', 'integer', $this->activo('categorias')],
@@ -73,7 +62,6 @@ class StoreProductoRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'codigo' => 'código',
             'nombre' => 'nombre',
             'descripcion' => 'descripción',
             'categoria_id' => 'categoría',
@@ -94,9 +82,7 @@ class StoreProductoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'codigo.regex' => 'El código solo admite letras, números y guiones, sin espacios (ej. HE-0001).',
             'nombre.regex' => 'El nombre del producto debe llevar letras.',
-            'codigo.unique' => 'Ya existe un producto con este código (revise también la papelera).',
             'imagen.mimes' => 'La foto debe ser JPG, PNG o WebP.',
             'imagen.max' => 'La foto no puede pesar más de 2 MB.',
         ];

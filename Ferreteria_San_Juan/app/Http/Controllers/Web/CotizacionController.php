@@ -99,7 +99,7 @@ class CotizacionController extends Controller
 
         return view('cotizaciones.edit', [
             'cotizacion' => $cotizacion,
-            'estados' => EstadoCotizacion::where('nombre', '!=', Cotizacion::CONVERTIDA)->orderBy('id')->get(['id', 'nombre']),
+            'estados' => EstadoCotizacion::where('nombre', '!=', Cotizacion::VENDIDA)->orderBy('id')->get(['id', 'nombre']),
         ]);
     }
 

@@ -68,7 +68,7 @@ class CotizacionService
     {
         DB::transaction(function () use ($id) {
             $cotizacion = Cotizacion::with('estado')->lockForUpdate()->findOrFail($id);
-            if ($cotizacion->estado?->nombre === Cotizacion::CONVERTIDA) {
+            if ($cotizacion->estado?->nombre === Cotizacion::VENDIDA) {
                 throw ValidationException::withMessages([
                     'cotizacion' => 'No se puede eliminar una cotización convertida en venta.',
                 ]);

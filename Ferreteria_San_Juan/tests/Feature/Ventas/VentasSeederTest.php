@@ -36,7 +36,7 @@ class VentasSeederTest extends TestCase
         $this->assertSame(13, Venta::count()); // 10 + las 3 que generan los pedidos entregados de PedidosSeeder
         $this->assertSame(3, Venta::whereNull('cliente_id')->count());
         $this->assertSame(3, Venta::whereNotNull('cotizacion_id')->count());
-        $this->assertSame(3, Cotizacion::whereHas('estado', fn ($q) => $q->where('nombre', 'Convertida'))->count());
+        $this->assertSame(3, Cotizacion::whereHas('estado', fn ($q) => $q->where('nombre', 'Vendida'))->count());
         $this->assertSame(1, Venta::whereHas('estado', fn ($q) => $q->where('nombre', 'Anulada'))->count());
         $this->assertSame(13, Factura::count());
         $this->assertSame(13, Factura::max('correlativo'));

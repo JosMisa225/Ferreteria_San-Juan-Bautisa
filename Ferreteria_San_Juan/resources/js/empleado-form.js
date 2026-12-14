@@ -1,6 +1,7 @@
-// Formulario de empleados: la cuenta de acceso solo aparece para los cargos
-// que tienen rol (Administrador, Cajero, Bodeguero, Conductor, Repartidor), y
-// el rol se muestra según el cargo. Sin JavaScript, el servidor lo valida igual.
+// Formulario de empleados: la cuenta de acceso solo aparece (y es obligatoria)
+// para los cargos con rol (Administrador, Cajero, Bodeguero, Conductor,
+// Repartidor); el rol se muestra según el cargo. Sin JavaScript el servidor
+// aplica la misma regla.
 export function iniciarEmpleado(form) {
     const cargo = form.querySelector('#cargo_id');
     const cuenta = form.querySelector('[data-cuenta]');
@@ -15,13 +16,11 @@ export function iniciarEmpleado(form) {
         const elegido = Boolean(opcion?.value);
         const sinAcceso = elegido && rol === '';
         // Una cuenta que ya existe se sigue mostrando: el servidor avisa que debe darse de baja.
-        cuenta.hidden = sinAcceso && !tieneCuenta;
+        const oculta = tieneCuenta ? false : !elegido || sinAcceso;
+        cuenta.hidden = oculta;
+        cuenta.disabled = oculta; // sus campos no se envían ni se validan en el navegador
         if (aviso) aviso.hidden = !sinAcceso;
         if (rolTexto) rolTexto.textContent = elegido ? (rol || '—') : 'Según el cargo';
-        if (cuenta.hidden) {
-            const check = cuenta.querySelector('input[type=checkbox][name=crear_cuenta]');
-            if (check) check.checked = false;
-        }
     }
 
     cargo.addEventListener('change', actualizar);

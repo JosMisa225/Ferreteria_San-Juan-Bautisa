@@ -28,10 +28,8 @@ class ProductoService
             // «imagen» no es fillable: solo este servicio la asigna.
             return DB::transaction(function () use ($datos, $foto) {
                 $campos = $this->campos($datos);
-                if (blank($campos['codigo'] ?? null)) {
-                    // lockForUpdate: dos registros a la vez no reciben el mismo número.
-                    $campos['codigo'] = Categoria::lockForUpdate()->findOrFail($campos['categoria_id'])->siguienteCodigo();
-                }
+                // El código siempre sale de la categoría; lockForUpdate: dos registros a la vez no reciben el mismo número.
+                $campos['codigo'] = Categoria::lockForUpdate()->findOrFail($campos['categoria_id'])->siguienteCodigo();
                 $producto = new Producto($campos);
                 $producto->imagen = $foto;
                 $producto->save();
@@ -56,6 +54,11 @@ class ProductoService
                 $producto = Producto::lockForUpdate()->findOrFail($id);
                 $anterior = $producto->imagen;
                 $producto->fill($this->campos($datos));
+                // Con otra categoría (o un código que no es de la suya) recibe el siguiente de su categoría.
+                $categoria = Categoria::lockForUpdate()->findOrFail($producto->categoria_id);
+                if ($producto->isDirty('categoria_id') || ! $categoria->esCodigoPropio($producto->codigo)) {
+                    $producto->codigo = $categoria->siguienteCodigo();
+                }
                 if ($nueva || ! empty($datos['quitar_imagen'])) {
                     $producto->imagen = $nueva;
                 }
@@ -78,7 +81,7 @@ class ProductoService
     /** Campos del producto sin la foto, que se maneja aparte. */
     private function campos(array $datos): array
     {
-        return Arr::except($datos, ['imagen', 'quitar_imagen']);
+        return Arr::except($datos, ['imagen', 'quitar_imagen', 'codigo']);
     }
 
     private function guardarFoto(?UploadedFile $archivo): ?string

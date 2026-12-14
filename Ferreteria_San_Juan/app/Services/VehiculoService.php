@@ -27,15 +27,16 @@ class VehiculoService
     }
 
     /**
-     * Reemplazo completo: el año y el color omitidos quedan vacíos.
+     * Solo cambian la placa y el color (omitido, queda vacío).
      *
-     * @param  array{tipo_vehiculo_id?:int,marca:string,modelo:string,placa:string,anio?:int|null,color?:string|null}  $datos
+     * @param  array{placa:string,color?:string|null}  $datos
      */
     public function actualizar(int $id, array $datos): Vehiculo
     {
         return DB::transaction(function () use ($id, $datos) {
             $vehiculo = Vehiculo::lockForUpdate()->findOrFail($id);
-            $vehiculo->update($this->campos($datos));
+            // Solo placa y color: tipo, marca, modelo y año quedan como se registraron.
+            $vehiculo->update(['placa' => $datos['placa'], 'color' => $datos['color'] ?? null]);
 
             return $vehiculo->load(self::RELACIONES);
         });

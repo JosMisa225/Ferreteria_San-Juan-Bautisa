@@ -21,8 +21,8 @@
                 <button type="button" onclick="window.print()" class="btn btn-primario"><x-icono nombre="documento" /> Imprimir</button>
             </div>
         </div>
-        @if ($vencida || in_array($estado, ['Rechazada', 'Vencida', 'Convertida'], true))
-            <p class="aviso-atencion mt-3" role="status">Esta cotización está {{ $vencida && $estado !== 'Convertida' ? 'vencida' : mb_strtolower($estado) }}: revise antes de enviarla.</p>
+        @if ($vencida || in_array($estado, ['Rechazada', 'Vencida', 'Vendida'], true))
+            <p class="aviso-atencion mt-3" role="status">Esta cotización está {{ $vencida && $estado !== 'Vendida' ? 'vencida' : mb_strtolower($estado) }}: revise antes de enviarla.</p>
         @endif
     </div>
 

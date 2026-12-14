@@ -85,16 +85,17 @@ class ProductoWebTest extends TestCase
             ->post('/productos', $this->datosProducto())
             ->assertRedirect()
             ->assertSessionHas('status');
-        $producto = Producto::where('codigo', 'HER-001')->firstOrFail();
+        $producto = Producto::where('codigo', 'HE-0001')->firstOrFail();
         $this->assertSame($this->usuario->id, $producto->created_by);
 
         $this->actingAs($this->usuario)->get("/productos/{$producto->id}")->assertOk()->assertSee('Martillo de uña');
-        $this->actingAs($this->usuario)->get("/productos/{$producto->id}/edit")->assertOk()->assertSee('HER-001');
+        $this->actingAs($this->usuario)->get("/productos/{$producto->id}/edit")->assertOk()->assertSee('HE-0001')->assertDontSee('name="codigo"', false);
 
         $this->actingAs($this->usuario)
             ->put("/productos/{$producto->id}", $this->datosProducto(['nombre' => 'Martillo grande']))
             ->assertRedirect(route('productos.show', $producto->id));
         $this->assertSame('Martillo grande', $producto->fresh()->nombre);
+        $this->assertSame('HE-0001', $producto->fresh()->codigo, 'el código no cambia al editar con la misma categoría');
 
         $this->actingAs($this->usuario)->delete("/productos/{$producto->id}")->assertRedirect(route('productos.index'));
         $this->assertSoftDeleted($producto);

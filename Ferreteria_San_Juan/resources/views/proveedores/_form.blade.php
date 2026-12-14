@@ -62,27 +62,19 @@
 </fieldset>
 
 @php
-    $marcasElegidas = collect(old('marcas', $proveedor->exists ? $proveedor->marcas->pluck('id')->all() : []))->map(fn ($id) => (int) $id);
+    // Marcas elegidas: las que vuelven con error o las que ya distribuye.
+    $idsMarcas = old('marcas', $proveedor->exists ? $proveedor->marcas->pluck('id')->all() : []);
+    $marcasElegidas = \App\Models\Marca::whereIn('id', array_filter((array) $idsMarcas))->orderBy('nombre')->get()
+        ->map(fn ($m) => ['id' => $m->id, 'texto' => $m->nombre])->all();
 @endphp
-<fieldset>
-    <legend class="etiqueta">Marcas que distribuye <span class="font-normal text-tinta-suave">(opcional)</span></legend>
-    @if ($marcas->isEmpty())
-        <p class="text-sm text-tinta-suave">Todavía no hay marcas registradas.</p>
-    @else
-        <div class="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach ($marcas as $marca)
-                <label class="flex min-h-11 cursor-pointer items-center gap-2">
-                    <input type="checkbox" name="marcas[]" value="{{ $marca->id }}" class="size-4 accent-marca"
-                           @checked($marcasElegidas->contains($marca->id))>
-                    {{ $marca->nombre }}
-                </label>
-            @endforeach
-        </div>
-    @endif
+<div class="border-t border-linea pt-4">
+    <label for="buscar-marca" class="etiqueta">Marcas que distribuye <span class="font-normal text-tinta-suave">(opcional)</span></label>
+    <x-seleccion-multiple name="marcas" id="buscar-marca" :url="route('buscar.marcas')" :elegidos="$marcasElegidas"
+                          placeholder="Escriba la marca para agregarla" vacio="Ninguna marca elegida."
+                          :error="$errors->first('marcas.*')" />
     @can('usar', 'marcas.create')
         <a href="{{ route('marcas.create') }}" class="enlace mt-1 inline-flex min-h-11 items-center gap-1 text-sm" target="_blank"><x-icono nombre="mas" class="size-4!" /> Registrar una marca nueva</a>
     @endcan
-    @error('marcas.*')<p class="campo-error">{{ $message }}</p>@enderror
-</fieldset>
+</div>
 </div>
 </x-seccion>
