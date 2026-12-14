@@ -39,9 +39,15 @@ class RutaWebTest extends TestCase
         $this->assertSame(2, $ruta->personal()->count());
 
         $this->get(route('rutas.show', $ruta->id))->assertOk()->assertSee('Iniciar ruta')->assertSee('RUT-000001');
-        // Al editar, su propia ruta no la marca como ocupada; en otra nueva del mismo día sí.
-        $this->get(route('rutas.edit', $ruta->id))->assertOk()->assertSee('Zona norte')->assertDontSee('ocupado en');
-        $this->get(route('rutas.create'))->assertSee('ocupado en RUT-000001');
+        // Al editar, lo suyo sigue en las listas; en otra ruta nueva del mismo día solo aparece lo libre.
+        $this->get(route('rutas.edit', $ruta->id))->assertOk()->assertSee('Zona norte')->assertDontSee('ocupado en')
+            ->assertSee('<option value="'.$this->camion->id.'" selected', false)
+            ->assertSee('<option value="'.$this->rosa->id.'" selected', false)
+            ->assertSee('<option value="'.$this->kevin->id.'" data-texto', false);
+        $this->get(route('rutas.create'))->assertOk()->assertDontSee('ocupado en')
+            ->assertDontSee('<option value="'.$this->camion->id.'"', false)->assertSee('<option value="'.$this->pickup->id.'"', false)
+            ->assertDontSee('<option value="'.$this->rosa->id.'"', false)->assertSee('<option value="'.$this->marvin->id.'"', false)
+            ->assertDontSee('<option value="'.$this->kevin->id.'" data-texto', false)->assertSee('<option value="'.$this->elvin->id.'" data-texto', false);
         $this->getJson(route('rutas.disponibilidad', ['fecha' => today()->addDay()->toDateString()]))->assertOk()
             ->assertJsonPath('data.vehiculos.0.ocupado', null);
         $this->put(route('rutas.update', $ruta->id), $this->datos(['observacion' => 'Zona este']))

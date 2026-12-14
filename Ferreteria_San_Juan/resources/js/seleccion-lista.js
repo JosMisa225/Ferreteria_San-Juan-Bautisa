@@ -53,11 +53,11 @@ function agregar(caja, opcion) {
 export function reemplazarOpciones(caja, items) {
     const { select } = partes(caja);
     const placeholder = select.dataset.placeholder ?? select.options[0].textContent;
-    select.replaceChildren(new Option(placeholder, ''), ...items.map(item => {
-        const opcion = new Option(item.texto + (item.detalle ? ` · ${item.detalle}` : '') + (item.ocupado ? ` — ocupado en ${item.ocupado}` : ''), item.id);
+    // Solo se ofrecen los libres; uno ya elegido y ocupado se queda como etiqueta y se marca abajo.
+    select.replaceChildren(new Option(placeholder, ''), ...items.filter(item => !item.ocupado).map(item => {
+        const opcion = new Option(item.texto + (item.detalle ? ` · ${item.detalle}` : ''), item.id);
         opcion.dataset.texto = item.texto;
         opcion.dataset.grupo = item.grupo ?? '';
-        if (item.ocupado) opcion.dataset.ocupado = item.ocupado;
         return opcion;
     }));
     const porId = new Map(items.map(item => [String(item.id), item]));

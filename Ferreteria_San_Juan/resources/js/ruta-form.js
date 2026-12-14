@@ -1,5 +1,5 @@
 // Formulario de rutas: al cambiar la fecha pide al servidor qué vehículos y empleados están libres ese día
-// y vuelve a dibujar las listas. Lo elegido NUNCA se borra: si quedó ocupado se marca y se avisa (el
+// y vuelve a dibujar las listas solo con los libres. Lo elegido NUNCA se borra: si quedó ocupado se marca y se avisa (el
 // servidor lo rechaza al guardar, y así nadie pierde el vehículo o el personal ya asignado sin pedirlo).
 import { reemplazarOpciones } from './seleccion-lista';
 
@@ -17,13 +17,13 @@ export function iniciarRuta(form) {
     /** Vuelve a llenar un select conservando lo elegido; devuelve su nombre si quedó ocupado. */
     function llenarSelect(select, items, conDetalle = false) {
         const elegido = select.value;
-        const opciones = items.map(item => {
+        const visibles = items.filter(item => !item.ocupado || String(item.id) === elegido);
+        const opciones = visibles.map(item => {
             const texto = conDetalle && item.detalle ? `${item.texto} (${item.detalle})` : item.texto;
-            const opcion = new Option(etiqueta({ ...item, texto }), item.id);
-            opcion.disabled = Boolean(item.ocupado) && String(item.id) !== elegido;
-            return opcion;
+            return new Option(etiqueta({ ...item, texto }), item.id);
         });
-        select.replaceChildren(new Option(select.dataset.vacio ?? '— Seleccione —', ''), ...opciones);
+        const vacio = visibles.length ? '— Seleccione —' : '— Ninguno libre ese día —';
+        select.replaceChildren(new Option(vacio, ''), ...opciones);
         select.value = elegido;
         const sigue = items.find(item => String(item.id) === elegido);
         return sigue?.ocupado ? sigue.texto : null;
