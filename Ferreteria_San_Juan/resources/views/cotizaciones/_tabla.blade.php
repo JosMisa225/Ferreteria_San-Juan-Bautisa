@@ -35,16 +35,18 @@
                         <td>
                             <div class="acciones">
                                 @if ($papelera)
-                                    <form method="POST" action="{{ route('cotizaciones.restore', $cotizacion->id) }}">
-                                        @csrf
-                                        <button type="submit" class="btn btn-secundario btn-restaurar"><x-icono nombre="restaurar" class="size-4" /> Restaurar</button>
-                                    </form>
+                                    @can('usar', 'cotizaciones.restore')
+                                        <form method="POST" action="{{ route('cotizaciones.restore', $cotizacion->id) }}">
+                                            @csrf
+                                            <button type="submit" class="btn btn-secundario btn-restaurar"><x-icono nombre="restaurar" class="size-4" /> Restaurar</button>
+                                        </form>
+                                    @endcan
                                 @else
                                     <a href="{{ route('cotizaciones.show', $cotizacion->id) }}" class="btn-icono" title="Ver"><x-icono nombre="ojo" /><span class="sr-only">Ver</span></a>
                                     @if ($cotizacion->esPendiente())
                                         <a href="{{ route('cotizaciones.edit', $cotizacion->id) }}" class="btn-icono hover:text-marca" title="Editar"><x-icono nombre="lapiz" /><span class="sr-only">Editar</span></a>
                                     @endif
-                                    @if ($cotizacion->estado?->nombre !== 'Convertida')
+                                    @if ($cotizacion->estado?->nombre !== 'Convertida' && auth()->user()->can('usar', 'cotizaciones.destroy'))
                                         <form method="POST" action="{{ route('cotizaciones.destroy', $cotizacion->id) }}"
                                               onsubmit="return confirm('¿Enviar la cotización {{ $cotizacion->codigo }} a la papelera?')">
                                             @csrf

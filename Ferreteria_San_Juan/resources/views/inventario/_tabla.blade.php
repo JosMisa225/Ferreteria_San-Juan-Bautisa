@@ -48,11 +48,11 @@
                             <td class="text-right font-mono">{{ $num($movimiento->saldo) }}</td>
                         @endif
                         <td class="whitespace-nowrap">
-                            @if ($movimiento->compra_id)
+                            @if ($movimiento->compra_id && auth()->user()->can('usar', 'compras.show'))
                                 <a href="{{ route('compras.show', $movimiento->compra_id) }}" class="enlace">{{ $movimiento->origen() }}</a>
                             @elseif ($movimiento->venta_id && auth()->user()->can('usar', 'ventas.show'))
                                 <a href="{{ route('ventas.show', $movimiento->venta_id) }}" class="enlace">{{ $movimiento->origen() }}</a>
-                            @elseif ($movimiento->pedido_id)
+                            @elseif ($movimiento->pedido_id && auth()->user()->can('usar', 'pedidos.show'))
                                 <a href="{{ route('pedidos.show', $movimiento->pedido_id) }}" class="enlace">{{ $movimiento->origen() }}</a>
                             @else
                                 {{ $movimiento->origen() }}
@@ -62,15 +62,19 @@
                         <td>
                             <div class="acciones">
                                 @if ($papelera)
-                                    <form method="POST" action="{{ route('inventario.restore', $movimiento->id) }}"
-                                          onsubmit="return confirm('¿Restaurar este ajuste? Se aplicará de nuevo a la existencia.')">
-                                        @csrf
-                                        <button type="submit" class="btn btn-secundario btn-restaurar"><x-icono nombre="restaurar" class="size-4" /> Restaurar</button>
-                                    </form>
+                                    @can('usar', 'inventario.restore')
+                                        <form method="POST" action="{{ route('inventario.restore', $movimiento->id) }}"
+                                              onsubmit="return confirm('¿Restaurar este ajuste? Se aplicará de nuevo a la existencia.')">
+                                            @csrf
+                                            <button type="submit" class="btn btn-secundario btn-restaurar"><x-icono nombre="restaurar" class="size-4" /> Restaurar</button>
+                                        </form>
+                                    @endcan
                                 @else
                                     <a href="{{ route('inventario.show', $movimiento->id) }}" class="btn-icono" title="Ver"><x-icono nombre="ojo" /><span class="sr-only">Ver</span></a>
-                                    @if ($movimiento->esAjusteManual())
+                                    @if ($movimiento->esAjusteManual() && auth()->user()->can('usar', 'inventario.edit'))
                                         <a href="{{ route('inventario.edit', $movimiento->id) }}" class="btn-icono hover:text-marca" title="Editar"><x-icono nombre="lapiz" /><span class="sr-only">Editar</span></a>
+                                    @endif
+                                    @if ($movimiento->esAjusteManual() && auth()->user()->can('usar', 'inventario.destroy'))
                                         <form method="POST" action="{{ route('inventario.destroy', $movimiento->id) }}"
                                               onsubmit="return confirm('¿Enviar este ajuste a la papelera? Su efecto en la existencia se deshará.')">
                                             @csrf

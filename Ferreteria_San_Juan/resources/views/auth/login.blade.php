@@ -1,6 +1,8 @@
 {{--
-    Inicio de sesión. Página propia (no usa layouts.app): tarjeta flotante centrada de dos columnas.
-    Izquierda: identidad (azul marino, logo). Derecha: formulario (blanco).
+    Inicio de sesión. Página propia (no usa layouts.app): tarjeta centrada de dos paneles (máx. 960 px).
+    Izquierda: logo y una línea de descripción (azul marino). Derecha: formulario (blanco).
+    El aviso de «sesión cerrada» sale como notificación temporal (toast); los errores de acceso
+    se quedan dentro del formulario.
     La autenticación sigue igual: POST login.attempt con CSRF, LoginRequest y AuthController.
     resources/js/login.js agrega: ver contraseña, validación al salir del campo y estado de carga.
     Sin JavaScript el formulario funciona igual y el servidor valida.
@@ -22,44 +24,43 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-dvh bg-slate-100 font-login text-tinta antialiased [background-image:none]">
-    <div class="flex min-h-dvh flex-col items-center justify-center gap-5 px-4 py-6 sm:px-8 sm:py-12">
-    <div class="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-2">
+    @if (session('status'))
+        {{-- Toast: se cierra solo a los 5 s (resources/js/login.js) o con la X. Sin JS se queda visible. --}}
+        <div data-toast role="status" aria-live="polite"
+             class="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-lg border border-green-200 bg-white py-2.5 pr-2 pl-3 text-sm text-tinta shadow-lg transition-opacity duration-200 motion-reduce:transition-none sm:inset-x-auto sm:right-4">
+            <x-icono nombre="listo" class="size-5 shrink-0 text-green-700" />
+            <p class="flex-1">{{ session('status') }}</p>
+            <button type="button" data-cerrar-toast aria-label="Cerrar aviso"
+                    class="grid size-8 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-tinta">
+                <x-icono nombre="cerrar" class="size-4" />
+            </button>
+        </div>
+    @endif
 
-        {{-- Identidad (azul marino del logo): el logo grande. En celular solo el logo, arriba. --}}
-        <aside class="flex flex-col items-center justify-center gap-6 bg-logo px-6 py-6 text-center text-white sm:px-8 md:px-10 md:py-12">
+    <div class="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 py-6 sm:px-6">
+    <div class="grid w-full max-w-[960px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:min-h-[500px] md:grid-cols-[5fr_6fr]">
+
+        {{-- Identidad: logo y una línea. En celular solo el logo, arriba. --}}
+        <aside class="flex flex-col items-center justify-center gap-5 bg-logo px-6 py-6 text-center md:px-10 md:py-10">
             <img src="{{ asset('img/logo-azul.webp') }}" alt="{{ config('ferreteria.nombre') }}" width="1254" height="1254"
-                 class="h-auto w-36 sm:w-44 md:w-64 lg:w-72">
-            <div class="hidden md:block">
-                <h2 class="text-2xl font-semibold leading-tight tracking-tight lg:text-3xl">Sistema de gestión</h2>
-                <span class="mx-auto mt-4 block h-1 w-10 rounded-full bg-marca-viva" aria-hidden="true"></span>
-                <p class="mx-auto mt-4 max-w-xs leading-relaxed text-slate-300">Ventas, inventario, pedidos y reparto en un solo lugar.</p>
-            </div>
+                 class="h-auto w-32 sm:w-36 md:w-56">
+            <p class="hidden max-w-60 text-sm leading-relaxed text-slate-300 md:block">Ventas, inventario, pedidos y reparto en un solo lugar.</p>
         </aside>
 
         {{-- Formulario. --}}
-        <main id="contenido" class="flex flex-col bg-white px-6 py-8 text-tinta sm:px-10 md:px-10 md:py-12">
-            <div class="flex flex-1 items-center justify-center">
+        <main id="contenido" class="flex items-center justify-center bg-white px-6 py-8 sm:px-10 md:py-10">
                 <div class="w-full max-w-sm">
-                    <p class="inline-flex items-center gap-1.5 rounded-full border border-marca/25 bg-marca-suave px-3 py-1 text-xs font-medium text-marca-oscura">
-                        <x-icono nombre="escudo" class="size-4" /> Acceso exclusivo para empleados
-                    </p>
-                    <h1 class="mt-5 text-2xl font-semibold tracking-tight sm:text-3xl">Iniciar sesión</h1>
-                    <p class="mt-2 text-tinta-suave">Ingrese con el correo y la contraseña de su cuenta de empleado.</p>
-
-                    @if (session('status'))
-                        <p class="mt-6 flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-800" role="status">
-                            <x-icono nombre="listo" class="mt-px size-5" /> {{ session('status') }}
-                        </p>
-                    @endif
+                    <h1 class="text-2xl font-semibold tracking-tight">Iniciar sesión</h1>
+                    <p class="mt-1 text-sm text-tinta-suave">Use su correo y contraseña de empleado.</p>
 
                     @if ($errorCredenciales)
-                        <div class="mt-6 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800" role="alert" id="credenciales-error">
-                            <x-icono nombre="alerta" class="mt-px size-5" />
-                            <p><span class="font-semibold">El correo o la contraseña no son correctos.</span> Revíselos e intente de nuevo. Si su cuenta fue desactivada, consulte al administrador.</p>
+                        <div class="mt-5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800" role="alert" id="credenciales-error">
+                            <x-icono nombre="alerta" class="mt-px size-5 shrink-0" />
+                            <p>El correo o la contraseña no son correctos.</p>
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('login.attempt') }}" class="mt-8 space-y-5" novalidate data-form-login>
+                    <form method="POST" action="{{ route('login.attempt') }}" class="mt-6 space-y-4" novalidate data-form-login>
                         @csrf
 
                         <div data-campo-login>
@@ -68,8 +69,8 @@
                                 <x-icono nombre="correo" class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
                                 <input id="email" name="email" type="email" inputmode="email" value="{{ old('email') }}"
                                        required maxlength="255" autocomplete="username" autocapitalize="none" spellcheck="false"
-                                       @if (! $errorClave) autofocus @endif placeholder="usuario@ferreteria.hn"
-                                       class="peer h-12 w-full rounded-lg border border-linea-fuerte bg-white pr-3 pl-11 text-base text-tinta transition-colors duration-150 placeholder:text-slate-400 hover:border-slate-400 focus:border-marca-viva focus:ring-3 focus:ring-marca-viva/25 focus:outline-none aria-invalid:border-red-600 aria-invalid:ring-2 aria-invalid:ring-red-600/20 aria-invalid:focus:ring-red-600/25 motion-reduce:transition-none"
+                                       @if (! $errorClave) autofocus @endif placeholder="nombre@ferreteria.hn"
+                                       class="peer h-11 w-full rounded-lg border border-linea-fuerte bg-white pr-3 pl-11 text-base text-tinta transition-colors duration-150 placeholder:text-slate-400 hover:border-slate-400 focus:border-marca-viva focus:ring-3 focus:ring-marca-viva/25 focus:outline-none aria-invalid:border-red-600 aria-invalid:ring-2 aria-invalid:ring-red-600/20 aria-invalid:focus:ring-red-600/25 motion-reduce:transition-none"
                                        aria-describedby="email-error"
                                        @if ($errorCorreo || $errorCredenciales) aria-invalid="true" @endif>
                             </div>
@@ -84,7 +85,7 @@
                                 <x-icono nombre="candado" class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-400" />
                                 <input id="password" name="password" type="password" required maxlength="255" autocomplete="current-password"
                                        @if ($errorClave) autofocus @endif
-                                       class="h-12 w-full rounded-lg border border-linea-fuerte bg-white pr-12 pl-11 text-base text-tinta transition-colors duration-150 hover:border-slate-400 focus:border-marca-viva focus:ring-3 focus:ring-marca-viva/25 focus:outline-none aria-invalid:border-red-600 aria-invalid:ring-2 aria-invalid:ring-red-600/20 aria-invalid:focus:ring-red-600/25 motion-reduce:transition-none"
+                                       class="h-11 w-full rounded-lg border border-linea-fuerte bg-white pr-12 pl-11 text-base text-tinta transition-colors duration-150 hover:border-slate-400 focus:border-marca-viva focus:ring-3 focus:ring-marca-viva/25 focus:outline-none aria-invalid:border-red-600 aria-invalid:ring-2 aria-invalid:ring-red-600/20 aria-invalid:focus:ring-red-600/25 motion-reduce:transition-none"
                                        aria-describedby="password-error password-mayus"
                                        @if ($errorClave) aria-invalid="true" @endif>
                                 {{-- Solo se muestra con JavaScript (sin él no serviría). --}}
@@ -101,7 +102,7 @@
                         </div>
 
                         <button type="submit" data-entrar
-                                class="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-marca px-4 text-base font-semibold text-white transition-colors duration-150 hover:bg-marca-oscura disabled:cursor-wait disabled:opacity-80 motion-reduce:transition-none">
+                                class="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-marca px-4 text-base font-semibold text-white transition-colors duration-150 hover:bg-marca-oscura disabled:cursor-wait disabled:opacity-80 motion-reduce:transition-none">
                             <svg data-cargando class="hidden size-5 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3" />
                                 <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
@@ -111,19 +112,11 @@
                         <p data-estado-envio class="sr-only" aria-live="polite"></p>
                     </form>
 
-                    <p class="mt-8 border-t border-linea pt-6 text-sm text-tinta-suave">
-                        ¿Olvidó su contraseña o no puede entrar? Pídale al administrador del sistema que la restablezca.
-                    </p>
+                    <p class="mt-5 text-center text-sm text-tinta-suave">¿Olvidó su contraseña? Consulte al administrador.</p>
                 </div>
-            </div>
-
         </main>
     </div>
-        <footer class="flex w-full max-w-4xl flex-wrap justify-center gap-x-2 gap-y-1 px-2 text-center text-xs text-slate-600">
-            <span>© {{ now()->year }} {{ config('ferreteria.nombre') }}</span>
-            <span aria-hidden="true" class="hidden sm:inline">·</span>
-            <span>Uso interno · La sesión se cierra al cerrar el navegador</span>
-        </footer>
+        <footer class="text-center text-xs text-slate-500">© {{ now()->year }} {{ config('ferreteria.nombre') }}</footer>
     </div>
 </body>
 </html>

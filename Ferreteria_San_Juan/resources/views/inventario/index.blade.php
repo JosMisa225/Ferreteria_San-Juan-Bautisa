@@ -4,8 +4,10 @@
 
 @section('content')
     <x-encabezado titulo="Kardex de inventario" descripcion="Entradas, salidas y ajustes de existencia de cada producto.">
-        <a href="{{ route('inventario.create', array_filter(['producto_id' => $filtros['producto_id'] ?? null])) }}"
-           class="btn btn-primario"><x-icono nombre="mas" /> Nuevo ajuste</a>
+        @can('usar', 'inventario.create')
+            <a href="{{ route('inventario.create', array_filter(['producto_id' => $filtros['producto_id'] ?? null])) }}"
+               class="btn btn-primario"><x-icono nombre="mas" /> Nuevo ajuste</a>
+        @endcan
     </x-encabezado>
 
     @error('movimiento')
@@ -60,7 +62,7 @@
             <div class="col-span-full flex flex-wrap items-center gap-2">
                 <button type="submit" class="btn btn-secundario">Buscar</button>
                 <a href="{{ route('inventario.index') }}" data-list-clear class="btn btn-secundario">Limpiar</a>
-                <x-ver-eliminados :filtros="$filtros" />
+                <x-ver-eliminados :filtros="$filtros" permiso="inventario.restore" />
             </div>
         </form>
 

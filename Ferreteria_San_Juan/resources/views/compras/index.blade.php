@@ -4,7 +4,9 @@
 
 @section('content')
     <x-encabezado titulo="Compras" descripcion="Entradas de mercadería de los proveedores.">
-        <a href="{{ route('compras.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nueva compra</a>
+        @can('usar', 'compras.create')
+            <a href="{{ route('compras.create') }}" class="btn btn-primario"><x-icono nombre="mas" /> Nueva compra</a>
+        @endcan
     </x-encabezado>
 
     @error('compra')
@@ -41,7 +43,7 @@
             <div class="col-span-full flex flex-wrap items-center gap-2">
                 <button type="submit" class="btn btn-secundario">Buscar</button>
                 <a href="{{ route('compras.index') }}" data-list-clear class="btn btn-secundario">Limpiar</a>
-                <x-ver-eliminados :filtros="$filtros" />
+                <x-ver-eliminados :filtros="$filtros" permiso="compras.restore" />
             </div>
         </form>
 

@@ -18,12 +18,17 @@ return [
         // Atiende el mostrador: vende, cotiza, registra clientes y pedidos.
         // Los pedidos a domicilio los manda a bodega: no prepara ni asigna rutas.
         // Los de retiro en tienda (cosas pequeñas) sí puede prepararlos y entregarlos.
+        // No elimina ni restaura clientes, cotizaciones ni pedidos: un pedido se cancela
+        // (queda el motivo); la papelera es del Administrador.
         'Cajero' => [
             'ventas.index', 'ventas.show', 'ventas.factura', 'ventas.factura-pdf', 'ventas.create', 'ventas.store', // no edita, anula ni elimina
             'buscar.clientes', 'buscar.productos', 'buscar.catalogo', 'buscar.direcciones',
-            'cotizaciones.*', 'clientes.*', 'direcciones.*',
+            'cotizaciones.index', 'cotizaciones.show', 'cotizaciones.create', 'cotizaciones.store',
+            'cotizaciones.edit', 'cotizaciones.update', 'cotizaciones.imprimir', 'cotizaciones.pdf',
+            'clientes.index', 'clientes.show', 'clientes.create', 'clientes.store', 'clientes.edit', 'clientes.update',
+            'direcciones.*',
             'pedidos.index', 'pedidos.show', 'pedidos.catalogos', 'pedidos.create', 'pedidos.store', 'pedidos.edit', 'pedidos.update',
-            'pedidos.cancelar', 'pedidos.destroy', 'pedidos.restore',
+            'pedidos.cancelar',
             'pedidos.preparar', 'pedidos.regresar', 'pedidos.entregar', // solo retiro en tienda
             'productos.index', 'productos.show', 'productos.imagen',
             'rutas.index', 'rutas.show',
@@ -32,11 +37,17 @@ return [
 
         // Se queda en bodega: prepara pedidos, arma las rutas, las inicia y las
         // finaliza cuando el camión regresa. Entrega en tienda (arena, varilla).
+        // Recibe la mercadería (compras) y hace ajustes de inventario (merma,
+        // conteo): los registra y consulta, pero no los edita ni elimina.
         // Productos solo los consulta; vehículos también (no los registra).
+        // Las rutas las cancela; eliminarlas es del Administrador.
         'Bodeguero' => [
-            'buscar.productos', 'buscar.catalogo',
+            'buscar.productos', 'buscar.catalogo', 'buscar.proveedores',
             'productos.index', 'productos.show', 'productos.imagen',
-            'rutas.*',
+            'compras.index', 'compras.show', 'compras.create', 'compras.store',
+            'inventario.index', 'inventario.show', 'inventario.create', 'inventario.store',
+            'rutas.index', 'rutas.show', 'rutas.catalogos', 'rutas.disponibilidad', 'rutas.create', 'rutas.store',
+            'rutas.edit', 'rutas.update', 'rutas.iniciar', 'rutas.finalizar', 'rutas.cancelar',
             'vehiculos.index', 'vehiculos.show',
             'clientes.index', 'clientes.show',
             'pedidos.index', 'pedidos.show', 'pedidos.catalogos', 'pedidos.preparar', 'pedidos.regresar',

@@ -15,13 +15,17 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('compras.edit', $compra->id) }}" class="btn btn-primario">Editar</a>
-            <form method="POST" action="{{ route('compras.destroy', $compra->id) }}"
-                  onsubmit="return confirm('¿Enviar esta compra a la papelera? Su mercadería se restará del inventario.')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-peligro">Eliminar</button>
-            </form>
+            @can('usar', 'compras.edit')
+                <a href="{{ route('compras.edit', $compra->id) }}" class="btn btn-primario">Editar</a>
+            @endcan
+            @can('usar', 'compras.destroy')
+                <form method="POST" action="{{ route('compras.destroy', $compra->id) }}"
+                      onsubmit="return confirm('¿Enviar esta compra a la papelera? Su mercadería se restará del inventario.')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-peligro">Eliminar</button>
+                </form>
+            @endcan
         </div>
     </div>
 
@@ -30,7 +34,7 @@
             <dt class="text-sm text-tinta-suave">Proveedor</dt>
             <dd class="font-medium">
                 @if ($compra->proveedor)
-                    <a href="{{ route('proveedores.show', $compra->proveedor->id) }}" class="enlace">{{ $compra->proveedor->empresa?->razon_social }}</a>
+                    @can('usar', 'proveedores.show')<a href="{{ route('proveedores.show', $compra->proveedor->id) }}" class="enlace">{{ $compra->proveedor->empresa?->razon_social }}</a>@else{{ $compra->proveedor->empresa?->razon_social }}@endcan
                     @if ($compra->proveedor->trashed()) <span class="text-sm text-tinta-suave">(en la papelera)</span> @endif
                 @endif
             </dd>

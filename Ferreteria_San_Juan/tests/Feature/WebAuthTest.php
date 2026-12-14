@@ -28,7 +28,7 @@ class WebAuthTest extends TestCase
     public function test_login_indica_acceso_de_empleados_y_no_ofrece_registro(): void
     {
         $this->get('/login')->assertOk()
-            ->assertSee('Acceso exclusivo para empleados')
+            ->assertSee('Use su correo y contraseña de empleado.')
             ->assertSee('data-ver-clave', false)
             ->assertDontSee('Recordarme')
             ->assertDontSee('Registr');

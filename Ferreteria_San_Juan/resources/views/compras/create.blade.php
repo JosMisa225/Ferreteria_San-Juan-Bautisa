@@ -14,7 +14,7 @@
 
     @if (! \App\Models\Proveedor::exists())
         <p class="aviso-atencion mb-4">
-            No hay proveedores registrados. <a href="{{ route('proveedores.create') }}" class="underline">Registre uno</a> antes de la compra.
+            No hay proveedores registrados. @can('usar', 'proveedores.create')<a href="{{ route('proveedores.create') }}" class="underline">Registre uno</a> antes de la compra.@else Pídale al administrador que registre uno.@endcan
         </p>
     @endif
 

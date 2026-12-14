@@ -1,5 +1,6 @@
 // Inicio de sesión (auth/login.blade.php): ver u ocultar la contraseña, aviso de
-// Bloq Mayús, validación al salir de cada campo y estado de carga al enviar.
+// Bloq Mayús, validación al salir de cada campo, estado de carga al enviar y el
+// toast temporal de «sesión cerrada».
 // Solo ayuda al usuario: el servidor (LoginRequest) sigue validando todo.
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -93,4 +94,24 @@ export function iniciarLogin(form) {
         boton.querySelector('[data-cargando]').classList.add('hidden');
         boton.querySelector('[data-texto-boton]').textContent = 'Entrar';
     });
+}
+
+// Toast de aviso (p. ej. «Sesión cerrada correctamente.»): se va solo a los 5 s
+// o con su botón. Si el puntero o el foco están encima, espera a que salgan.
+export function iniciarToast(toast) {
+    let temporizador;
+    const cerrar = () => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.remove(), 200);
+    };
+    const programar = () => {
+        clearTimeout(temporizador);
+        temporizador = setTimeout(cerrar, 5000);
+    };
+    toast.querySelector('[data-cerrar-toast]').addEventListener('click', cerrar);
+    toast.addEventListener('mouseenter', () => clearTimeout(temporizador));
+    toast.addEventListener('mouseleave', programar);
+    toast.addEventListener('focusin', () => clearTimeout(temporizador));
+    toast.addEventListener('focusout', programar);
+    programar();
 }

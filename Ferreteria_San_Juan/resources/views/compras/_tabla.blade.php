@@ -37,20 +37,26 @@
                         <td>
                             <div class="acciones">
                                 @if ($papelera)
-                                    <form method="POST" action="{{ route('compras.restore', $compra->id) }}"
-                                          onsubmit="return confirm('¿Restaurar la compra #{{ $compra->id }}? Su mercadería se sumará de nuevo al inventario.')">
-                                        @csrf
-                                        <button type="submit" class="btn btn-secundario btn-restaurar"><x-icono nombre="restaurar" class="size-4" /> Restaurar</button>
-                                    </form>
+                                    @can('usar', 'compras.restore')
+                                        <form method="POST" action="{{ route('compras.restore', $compra->id) }}"
+                                              onsubmit="return confirm('¿Restaurar la compra #{{ $compra->id }}? Su mercadería se sumará de nuevo al inventario.')">
+                                            @csrf
+                                            <button type="submit" class="btn btn-secundario btn-restaurar"><x-icono nombre="restaurar" class="size-4" /> Restaurar</button>
+                                        </form>
+                                    @endcan
                                 @else
                                     <a href="{{ route('compras.show', $compra->id) }}" class="btn-icono" title="Ver"><x-icono nombre="ojo" /><span class="sr-only">Ver</span></a>
-                                    <a href="{{ route('compras.edit', $compra->id) }}" class="btn-icono hover:text-marca" title="Editar"><x-icono nombre="lapiz" /><span class="sr-only">Editar</span></a>
-                                    <form method="POST" action="{{ route('compras.destroy', $compra->id) }}"
-                                          onsubmit="return confirm('¿Enviar la compra #{{ $compra->id }} a la papelera? Su mercadería se restará del inventario.')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn-icono hover:bg-red-50 hover:text-red-700" title="Eliminar"><x-icono nombre="papelera" /><span class="sr-only">Eliminar</span></button>
-                                    </form>
+                                    @can('usar', 'compras.edit')
+                                        <a href="{{ route('compras.edit', $compra->id) }}" class="btn-icono hover:text-marca" title="Editar"><x-icono nombre="lapiz" /><span class="sr-only">Editar</span></a>
+                                    @endcan
+                                    @can('usar', 'compras.destroy')
+                                        <form method="POST" action="{{ route('compras.destroy', $compra->id) }}"
+                                              onsubmit="return confirm('¿Enviar la compra #{{ $compra->id }} a la papelera? Su mercadería se restará del inventario.')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn-icono hover:bg-red-50 hover:text-red-700" title="Eliminar"><x-icono nombre="papelera" /><span class="sr-only">Eliminar</span></button>
+                                        </form>
+                                    @endcan
                                 @endif
                             </div>
                         </td>

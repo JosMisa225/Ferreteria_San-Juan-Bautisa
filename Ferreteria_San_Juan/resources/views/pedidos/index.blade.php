@@ -61,7 +61,7 @@
             <div class="col-span-full flex flex-wrap items-center gap-2">
                 <button type="submit" class="btn btn-secundario">Buscar</button>
                 <a href="{{ route('pedidos.index') }}" data-list-clear class="btn btn-secundario">Limpiar</a>
-                <x-ver-eliminados :filtros="$filtros" />
+                <x-ver-eliminados :filtros="$filtros" permiso="pedidos.restore" />
             </div>
         </form>
 

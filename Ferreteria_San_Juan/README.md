@@ -75,13 +75,16 @@ La lista está en un solo archivo, `config/permisos.php`, y vale igual para la w
 |---|---|---|---|---|
 | Empleados y CAI | Todo | — | — | — |
 | Ventas | Todo | Ver, crear y descargar factura | — | — |
-| Cotizaciones | Todo | Todo | — | — |
-| Clientes y direcciones | Todo | Todo | Ver | — |
-| Pedidos | Todo | Todo | Ver, preparar, regresar y asignar o crear ruta | Ver los de sus rutas, entregar y devolver |
+| Cotizaciones | Todo | Ver, crear, editar e imprimir (no elimina) | — | — |
+| Clientes y direcciones | Todo | Ver, crear y editar (no elimina clientes) | Ver | — |
+| Pedidos | Todo | Ver, crear, editar y cancelar (no elimina) | Ver, preparar, regresar y asignar o crear ruta | Ver los de sus rutas, entregar y devolver |
 | Productos | Todo | Ver | Ver | — |
-| Compras, proveedores y kardex | Todo | — | — | — |
-| Rutas y vehículos | Todo | Ver | Todo | Ver solo las rutas en las que va |
+| Compras y kardex | Todo | — | Ver y registrar compras y ajustes (no edita ni elimina) | — |
+| Proveedores | Todo | — | — (solo los busca al registrar una compra) | — |
+| Rutas | Todo | Ver | Todo menos eliminar y restaurar | Ver solo las rutas en las que va |
+| Vehículos | Todo | Ver | Ver | — |
 
+- **Papelera:** eliminar y restaurar quedan para el Administrador, salvo las direcciones de clientes (Cajero). Un pedido o una ruta se cancela, con su motivo, en vez de eliminarse.
 - El middleware `permiso` (`PermisoPorRol`) responde 403 si el rol no puede usar la ruta. Lo que no está en la lista queda prohibido: al crear un módulo hay que agregarlo.
 - El menú, los botones y el panel ocultan lo que el rol no puede usar, con `@can('usar', 'ventas.anular')`. Ocultar es solo comodidad; quien protege es el middleware.
 - **Repartidor:** un *global scope* en `Ruta` y `Pedido` (`booted()`) filtra solas las consultas: el usuario con rol Repartidor solo ve las rutas en las que va (como conductor o repartidor) y los pedidos de esas rutas, en la web y en la API.

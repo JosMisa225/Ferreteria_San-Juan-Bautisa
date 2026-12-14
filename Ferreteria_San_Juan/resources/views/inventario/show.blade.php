@@ -18,13 +18,17 @@
         </div>
         @if ($movimiento->esAjusteManual())
             <div class="flex flex-wrap gap-2">
-                <a href="{{ route('inventario.edit', $movimiento->id) }}" class="btn btn-primario">Editar motivo</a>
-                <form method="POST" action="{{ route('inventario.destroy', $movimiento->id) }}"
-                      onsubmit="return confirm('¿Enviar este ajuste a la papelera? Su efecto en la existencia se deshará.')">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-peligro">Eliminar</button>
-                </form>
+                @can('usar', 'inventario.edit')
+                    <a href="{{ route('inventario.edit', $movimiento->id) }}" class="btn btn-primario">Editar motivo</a>
+                @endcan
+                @can('usar', 'inventario.destroy')
+                    <form method="POST" action="{{ route('inventario.destroy', $movimiento->id) }}"
+                          onsubmit="return confirm('¿Enviar este ajuste a la papelera? Su efecto en la existencia se deshará.')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-peligro">Eliminar</button>
+                    </form>
+                @endcan
             </div>
         @endif
     </div>
@@ -47,11 +51,11 @@
         <div>
             <dt class="text-sm text-tinta-suave">Origen</dt>
             <dd class="font-medium">
-                @if ($movimiento->compra_id)
+                @if ($movimiento->compra_id && auth()->user()->can('usar', 'compras.show'))
                     <a href="{{ route('compras.show', $movimiento->compra_id) }}" class="enlace">{{ $movimiento->origen() }}</a>
                 @elseif ($movimiento->venta_id && auth()->user()->can('usar', 'ventas.show'))
                     <a href="{{ route('ventas.show', $movimiento->venta_id) }}" class="enlace">{{ $movimiento->origen() }}</a>
-                @elseif ($movimiento->pedido_id)
+                @elseif ($movimiento->pedido_id && auth()->user()->can('usar', 'pedidos.show'))
                     <a href="{{ route('pedidos.show', $movimiento->pedido_id) }}" class="enlace">{{ $movimiento->origen() }}</a>
                 @else
                     {{ $movimiento->origen() }}
