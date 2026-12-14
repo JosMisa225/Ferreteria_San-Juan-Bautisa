@@ -22,12 +22,13 @@
     $filas = $filas ?: [['', null]];
 @endphp
 
-<fieldset data-telefonos data-maximo="{{ $maximo }}">
-    <legend class="mb-2 text-lg font-medium">Teléfonos <span class="text-red-600" aria-hidden="true">*</span></legend>
+<fieldset data-telefonos data-maximo="{{ $maximo }}" class="@container">
+    <legend class="etiqueta mb-2">Teléfonos <span class="text-red-600" aria-hidden="true">*</span></legend>
     <p class="mb-2 text-sm text-tinta-suave">Al menos uno, de 8 dígitos. {{ $ayuda }}</p>
     @error('telefonos')<p class="mb-2 text-sm text-red-600" role="alert">{{ $message }}</p>@enderror
 
-    <div class="grid gap-3 {{ $conContacto ? 'lg:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3' }}" data-lista>
+    {{-- Columnas según el ancho de la tarjeta que lo contiene, no de la pantalla. --}}
+    <div class="grid gap-3 {{ $conContacto ? '@2xl:grid-cols-2' : '@sm:grid-cols-2 @2xl:grid-cols-3' }}" data-lista>
         @foreach ($filas as $i => [$numero, $contacto])
             <div data-telefono>
                 <div class="flex gap-2">

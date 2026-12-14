@@ -1,4 +1,5 @@
 @php($prefijoFijo ??= false)
+<x-seccion titulo="Datos de la categoría" icono="carpeta" descripcion="Nombre y prefijo de los códigos de sus productos.">
 <div class="grid max-w-2xl gap-4 sm:grid-cols-[1fr_12rem]">
     <div>
         <label for="nombre" class="etiqueta">Nombre <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -23,3 +24,4 @@
         Qué proveedores la surten se marca en cada proveedor.
     </p>
 </div>
+</x-seccion>

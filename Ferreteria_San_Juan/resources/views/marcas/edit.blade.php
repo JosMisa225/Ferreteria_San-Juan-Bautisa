@@ -3,15 +3,12 @@
 @section('title', 'Editar marca')
 
 @section('content')
-    <h1 class="mb-6 titulo">Editar marca</h1>
+    <h1 class="mb-4 titulo">Editar marca</h1>
 
-    <form method="POST" action="{{ route('marcas.update', $marca->id) }}" class="space-y-6 tarjeta" novalidate data-validar>
+    <form method="POST" action="{{ route('marcas.update', $marca->id) }}" class="max-w-3xl space-y-5" novalidate data-validar>
         @csrf
         @method('PUT')
         @include('marcas._form')
-        <div class="flex gap-3">
-            <button type="submit" class="btn btn-primario">Guardar</button>
-            <a href="{{ route('marcas.show', $marca->id) }}" class="btn btn-secundario">Cancelar</a>
-        </div>
+        <x-form-acciones boton="Guardar cambios" :cancelar="route('marcas.show', $marca->id)" />
     </form>
 @endsection

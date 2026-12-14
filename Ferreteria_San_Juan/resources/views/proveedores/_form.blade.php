@@ -3,6 +3,8 @@
     $empresa = $proveedor->empresa;
 @endphp
 
+<div class="grid gap-5 xl:grid-cols-2 xl:items-start">
+<x-seccion titulo="Datos de la empresa" icono="empresa" descripcion="Razón social, RTN y datos de contacto.">
 <div class="grid gap-4 sm:grid-cols-2">
     @foreach ([
         'razon_social' => ['Razón social', true, 150, ''],
@@ -25,12 +27,20 @@
 </div>
 
 @unless ($proveedor->exists)
-    <x-confirmar-registrado campo="rtn" etiqueta="Sí, es la misma empresa" />
+    <x-confirmar-registrado campo="rtn" etiqueta="Sí, es la misma empresa" class="mt-4" />
 @endunless
+</x-seccion>
+
+<x-seccion titulo="Teléfonos y contactos" icono="usuario" descripcion="A quién llamar para pedir mercadería.">
 
 <x-telefonos :numeros="$empresa?->telefonos->pluck('numero')->all() ?? []"
              :contactos="$empresa?->telefonos->pluck('contacto')->all() ?? []"
              ayuda="Junto a cada número puede anotar a quién se llama (ej. «Carlos, ventas»)." />
+</x-seccion>
+</div>
+
+<x-seccion titulo="Qué surte" icono="producto" descripcion="Categorías y marcas que se le compran.">
+<div class="space-y-5">
 
 @php
     $elegidas = collect(old('categorias', $proveedor->exists ? $proveedor->categorias->pluck('id')->all() : []))->map(fn ($id) => (int) $id);
@@ -74,3 +84,5 @@
     @endcan
     @error('marcas.*')<p class="campo-error">{{ $message }}</p>@enderror
 </fieldset>
+</div>
+</x-seccion>

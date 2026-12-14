@@ -27,8 +27,10 @@
 
 <input type="hidden" name="tipo" value="{{ $tipo }}">
 
-<fieldset class="grid gap-4 sm:grid-cols-2">
-    <legend class="mb-2 text-lg font-medium">{{ $tipo === 'natural' ? 'Datos de la persona' : 'Datos de la empresa' }}</legend>
+<div class="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
+<x-seccion :titulo="$tipo === 'natural' ? 'Datos de la persona' : 'Datos de la empresa'" :icono="$tipo === 'natural' ? 'usuario' : 'empresa'"
+           :descripcion="$tipo === 'natural' ? 'Identidad y datos personales del cliente.' : 'Datos fiscales de la empresa.'">
+<div class="grid gap-4 sm:grid-cols-2">
 
     @foreach ($campos as [$nombre, $etiqueta, $tipoInput, $max, $requerido, $modo])
         <div>
@@ -57,7 +59,11 @@
     @unless ($cliente->exists)
         <x-confirmar-registrado :campo="$tipo === 'natural' ? 'dni' : 'rtn'" :etiqueta="$tipo === 'natural' ? 'Sí, es la misma persona' : 'Sí, es la misma empresa'" class="sm:col-span-2" />
     @endunless
-</fieldset>
+</div>
+</x-seccion>
 
+<x-seccion titulo="Contacto" icono="correo" descripcion="Al menos un teléfono.">
 <x-telefonos :numeros="$origen?->telefonos?->pluck('numero')->all() ?? []"
              :ayuda="$tipo === 'juridico' ? 'Son los de la empresa: si también es proveedor, se comparten.' : null" />
+</x-seccion>
+</div>

@@ -3,14 +3,11 @@
 @section('title', 'Nueva marca')
 
 @section('content')
-    <h1 class="mb-6 titulo">Nueva marca</h1>
+    <h1 class="mb-4 titulo">Nueva marca</h1>
 
-    <form method="POST" action="{{ route('marcas.store') }}" class="space-y-6 tarjeta" novalidate data-validar>
+    <form method="POST" action="{{ route('marcas.store') }}" class="max-w-3xl space-y-5" novalidate data-validar>
         @csrf
         @include('marcas._form')
-        <div class="flex gap-3">
-            <button type="submit" class="btn btn-primario">Guardar</button>
-            <a href="{{ route('marcas.index') }}" class="btn btn-secundario">Cancelar</a>
-        </div>
+        <x-form-acciones boton="Guardar" :cancelar="route('marcas.index')" />
     </form>
 @endsection

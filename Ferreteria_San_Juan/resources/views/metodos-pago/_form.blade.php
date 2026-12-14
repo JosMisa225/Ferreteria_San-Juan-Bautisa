@@ -1,4 +1,5 @@
 @php($esEfectivo = $metodo->exists && $metodo->esEfectivo())
+<x-seccion titulo="Datos del método de pago" icono="tarjeta" descripcion="Cómo se identifica al cobrar.">
 <div class="max-w-md">
     <label for="nombre" class="etiqueta">Nombre <span class="text-red-600" aria-hidden="true">*</span></label>
     <input id="nombre" name="nombre" type="text" maxlength="50" required autofocus autocomplete="off" @readonly($esEfectivo)
@@ -13,3 +14,4 @@
         @endif
     </p>
 </div>
+</x-seccion>

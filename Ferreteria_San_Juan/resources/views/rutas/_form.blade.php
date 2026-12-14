@@ -17,6 +17,7 @@
     $etiqueta = fn ($item) => $item['texto'].($item['ocupado'] ? " — ocupado en {$item['ocupado']}" : '');
 @endphp
 
+<x-seccion titulo="Programación" icono="mapa" descripcion="Fecha del viaje y vehículo disponible ese día.">
 <div class="grid gap-4 sm:grid-cols-3" data-ruta-campos data-url="{{ route('rutas.disponibilidad') }}" data-ruta="{{ $ruta->id }}">
     <div>
         <label for="fecha" class="etiqueta">Fecha <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -38,13 +39,15 @@
         @error('vehiculo_id')<p id="vehiculo_id-error" class="campo-error">{{ $message }}</p>@enderror
     </div>
 </div>
-<p class="-mt-3 text-sm text-tinta-suave" data-ruta-estado aria-live="polite">
+<p class="mt-2 text-sm text-tinta-suave" data-ruta-estado aria-live="polite">
     Se muestra lo libre para el {{ $fechaValida ? \Illuminate\Support\Carbon::parse($fechaValida)->format('d/m/Y') : 'día elegido' }}.
 </p>
+</x-seccion>
 
-<div class="grid gap-4 lg:grid-cols-2">
-    <fieldset class="rounded-lg border border-slate-200 p-4">
-        <legend class="px-1 text-lg font-medium">Conductor</legend>
+<x-seccion titulo="Personal" icono="personas" descripcion="Quién maneja y quién entrega.">
+<div class="grid gap-5 lg:grid-cols-2">
+    <fieldset>
+        <legend class="etiqueta">Conductor <span class="text-red-600" aria-hidden="true">*</span></legend>
         <label for="conductor_id" class="sr-only">Conductor</label>
         <select id="conductor_id" name="conductor_id" class="campo" data-lista="conductores" data-vacio="— Seleccione —" required
                 @error('conductor_id') aria-invalid="true" aria-describedby="conductor_id-error" @enderror>
@@ -58,8 +61,8 @@
         <p class="mt-2 text-sm text-tinta-suave">Empleados con cargo {{ implode(' o ', config('ferreteria.rutas.cargos_conductor')) }}. Obligatorio: sin conductor no hay viaje.</p>
     </fieldset>
 
-    <fieldset class="rounded-lg border border-slate-200 p-4" aria-describedby="repartidores-ayuda">
-        <legend class="px-1 text-lg font-medium">Repartidores y ayudantes</legend>
+    <fieldset aria-describedby="repartidores-ayuda" class="lg:border-l lg:border-linea lg:pl-5">
+        <legend class="etiqueta">Repartidores y ayudantes <span class="text-red-600" aria-hidden="true">*</span></legend>
         <p id="repartidores-ayuda" class="mb-2 text-sm text-tinta-suave">
             Al menos uno y hasta {{ $maximo }}. Empleados con cargo {{ implode(' o ', config('ferreteria.rutas.cargos_repartidor')) }}; el ayudante va a cargar y descargar, sin acceso al sistema.
         </p>
@@ -83,9 +86,10 @@
     </fieldset>
 </div>
 
-<div>
+<div class="mt-5 border-t border-linea pt-4">
     <label for="observacion" class="etiqueta">Observación</label>
     <textarea id="observacion" name="observacion" rows="2" maxlength="2000" class="campo"
               @error('observacion') aria-invalid="true" aria-describedby="observacion-error" @enderror>{{ old('observacion', $ruta->observacion) }}</textarea>
     @error('observacion')<p id="observacion-error" class="campo-error">{{ $message }}</p>@enderror
 </div>
+</x-seccion>

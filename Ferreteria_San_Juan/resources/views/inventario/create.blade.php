@@ -3,8 +3,8 @@
 @section('title', 'Nuevo ajuste de inventario')
 
 @section('content')
-    <h1 class="mb-2 titulo">Nuevo ajuste de inventario</h1>
-    <p class="mb-6 text-sm text-tinta-suave">
+    <h1 class="mb-1 titulo">Nuevo ajuste de inventario</h1>
+    <p class="mb-4 max-w-3xl text-sm text-tinta-suave">
         Cuente el producto y escriba cuántos hay realmente. El sistema compara con su existencia y registra la diferencia
         (sobrante o faltante). Las compras y las ventas ajustan solas: esto es para lo demás.
     </p>
@@ -14,8 +14,10 @@
         $motivo = old('motivo', 'Conteo físico');
     @endphp
 
-    <form method="POST" action="{{ route('inventario.store') }}" class="space-y-6 tarjeta" data-form-ajuste novalidate>
+    <form method="POST" action="{{ route('inventario.store') }}" class="max-w-4xl space-y-5" data-form-ajuste novalidate>
         @csrf
+
+        <x-seccion titulo="Conteo físico" icono="balanza" descripcion="Producto contado y cantidad real en bodega.">
 
         <div>
             <label for="producto_id" class="etiqueta">Producto <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -23,7 +25,7 @@
                         placeholder="Busque por código o nombre" />
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-3">
+        <div class="mt-4 grid gap-4 sm:grid-cols-3">
             <div>
                 <p class="etiqueta">Según el sistema</p>
                 <p class="campo bg-slate-50 text-right font-mono" data-ajuste-sistema>{{ $elegido ? (float) $elegido['datos']['existencia'].' '.$elegido['datos']['unidad'] : '—' }}</p>
@@ -41,7 +43,9 @@
                 <p id="existencia_real-diferencia" class="campo bg-slate-50 text-right text-sm font-medium" data-ajuste-diferencia aria-live="polite">—</p>
             </div>
         </div>
+        </x-seccion>
 
+        <x-seccion titulo="Motivo" icono="documento" descripcion="Por qué la existencia no coincide.">
         <div class="grid gap-4 sm:grid-cols-3">
             <div>
                 <label for="motivo" class="etiqueta">Motivo <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -61,10 +65,8 @@
                 @error('detalle')<p id="detalle-error" class="campo-error">{{ $message }}</p>@enderror
             </div>
         </div>
+        </x-seccion>
 
-        <div class="flex gap-3">
-            <button type="submit" class="btn btn-primario">Registrar ajuste</button>
-            <a href="{{ route('inventario.index') }}" class="btn btn-secundario">Cancelar</a>
-        </div>
+        <x-form-acciones boton="Registrar ajuste" :cancelar="route('inventario.index')" />
     </form>
 @endsection

@@ -11,9 +11,9 @@
         'rango_final' => ['Rango final', 'number', '', ['min' => 1, 'max' => 99999999], false],
     ];
 @endphp
-
+<x-seccion titulo="Autorización de facturación" icono="numeral" descripcion="Datos del CAI tal como los entregó el SAR.">
 @if ($bloqueado)
-    <p class="aviso-atencion text-sm">
+    <p class="aviso-atencion mb-4 text-sm">
         Este CAI ya tiene facturas (último correlativo {{ $cai->ultimoCorrelativo() }}): solo se pueden cambiar la fecha límite,
         el rango final (desde {{ $cai->ultimoCorrelativo() }}) y si está activo.
     </p>
@@ -35,9 +35,10 @@
         </div>
     @endforeach
 
-    <div class="flex items-center gap-2 sm:col-span-2 lg:col-span-4">
+    <div class="flex min-h-11 items-center gap-2 border-t border-linea pt-3 sm:col-span-2 lg:col-span-4">
         <input id="activo" name="activo" type="checkbox" value="1" @checked(old('activo', $cai->activo)) class="h-4 w-4">
         <label for="activo" class="text-sm">Activo: las nuevas facturas usarán este CAI (el activo actual se desactivará)</label>
     </div>
     @error('activo')<p class="text-sm text-red-600 sm:col-span-2 lg:col-span-4" role="alert">{{ $message }}</p>@enderror
 </div>
+</x-seccion>

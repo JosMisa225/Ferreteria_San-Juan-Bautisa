@@ -1,3 +1,4 @@
+<x-seccion titulo="Datos de la unidad" icono="balanza" descripcion="Cómo se mide y se abrevia en documentos.">
 <div class="grid max-w-2xl gap-4 sm:grid-cols-[1fr_12rem]">
     <div>
         <label for="nombre" class="etiqueta">Nombre <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -17,3 +18,4 @@
         La abreviatura acompaña a las cantidades en el inventario, las facturas y las cotizaciones (ej. 3 gal).
     </p>
 </div>
+</x-seccion>

@@ -17,12 +17,9 @@
         @endforeach
     </nav>
 
-    <form method="POST" action="{{ route('clientes.store') }}" class="space-y-6 tarjeta" novalidate>
+    <form method="POST" action="{{ route('clientes.store') }}" class="space-y-5" novalidate>
         @csrf
         @include('clientes._form')
-        <div class="flex gap-3">
-            <button type="submit" class="btn btn-primario">Guardar</button>
-            <a href="{{ route('clientes.index') }}" class="btn btn-secundario">Cancelar</a>
-        </div>
+        <x-form-acciones boton="Guardar" :cancelar="route('clientes.index')" />
     </form>
 @endsection
