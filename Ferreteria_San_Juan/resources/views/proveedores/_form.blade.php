@@ -60,21 +60,5 @@
     @error('categorias')<p id="categorias-error" class="campo-error">{{ $message }}</p>@enderror
     @error('categorias.*')<p class="campo-error">{{ $message }}</p>@enderror
 </fieldset>
-
-@php
-    // Marcas elegidas: las que vuelven con error o las que ya distribuye.
-    $idsMarcas = old('marcas', $proveedor->exists ? $proveedor->marcas->pluck('id')->all() : []);
-    $marcasElegidas = \App\Models\Marca::whereIn('id', array_filter((array) $idsMarcas))->orderBy('nombre')->get()
-        ->map(fn ($m) => ['id' => $m->id, 'texto' => $m->nombre])->all();
-@endphp
-<div class="border-t border-linea pt-4">
-    <label for="buscar-marca" class="etiqueta">Marcas que distribuye <span class="font-normal text-tinta-suave">(opcional)</span></label>
-    <x-seleccion-multiple name="marcas" id="buscar-marca" :url="route('buscar.marcas')" :elegidos="$marcasElegidas"
-                          placeholder="Escriba la marca para agregarla" vacio="Ninguna marca elegida."
-                          :error="$errors->first('marcas.*')" />
-    @can('usar', 'marcas.create')
-        <a href="{{ route('marcas.create') }}" class="enlace mt-1 inline-flex min-h-11 items-center gap-1 text-sm" target="_blank"><x-icono nombre="mas" class="size-4!" /> Registrar una marca nueva</a>
-    @endcan
-</div>
 </div>
 </x-seccion>

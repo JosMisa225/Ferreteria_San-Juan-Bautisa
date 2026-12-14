@@ -31,7 +31,7 @@ class CatalogosSeederTest extends TestCase
         $this->seed();
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
-        $this->assertSame(5, Categoria::count());
+        $this->assertSame(9, Categoria::count());
         $this->assertSame(2, EstadoProducto::count());
         $this->assertSame(3, MetodoPago::count());
         $this->assertSame('m³', UnidadMedida::where('nombre', 'Metro cúbico')->value('abreviatura'));
@@ -48,7 +48,7 @@ class CatalogosSeederTest extends TestCase
         $this->seed();
         $this->seed(CatalogosSeeder::class);
 
-        $this->assertSame(5, Categoria::count());
+        $this->assertSame(9, Categoria::count());
         $this->assertSame(7, UnidadMedida::count());
         $this->assertSame(8, TipoMovimiento::count());
     }

@@ -16,7 +16,6 @@
                 <tr>
                     <th scope="col">Marca</th>
                     <th scope="col" class="text-right">Productos</th>
-                    <th scope="col">Distribuida por</th>
                     <th scope="col"><span class="sr-only">Acciones</span></th>
                 </tr>
             </thead>
@@ -25,7 +24,6 @@
                     <tr>
                         <td class="font-medium">{{ $marca->nombre }}</td>
                         <td class="text-right font-mono">{{ $marca->productos_count }}</td>
-                        <td class="min-w-40 text-sm">{{ $marca->proveedores->map(fn ($p) => $p->empresa?->razon_social)->filter()->join(', ') ?: '—' }}</td>
                         <td>
                             <div class="acciones">
                                 @if ($papelera)

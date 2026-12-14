@@ -28,7 +28,20 @@ php artisan migrate --seed          # base nueva
 php artisan migrate:fresh --seed    # reconstruir: BORRA todos los datos locales
 ```
 
-`AdministradorInicialSeeder` crea Persona → Empleado → Usuario con rol y cargo «Administrador»; `CatalogosAccesoSeeder` carga cargos y roles. `CatalogosSeeder` carga los demás catálogos con los valores del diseño DBML (categorías, unidades, estados, tipos de movimiento, métodos de pago…); marcas y marcas de vehículo quedan vacías. Todos son idempotentes: `php artisan db:seed --class=CatalogosSeeder` no duplica registros. `ProductosSeeder` agrega 20 productos de prueba fijos (4 por categoría, sin marca y con existencia 0). `ClientesSeeder` agrega 10 clientes de prueba (7 naturales y 3 jurídicos, DNI y RTN ficticios). `DireccionesClientesSeeder` les agrega 8 direcciones de entrega (6 clientes) y 1–2 teléfonos ficticios; no repite direcciones ni cambia teléfonos que ya tengan. `EmpleadosSeeder` agrega 5 empleados sin cuenta, uno por cargo. `CotizacionesSeeder` agrega 10 cotizaciones de prueba, una por cliente, con 28 líneas y estados variados (marca `[Prueba NN]` en la observación). `VehiculosSeeder` agrega 5 vehículos de reparto con placas ficticias, junto con sus marcas y modelos. `RutasSeeder` agrega 5 rutas, al menos una por estado, con esos vehículos y empleados (marca `[Prueba N]`). `PedidosSeeder` agrega 8 pedidos, al menos uno por estado: mueve inventario, genera una venta y crea una ruta en curso para el reparto de hoy. Los seeders se niegan a ejecutarse en producción.
+`AdministradorInicialSeeder` crea Persona → Empleado → Usuario con rol y cargo «Administrador»; `CatalogosAccesoSeeder` carga cargos y roles. `CatalogosSeeder` carga los demás catálogos (9 categorías, unidades, estados, tipos de movimiento, métodos de pago, marcas y modelos de vehículo). Todos son idempotentes: `php artisan db:seed --class=CatalogosSeeder` no duplica registros.
+
+`php artisan db:seed` deja la ferretería lista para trabajar, **sin cotizaciones, ventas, rutas ni pedidos**:
+
+- `EmpleadosSeeder` y `CuentasPruebaSeeder`: empleados de cada cargo y las cuentas de prueba de cajero y bodeguero.
+- `ProductosSeeder`: 76 productos en las 9 categorías, con sus marcas (uno descontinuado).
+- `ClientesSeeder` y `DireccionesClientesSeeder`: 10 clientes (7 naturales y 3 jurídicos) con direcciones y teléfonos ficticios.
+- `InventarioInicialSeeder`: existencia inicial de cada producto, con su movimiento en el kardex.
+- `CaiSeeder`: un CAI de prueba ficticio para poder facturar.
+- `ProveedoresSeeder` y `ComprasSeeder`: 9 proveedores con sus categorías y 10 compras.
+- `AjustesInventarioSeeder`: 9 ajustes de inventario; algunos productos quedan con existencia baja.
+- `VehiculosSeeder`: 5 vehículos de reparto con placas ficticias.
+
+Las operaciones de prueba (10 cotizaciones, 10 ventas, rutas y pedidos en todos sus estados) están en `OperacionesPruebaSeeder`, que se ejecuta aparte solo si hacen falta: `php artisan db:seed --class=OperacionesPruebaSeeder`. Los seeders se niegan a ejecutarse en producción.
 
 ## Base ISC305
 

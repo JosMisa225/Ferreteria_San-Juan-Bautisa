@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * 5 compras de prueba (solo entorno local) a los proveedores de
+ * 10 compras de prueba (solo entorno local) a los proveedores de
  * ProveedoresSeeder, en orden de fecha. Usa CompraService: cada línea suma
  * existencia con un movimiento «Entrada por compra» fechado como la compra.
  * Los números de factura son ficticios. No duplica si ya hay compras.
@@ -32,6 +32,16 @@ class ComprasSeeder extends Seeder
             [['HE-0003', 3, 2650.00], ['HE-0004', 2, 3980.00]]],
         ['2026-12-11 11:45', '06019012345602', 'IP-00221', 'Varilla para obra',
             [['CO-0003', 150, 168.00], ['FO-0001', 40, 98.50]]],
+        ['2026-12-12 08:20', '06019015000505', 'TP-0001452', 'Surtido de tornillería',
+            [['TO-0001', 100, 15.50], ['TO-0003', 40, 46.00], ['TO-0004', 500, 0.80], ['HM-0001', 12, 112.00]]],
+        ['2026-12-12 10:30', '06019015000606', '001-001-01-00002214', 'Temporada de siembra',
+            [['JA-0001', 10, 290.00], ['JA-0003', 24, 98.00], ['JA-0004', 8, 145.00]]],
+        ['2026-12-12 15:00', '05019015000707', 'SIH-7781', null,
+            [['SE-0001', 36, 52.00], ['SE-0002', 24, 44.00], ['SE-0003', 12, 118.00]]],
+        ['2026-12-13 09:10', '06019015000808', 'AL-2026-0098', 'Lámina para techos',
+            [['CO-0008', 60, 298.00], ['CO-0007', 80, 189.00], ['TO-0006', 50, 19.50]]],
+        ['2026-12-13 11:40', '06019015000101', '000-002-01-00000987', null,
+            [['HM-0002', 10, 195.00], ['HM-0005', 15, 92.00], ['FO-0011', 60, 8.50]]],
     ];
 
     public function run(CompraService $servicio): void

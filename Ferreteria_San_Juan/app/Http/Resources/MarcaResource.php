@@ -20,9 +20,6 @@ class MarcaResource extends JsonResource
             'id' => $this->id,
             'nombre' => $this->nombre,
             'productos' => $this->whenCounted('productos'),
-            'proveedores' => $this->whenLoaded('proveedores', fn () => $this->proveedores->map(fn ($p) => [
-                'id' => $p->id, 'razon_social' => $p->empresa?->razon_social,
-            ])->values()),
             'created_by' => $this->created_by,
             'updated_by' => $this->updated_by,
             'deleted_by' => $this->deleted_by,

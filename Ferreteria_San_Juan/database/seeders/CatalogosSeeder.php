@@ -30,7 +30,10 @@ class CatalogosSeeder extends Seeder
 {
     /** @var array<class-string, list<string>> catálogos que solo tienen nombre */
     private const SOLO_NOMBRE = [
-        Categoria::class => ['Herramientas eléctricas', 'Fontanería', 'Construcción', 'Pintura', 'Electricidad'],
+        Categoria::class => [
+            'Herramientas eléctricas', 'Fontanería', 'Construcción', 'Pintura', 'Electricidad',
+            'Herramientas manuales', 'Tornillería y fijación', 'Jardinería', 'Seguridad industrial',
+        ],
         EstadoProducto::class => ['Activo', 'Descontinuado'],
         MetodoPago::class => ['Efectivo', 'Tarjeta', 'Transferencia'],
         EstadoCotizacion::class => ['Pendiente', 'Aprobada', 'Rechazada', 'Vencida', 'Vendida'],

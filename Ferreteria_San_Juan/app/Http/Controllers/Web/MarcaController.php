@@ -7,7 +7,6 @@ use App\Http\Requests\Marca\IndexMarcaRequest;
 use App\Http\Requests\Marca\StoreMarcaRequest;
 use App\Http\Requests\Marca\UpdateMarcaRequest;
 use App\Models\Marca;
-use App\Models\Proveedor;
 use App\Queries\BuscadorQuery;
 use App\Queries\MarcaQuery;
 use App\Services\MarcaService;
@@ -34,9 +33,7 @@ class MarcaController extends Controller
             return view('marcas._tabla', compact('marcas', 'filtros'));
         }
 
-        return view('marcas.index', compact('marcas', 'filtros') + [
-            'proveedores' => Proveedor::with('empresa')->get()->sortBy('empresa.razon_social'),
-        ]);
+        return view('marcas.index', compact('marcas', 'filtros'));
     }
 
     public function create(): View
@@ -57,7 +54,7 @@ class MarcaController extends Controller
 
     public function show(int $marca): View
     {
-        $marca = Marca::with(MarcaService::RELACIONES)->withCount('productos')->findOrFail($marca);
+        $marca = Marca::withCount('productos')->findOrFail($marca);
 
         return view('marcas.show', [
             'marca' => $marca,

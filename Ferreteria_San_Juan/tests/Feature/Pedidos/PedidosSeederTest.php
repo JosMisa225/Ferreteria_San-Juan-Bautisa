@@ -6,6 +6,8 @@ use App\Models\MovimientoInventario;
 use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\OperacionesPruebaSeeder;
 use Database\Seeders\PedidosSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +23,7 @@ class PedidosSeederTest extends TestCase
             'usuario' => 'admin', 'email' => 'admin@ferreteria.test', 'password' => 'clave-de-prueba',
             'nombre' => 'Administrador', 'apellido' => 'del Sistema', 'dni' => '0801199900001',
         ]]);
-        $this->seed();
+        $this->seed([DatabaseSeeder::class, OperacionesPruebaSeeder::class]); // las operaciones van aparte
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
         $pedidos = Pedido::with(['estado', 'detalles', 'ruta.estado'])->get();

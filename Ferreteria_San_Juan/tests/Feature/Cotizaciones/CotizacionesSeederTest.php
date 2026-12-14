@@ -6,6 +6,8 @@ use App\Models\Cotizacion;
 use App\Models\DetalleCotizacion;
 use App\Models\User;
 use Database\Seeders\CotizacionesSeeder;
+use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\OperacionesPruebaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
@@ -25,7 +27,7 @@ class CotizacionesSeederTest extends TestCase
 
     public function test_crea_10_cotizaciones_con_lineas_estados_y_auditoria(): void
     {
-        $this->seed();
+        $this->seed([DatabaseSeeder::class, OperacionesPruebaSeeder::class]); // las operaciones van aparte
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
         $this->assertSame(10, Cotizacion::count());
@@ -41,7 +43,7 @@ class CotizacionesSeederTest extends TestCase
 
     public function test_es_idempotente_incluso_con_cotizaciones_en_la_papelera(): void
     {
-        $this->seed();
+        $this->seed([DatabaseSeeder::class, OperacionesPruebaSeeder::class]); // las operaciones van aparte
         Auth::setUser(User::firstOrFail());
         Cotizacion::firstOrFail()->delete();
         Auth::forgetGuards();

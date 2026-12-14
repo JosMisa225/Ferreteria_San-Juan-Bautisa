@@ -23,16 +23,17 @@ class ProductosSeederTest extends TestCase
         ]]);
     }
 
-    public function test_crea_20_productos_auditados_en_las_5_categorias(): void
+    public function test_crea_76_productos_auditados_en_las_9_categorias(): void
     {
         $this->seed();
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
-        $this->assertSame(20, Producto::count());
+        $this->assertSame(76, Producto::count());
         $this->assertSame(0, Producto::where('created_by', '!=', $admin->id)->count());
         // ProductosSeeder no inventa existencias: las pone InventarioInicialSeeder con su kardex.
         $this->assertSame(0, Producto::where('existencia', '!=', 0)->whereDoesntHave('movimientos')->count());
-        Categoria::all()->each(fn ($c) => $this->assertSame(4, $c->productos()->count(), $c->nombre));
+        Categoria::all()->each(fn ($c) => $this->assertGreaterThanOrEqual(5, $c->productos()->count(), $c->nombre));
+        $this->assertSame(['EL-0012'], Producto::whereHas('estadoProducto', fn ($q) => $q->where('nombre', 'Descontinuado'))->pluck('codigo')->all());
         $this->assertFalse(Auth::check());
     }
 
@@ -45,7 +46,7 @@ class ProductosSeederTest extends TestCase
 
         $this->seed(ProductosSeeder::class);
 
-        $this->assertSame(20, Producto::withTrashed()->count());
-        $this->assertSame(19, Producto::count());
+        $this->assertSame(76, Producto::withTrashed()->count());
+        $this->assertSame(75, Producto::count());
     }
 }

@@ -28,16 +28,16 @@ class AjustesInventarioSeederTest extends TestCase
         return MovimientoInventario::with('tipo')->where('observacion', 'like', '%[Prueba]%');
     }
 
-    public function test_crea_6_ajustes_coherentes(): void
+    public function test_crea_9_ajustes_coherentes(): void
     {
         $this->seed();
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
         $ajustes = $this->ajustes()->get();
-        $this->assertCount(6, $ajustes);
-        $this->assertSame(4, $ajustes->filter(fn ($m) => $m->tipo->nombre === 'Ajuste negativo')->count());
+        $this->assertCount(9, $ajustes);
+        $this->assertSame(7, $ajustes->filter(fn ($m) => $m->tipo->nombre === 'Ajuste negativo')->count());
         $this->assertTrue($ajustes->every(fn ($m) => $m->esAjusteManual() && $m->created_by === $admin->id));
-        $this->assertSame('2026-12-12 09:20', $ajustes->max('fecha')->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-13 16:45', $ajustes->max('fecha')->format('Y-m-d H:i'));
         $this->assertFalse(Auth::check());
 
         // Kardex y existencia siguen coincidiendo; nada quedó negativo.
@@ -46,6 +46,8 @@ class AjustesInventarioSeederTest extends TestCase
             $this->assertEqualsWithDelta($saldo, (float) $producto->existencia, 0.001, $producto->codigo);
             $this->assertGreaterThanOrEqual(0, (float) $producto->existencia, $producto->codigo);
         }
+        // Algunos quedan bajo su mínimo, para ver la existencia baja.
+        $this->assertTrue(Producto::where('codigo', 'SE-0004')->firstOrFail()->bajoExistencia());
     }
 
     public function test_no_duplica_al_repetirse(): void
@@ -55,7 +57,7 @@ class AjustesInventarioSeederTest extends TestCase
 
         $this->seed(AjustesInventarioSeeder::class);
 
-        $this->assertSame(6, $this->ajustes()->count());
+        $this->assertSame(9, $this->ajustes()->count());
         $this->assertSame($antes, Producto::where('codigo', 'CO-0004')->value('existencia'));
     }
 }

@@ -13,20 +13,14 @@ class MarcaQuery
     public const POR_PAGINA = 15;
 
     /**
-     * @param  array{q?:string,proveedor_id?:int,ver?:string,per_page?:int}  $filtros
+     * @param  array{q?:string,ver?:string,per_page?:int}  $filtros
      */
     public function paginar(array $filtros): LengthAwarePaginator
     {
-        $consulta = Marca::query()
-            ->withCount('productos')
-            ->with(['proveedores.empresa']);
+        $consulta = Marca::query()->withCount('productos');
 
         if (($filtros['ver'] ?? 'activos') === 'eliminados') {
             $consulta->onlyTrashed();
-        }
-
-        if (! empty($filtros['proveedor_id'])) {
-            $consulta->whereHas('proveedores', fn ($p) => $p->where('proveedores.id', $filtros['proveedor_id']));
         }
 
         foreach (preg_split('/\s+/', trim($filtros['q'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $palabra) {

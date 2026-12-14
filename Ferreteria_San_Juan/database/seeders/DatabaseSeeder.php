@@ -8,6 +8,9 @@ class DatabaseSeeder extends Seeder
 {
     /**
      * No se usa WithoutModelEvents: los eventos de ModelBase registran la auditoría.
+     * Carga catálogo, personal, clientes, proveedores, vehículos, inventario y
+     * compras. Sin cotizaciones, ventas, rutas ni pedidos: esos están en
+     * OperacionesPruebaSeeder, que se ejecuta aparte si hacen falta.
      */
     public function run(): void
     {
@@ -24,15 +27,12 @@ class DatabaseSeeder extends Seeder
             ProductosSeeder::class, // datos de prueba
             ClientesSeeder::class, // datos de prueba
             DireccionesClientesSeeder::class, // datos de prueba
-            CotizacionesSeeder::class, // datos de prueba
             InventarioInicialSeeder::class, // datos de prueba
-            VentasSeeder::class, // datos de prueba
+            CaiSeeder::class, // CAI ficticio para poder facturar
             ProveedoresSeeder::class, // datos de prueba
             ComprasSeeder::class, // datos de prueba
             AjustesInventarioSeeder::class, // datos de prueba
             VehiculosSeeder::class, // datos de prueba
-            RutasSeeder::class, // datos de prueba
-            PedidosSeeder::class, // datos de prueba
         ]);
     }
 }

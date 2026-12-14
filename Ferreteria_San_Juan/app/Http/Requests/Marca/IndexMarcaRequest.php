@@ -23,7 +23,6 @@ class IndexMarcaRequest extends FormRequest
     {
         return [
             'q' => ['nullable', 'string', 'max:100'],
-            'proveedor_id' => ['nullable', 'integer', 'min:1'],
             'ver' => ['nullable', 'in:activos,eliminados'],
             'per_page' => ['nullable', 'integer', 'in:10,15,25,50'],
             'page' => ['nullable', 'integer', 'min:1'],

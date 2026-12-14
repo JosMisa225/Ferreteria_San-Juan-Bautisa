@@ -5,7 +5,6 @@ namespace App\Http\Requests\Marca;
 use App\Models\Marca;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 /**
  * Registrar una marca de productos. El nombre es único sin distinguir
@@ -48,9 +47,6 @@ class StoreMarcaRequest extends FormRequest
                     }
                 },
             ],
-            // Proveedores que la distribuyen (opcional). Sin el campo, no se tocan.
-            'proveedores' => ['nullable', 'array'],
-            'proveedores.*' => ['integer', 'distinct', Rule::exists('proveedores', 'id')->whereNull('deleted_at')],
         ];
     }
 
@@ -61,7 +57,6 @@ class StoreMarcaRequest extends FormRequest
     {
         return [
             'nombre.regex' => 'El nombre de la marca debe llevar letras o números (ej. Truper, 3M).',
-            'proveedores.*.exists' => 'Uno de los proveedores elegidos ya no existe.',
         ];
     }
 }

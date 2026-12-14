@@ -24,16 +24,16 @@ class MarcaController extends Controller
         private MarcaService $servicio,
     ) {}
 
-    /** GET /api/marcas — paginado; q, proveedor_id, ver=eliminados. */
+    /** GET /api/marcas — paginado; q, ver=eliminados. */
     public function index(IndexMarcaRequest $request): AnonymousResourceCollection
     {
         return MarcaResource::collection($this->consulta->paginar($request->filtros()));
     }
 
-    /** GET /api/marcas/{id} — con cuántos productos la usan y quién la distribuye. */
+    /** GET /api/marcas/{id} — con cuántos productos la usan. */
     public function show(int $marca): MarcaResource
     {
-        return new MarcaResource(Marca::with(MarcaService::RELACIONES)->withCount('productos')->findOrFail($marca));
+        return new MarcaResource(Marca::withCount('productos')->findOrFail($marca));
     }
 
     /** POST /api/marcas — 201 */

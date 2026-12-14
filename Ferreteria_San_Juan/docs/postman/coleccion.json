@@ -901,7 +901,7 @@
     },
     {
       "name": "Marcas",
-      "description": "Marcas de productos (solo administrador). La marca es opcional en el producto (la arena no tiene). Nombre único sin importar mayúsculas, también contra la papelera. No se elimina mientras algún producto la use. proveedor_id filtra las marcas que distribuye un proveedor.",
+      "description": "Marcas de productos (solo administrador). La marca es opcional en el producto (la arena no tiene). Nombre único sin importar mayúsculas, también contra la papelera. No se elimina mientras algún producto la use.",
       "item": [
         {
           "name": "Listar marcas",
@@ -914,7 +914,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/marcas?q=&proveedor_id=&ver=&per_page=15&page=1",
+              "raw": "{{base_url}}/marcas?q=&ver=&per_page=15&page=1",
               "host": [
                 "{{base_url}}"
               ],
@@ -924,10 +924,6 @@
               "query": [
                 {
                   "key": "q",
-                  "value": ""
-                },
-                {
-                  "key": "proveedor_id",
                   "value": ""
                 },
                 {
@@ -1000,7 +996,7 @@
                 "1"
               ]
             },
-            "description": "Incluye los proveedores que la distribuyen."
+            "description": "Con productos_count: cuántos productos la usan."
           },
           "response": []
         },
@@ -1031,7 +1027,7 @@
                 "marcas"
               ]
             },
-            "description": "Opcional proveedores: lista de ids de proveedores que la distribuyen (si no se envía, no cambian; vacía, se quitan)."
+            "description": "Solo el nombre: la marca no se relaciona con proveedores (ellos surten por categoría)."
           },
           "response": []
         },
@@ -1063,7 +1059,7 @@
                 "1"
               ]
             },
-            "description": "Opcional proveedores: lista de ids de proveedores que la distribuyen (si no se envía, no cambian; vacía, se quitan)."
+            "description": "Solo el nombre: la marca no se relaciona con proveedores (ellos surten por categoría)."
           },
           "response": []
         },
@@ -3322,7 +3318,7 @@
     },
     {
       "name": "Proveedores",
-      "description": "Proveedores (auth:sanctum, 60/min). Un proveedor es una empresa (1:1); si el RTN ya es de un cliente jurídico se reutiliza la misma empresa. Teléfonos: hasta 5, PUT los reemplaza todos. categorias: lo que surte (al menos una); contactos: quien atiende cada teléfono (opcional, mismo orden que telefonos); marcas: las que distribuye (opcional). Datos de ejemplo ficticios.",
+      "description": "Proveedores (auth:sanctum, 60/min). Un proveedor es una empresa (1:1); si el RTN ya es de un cliente jurídico se reutiliza la misma empresa. Teléfonos: hasta 5, PUT los reemplaza todos. categorias: lo que surte (al menos una); contactos: quien atiende cada teléfono (opcional, mismo orden que telefonos). Las marcas no se relacionan con proveedores. Datos de ejemplo ficticios.",
       "item": [
         {
           "name": "Listar proveedores",
@@ -3441,7 +3437,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"2552-0000\",\n        \"9999-1111\"\n    ],\n    \"contactos\": [\n        \"Pedro Álvarez\",\n        null\n    ],\n    \"categorias\": [\n        3,\n        4\n    ],\n    \"marcas\": [\n        1,\n        2\n    ]\n}"
+              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"2552-0000\",\n        \"9999-1111\"\n    ],\n    \"contactos\": [\n        \"Pedro Álvarez\",\n        null\n    ],\n    \"categorias\": [\n        3,\n        4\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/proveedores",
@@ -3452,7 +3448,7 @@
                 "proveedores"
               ]
             },
-            "description": "categorias: ids de las categorías que surte (al menos una). Al registrar una compra solo se aceptan productos de esas categorías. contactos: nombre de quien atiende cada teléfono, en el mismo orden que telefonos (opcional; null si nadie en particular). marcas: ids de las marcas que distribuye (opcional). El correo no puede ser de otra persona, empresa o cuenta. El teléfono y la razón social no pueden ser de otra empresa o persona, ni el RTN de una persona. Si el RTN ya es de un cliente jurídico, la respuesta 422 lo dice y pide confirmar_rtn: la empresa queda como cliente y proveedor con los mismos datos."
+            "description": "categorias: ids de las categorías que surte (al menos una). Al registrar una compra solo se aceptan productos de esas categorías. contactos: nombre de quien atiende cada teléfono, en el mismo orden que telefonos (opcional; null si nadie en particular). El correo no puede ser de otra persona, empresa o cuenta. El teléfono y la razón social no pueden ser de otra empresa o persona, ni el RTN de una persona. Si el RTN ya es de un cliente jurídico, la respuesta 422 lo dice y pide confirmar_rtn: la empresa queda como cliente y proveedor con los mismos datos."
           },
           "response": [
             {
@@ -3485,7 +3481,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"9999-1111\"\n    ],\n    \"contactos\": [\n        \"Pedro Álvarez\"\n    ],\n    \"categorias\": [\n        3,\n        4\n    ],\n    \"marcas\": [\n        1,\n        2\n    ]\n}"
+              "raw": "{\n    \"razon_social\": \"Distribuidora Ejemplo S. de R.L.\",\n    \"rtn\": \"08019015555501\",\n    \"correo\": \"ventas@ejemplo.example\",\n    \"direccion\": \"San Pedro Sula\",\n    \"telefonos\": [\n        \"9999-1111\"\n    ],\n    \"contactos\": [\n        \"Pedro Álvarez\"\n    ],\n    \"categorias\": [\n        3,\n        4\n    ]\n}"
             },
             "url": {
               "raw": "{{base_url}}/proveedores/1",
@@ -3497,7 +3493,7 @@
                 "1"
               ]
             },
-            "description": "categorias: ids de las categorías que surte (al menos una). Al registrar una compra solo se aceptan productos de esas categorías. contactos: nombre de quien atiende cada teléfono, en el mismo orden que telefonos (opcional; null si nadie en particular). marcas: ids de las marcas que distribuye (opcional). El correo no puede ser de otra persona, empresa o cuenta."
+            "description": "categorias: ids de las categorías que surte (al menos una). Al registrar una compra solo se aceptan productos de esas categorías. contactos: nombre de quien atiende cada teléfono, en el mismo orden que telefonos (opcional; null si nadie en particular). El correo no puede ser de otra persona, empresa o cuenta."
           },
           "response": []
         },

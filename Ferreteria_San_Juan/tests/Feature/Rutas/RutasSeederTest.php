@@ -4,6 +4,8 @@ namespace Tests\Feature\Rutas;
 
 use App\Models\Ruta;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\OperacionesPruebaSeeder;
 use Database\Seeders\RutasSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +21,7 @@ class RutasSeederTest extends TestCase
             'usuario' => 'admin', 'email' => 'admin@ferreteria.test', 'password' => 'clave-de-prueba',
             'nombre' => 'Administrador', 'apellido' => 'del Sistema', 'dni' => '0801199900001',
         ]]);
-        $this->seed();
+        $this->seed([DatabaseSeeder::class, OperacionesPruebaSeeder::class]); // las operaciones van aparte
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
         $this->assertSame(6, Ruta::count()); // 5 + la ruta de hoy de PedidosSeeder

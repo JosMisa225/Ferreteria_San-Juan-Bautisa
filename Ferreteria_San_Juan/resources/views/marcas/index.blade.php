@@ -22,15 +22,6 @@
                        placeholder="Nombre de la marca" class="campo pl-9">
                 </div>
             </div>
-            <div class="col-span-2 lg:col-span-1">
-                <label for="proveedor_id" class="etiqueta">Distribuida por</label>
-                <select id="proveedor_id" name="proveedor_id" class="campo">
-                    <option value="">Todos los proveedores</option>
-                    @foreach ($proveedores as $proveedor)
-                        <option value="{{ $proveedor->id }}" @selected(($filtros['proveedor_id'] ?? null) == $proveedor->id)>{{ $proveedor->empresa->razon_social }}</option>
-                    @endforeach
-                </select>
-            </div>
             <div class="col-span-full flex flex-wrap items-center gap-2">
                 <button type="submit" class="btn btn-secundario">Buscar</button>
                 <a href="{{ route('marcas.index') }}" data-list-clear class="btn btn-secundario">Limpiar</a>

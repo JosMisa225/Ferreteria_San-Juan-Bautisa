@@ -51,14 +51,6 @@
                     <span class="text-sm text-tinta-suave">—</span>
                 @endforelse
             </p>
-            <p class="mt-4 mb-2 text-xs font-medium text-tinta-suave">Marcas que distribuye</p>
-            <p class="flex flex-wrap gap-1.5">
-                @forelse ($proveedor->marcas as $marca)
-                    <span class="insignia bg-slate-100 text-slate-700">{{ $marca->nombre }}</span>
-                @empty
-                    <span class="text-sm text-tinta-suave">—</span>
-                @endforelse
-            </p>
         </x-ficha-seccion>
     </div>
 

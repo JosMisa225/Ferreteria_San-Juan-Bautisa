@@ -10,12 +10,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Escrituras de proveedores, sus teléfonos, las categorías que surten y las marcas que distribuyen (SSR y API).
+ * Escrituras de proveedores, sus teléfonos y las categorías que surten (SSR y API).
  * Cada operación es una transacción; ModelBase completa la auditoría.
  */
 class ProveedorService
 {
-    public const RELACIONES = ['empresa.telefonos', 'empresa.cliente', 'categorias', 'marcas'];
+    public const RELACIONES = ['empresa.telefonos', 'empresa.cliente', 'categorias'];
 
     public function __construct(private TelefonoService $telefonos) {}
 
@@ -62,7 +62,6 @@ class ProveedorService
             $proveedor = Proveedor::create(['empresa_id' => $empresa->id]);
             // Pivote simple: sync() agrega y quita filas de categoria_proveedor.
             $proveedor->categorias()->sync($datos['categorias']);
-            $proveedor->marcas()->sync($datos['marcas'] ?? []);
 
             return $proveedor->load(self::RELACIONES);
         });
@@ -83,7 +82,6 @@ class ProveedorService
             $this->telefonos->sincronizar($empresa, $datos['telefonos'] ?? [], $datos['contactos'] ?? []);
 
             $proveedor->categorias()->sync($datos['categorias']);
-            $proveedor->marcas()->sync($datos['marcas'] ?? []);
 
             // Los cambios pueden estar solo en la empresa o en las categorías: se marca
             // también el proveedor como editado. (touch() no dispara "updating" si nada

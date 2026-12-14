@@ -2,13 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Catálogo: marcas de productos.
  * Marca 1 → Producto 0..N (la marca es opcional en el producto: la arena no tiene)
- * Marca N:M Proveedor (marca_proveedor): quién la distribuye.
+ * Solo se usa en los productos: no se relaciona con proveedores (ellos surten por categoría).
  */
 class Marca extends ModelBase
 {
@@ -22,11 +21,5 @@ class Marca extends ModelBase
     public function productos(): HasMany
     {
         return $this->hasMany(Producto::class, 'marca_id');
-    }
-
-    public function proveedores(): BelongsToMany
-    {
-        return $this->belongsToMany(Proveedor::class, 'marca_proveedor', 'marca_id', 'proveedor_id')
-            ->withTimestamps();
     }
 }

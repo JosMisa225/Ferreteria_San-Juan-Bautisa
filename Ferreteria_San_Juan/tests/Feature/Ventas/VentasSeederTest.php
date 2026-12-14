@@ -8,7 +8,9 @@ use App\Models\MovimientoInventario;
 use App\Models\Producto;
 use App\Models\User;
 use App\Models\Venta;
+use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\InventarioInicialSeeder;
+use Database\Seeders\OperacionesPruebaSeeder;
 use Database\Seeders\VentasSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -29,10 +31,10 @@ class VentasSeederTest extends TestCase
 
     public function test_crea_inventario_inicial_y_10_ventas_coherentes(): void
     {
-        $this->seed();
+        $this->seed([DatabaseSeeder::class, OperacionesPruebaSeeder::class]); // las operaciones van aparte
         $admin = User::where('email', 'admin@ferreteria.test')->firstOrFail();
 
-        $this->assertSame(20, MovimientoInventario::where('observacion', 'Inventario inicial de prueba')->count()); // inventario inicial
+        $this->assertSame(76, MovimientoInventario::where('observacion', 'Inventario inicial de prueba')->count()); // inventario inicial de los 76 productos
         $this->assertSame(13, Venta::count()); // 10 + las 3 que generan los pedidos entregados de PedidosSeeder
         $this->assertSame(3, Venta::whereNull('cliente_id')->count());
         $this->assertSame(3, Venta::whereNotNull('cotizacion_id')->count());
@@ -57,11 +59,11 @@ class VentasSeederTest extends TestCase
 
     public function test_no_duplica_al_repetirse(): void
     {
-        $this->seed();
+        $this->seed([DatabaseSeeder::class, OperacionesPruebaSeeder::class]); // las operaciones van aparte
 
         $this->seed([InventarioInicialSeeder::class, VentasSeeder::class]);
 
         $this->assertSame(13, Venta::count()); // 10 + las 3 que generan los pedidos entregados de PedidosSeeder
-        $this->assertSame(20, MovimientoInventario::where('observacion', 'Inventario inicial de prueba')->count());
+        $this->assertSame(76, MovimientoInventario::where('observacion', 'Inventario inicial de prueba')->count());
     }
 }

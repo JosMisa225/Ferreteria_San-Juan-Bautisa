@@ -61,7 +61,7 @@ class ProveedorController extends Controller
     public function edit(int $proveedor): View
     {
         return view('proveedores.edit', [
-            'proveedor' => Proveedor::with(['empresa.telefonos', 'categorias', 'marcas'])->findOrFail($proveedor),
+            'proveedor' => Proveedor::with(['empresa.telefonos', 'categorias'])->findOrFail($proveedor),
             'categorias' => $this->categorias(),
         ]);
     }

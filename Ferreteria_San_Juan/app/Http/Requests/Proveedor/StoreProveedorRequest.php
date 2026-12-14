@@ -76,9 +76,6 @@ class StoreProveedorRequest extends FormRequest
             'direccion' => ['nullable', 'string', 'min:5', 'max:255', 'regex:/\p{L}/u'],
             'categorias' => ['required', 'array', 'min:1'],
             'categorias.*' => ['integer', 'distinct', Rule::exists('categorias', 'id')->whereNull('deleted_at')],
-            // Marcas que distribuye: opcional (hay proveedores de productos sin marca).
-            'marcas' => ['nullable', 'array'],
-            'marcas.*' => ['integer', 'distinct', Rule::exists('marcas', 'id')->whereNull('deleted_at')],
         ] + $this->reglasTelefonos(empresaId: $this->empresaPropia()) + $this->reglasContactos();
 
         return $this->registrado() ? $this->sinDatosDelRegistrado($reglas, ['razon_social', 'correo', 'direccion']) : $reglas;
@@ -96,8 +93,6 @@ class StoreProveedorRequest extends FormRequest
             'direccion' => 'dirección',
             'categorias' => 'categorías',
             'categorias.*' => 'categoría',
-            'marcas' => 'marcas',
-            'marcas.*' => 'marca',
         ] + $this->atributosTelefonos();
     }
 

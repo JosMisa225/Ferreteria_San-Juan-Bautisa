@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Cai;
 use App\Models\Cliente;
 use App\Models\Cotizacion;
 use App\Models\Empresa;
@@ -56,7 +55,7 @@ class VentasSeeder extends Seeder
 
         try {
             Auth::setUser($admin);
-            $this->caiDePrueba();
+            CaiSeeder::crear(); // para poder facturar
 
             foreach (self::VENTAS as $n => [$fecha, $documento, $metodo, $lineas, $anular]) {
                 Carbon::setTestNow($fecha); // la venta, su factura y su kardex con esa fecha
@@ -99,20 +98,6 @@ class VentasSeeder extends Seeder
         $subtotal = round($lineas->sum(), 2);
 
         return round($subtotal + round($subtotal * (float) config('ferreteria.isv'), 2), 2);
-    }
-
-    /** CAI ficticio solo para pruebas locales. */
-    private function caiDePrueba(): void
-    {
-        Cai::withTrashed()->firstOrCreate(['codigo' => 'PRUEBA-0000-0000-0000-0000-01'], [
-            'establecimiento' => '000',
-            'punto_emision' => '001',
-            'tipo_documento' => Cai::TIPO_FACTURA,
-            'rango_inicial' => 1,
-            'rango_final' => 5000,
-            'fecha_limite_emision' => '2027-12-31',
-            'activo' => true,
-        ]);
     }
 
     private function cliente(string $documento): Cliente
