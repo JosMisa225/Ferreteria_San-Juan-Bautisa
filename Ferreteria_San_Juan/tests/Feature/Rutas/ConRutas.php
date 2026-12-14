@@ -58,7 +58,7 @@ trait ConRutas
             $this->kevin->update(['cargo_id' => $ayudante->id]);
             $this->elvin->update(['cargo_id' => $ayudante->id]);
 
-            foreach (['Programada', 'En curso', 'De regreso', 'Finalizada', 'Cancelada'] as $nombre) {
+            foreach (['Programada', 'En curso', 'Finalizada', 'Cancelada'] as $nombre) {
                 EstadoRuta::create(['nombre' => $nombre]);
             }
             $this->conductor = RolRuta::create(['nombre' => 'Conductor']);

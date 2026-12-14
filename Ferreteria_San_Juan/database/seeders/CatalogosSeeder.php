@@ -37,7 +37,7 @@ class CatalogosSeeder extends Seeder
         EstadoVenta::class => ['Pagada', 'Anulada'],
         EstadoPedido::class => ['Recibido', 'Preparando', 'En ruta', 'Entregado', 'Cancelado', 'No recibido'],
         TipoEntrega::class => ['Domicilio', 'Retiro en tienda'],
-        EstadoRuta::class => ['Programada', 'En curso', 'Finalizada', 'Cancelada', 'De regreso'],
+        EstadoRuta::class => ['Programada', 'En curso', 'Finalizada', 'Cancelada'],
         RolRuta::class => ['Conductor', 'Ayudante'],
         TipoVehiculo::class => ['Motocicleta', 'Pickup', 'Camión'],
     ];

@@ -48,7 +48,7 @@ class PermisosTest extends TestCase
                     'clientes.destroy', 'clientes.restore', 'cotizaciones.destroy', 'cotizaciones.restore', 'pedidos.destroy', 'pedidos.restore'],
             ],
             'bodeguero' => [self::BODEGUERO,
-                ['dashboard', 'productos.index', 'productos.show', 'rutas.iniciar', 'rutas.finalizar', 'vehiculos.index',
+                ['dashboard', 'productos.index', 'productos.show', 'rutas.iniciar', 'vehiculos.index',
                     'clientes.show', 'pedidos.show', 'pedidos.preparar', 'rutas.update', 'pedidos.entregar', 'pedidos.no-recibido', 'rutas.cancelar',
                     'compras.index', 'compras.show', 'compras.store', 'buscar.proveedores', 'inventario.index', 'inventario.store'],
                 ['vehiculos.store', 'vehiculos.update', 'vehiculos.destroy', 'marcas.store', 'ventas.index', 'ventas.store', 'cotizaciones.index', 'cai.index', 'empleados.index', 'clientes.store',

@@ -70,12 +70,6 @@ class RutaController extends Controller
         return new RutaResource($this->servicio->iniciar($ruta));
     }
 
-    /** POST /api/rutas/{id}/finalizar */
-    public function finalizar(int $ruta): RutaResource
-    {
-        return new RutaResource($this->servicio->finalizar($ruta));
-    }
-
     /** POST /api/rutas/{id}/cancelar */
     public function cancelar(int $ruta): RutaResource
     {

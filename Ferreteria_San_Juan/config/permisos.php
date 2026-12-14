@@ -37,7 +37,7 @@ return [
 
         // Se queda en bodega: prepara pedidos, arma las rutas, las inicia y, cuando el
         // camión regresa, marca cada pedido (entregado o no recibido) según lo que
-        // reportan los ayudantes; luego la finaliza. Entrega en tienda (arena, varilla).
+        // reportan los ayudantes (con la última, la ruta se finaliza sola). Entrega en tienda (arena, varilla).
         // Recibe la mercadería (compras) y hace ajustes de inventario (merma,
         // conteo): los registra y consulta, pero no los edita ni elimina.
         // Productos solo los consulta; vehículos también (no los registra).
@@ -48,7 +48,7 @@ return [
             'compras.index', 'compras.show', 'compras.create', 'compras.store',
             'inventario.index', 'inventario.show', 'inventario.create', 'inventario.store',
             'rutas.index', 'rutas.show', 'rutas.catalogos', 'rutas.disponibilidad', 'rutas.create', 'rutas.store',
-            'rutas.edit', 'rutas.update', 'rutas.iniciar', 'rutas.finalizar', 'rutas.cancelar',
+            'rutas.edit', 'rutas.update', 'rutas.iniciar', 'rutas.cancelar',
             'vehiculos.index', 'vehiculos.show',
             'clientes.index', 'clientes.show',
             'pedidos.index', 'pedidos.show', 'pedidos.catalogos', 'pedidos.preparar', 'pedidos.regresar',

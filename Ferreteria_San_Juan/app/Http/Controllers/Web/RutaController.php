@@ -68,7 +68,7 @@ class RutaController extends Controller
     public function show(int $ruta): View
     {
         return view('rutas.show', ['ruta' => Ruta::with([
-            ...RutaService::RELACIONES, 'personal.empleado.cargo', ...RutaQuery::RELACIONES_ENTREGA,
+            ...RutaService::RELACIONES, 'vehiculo.modelo.tipo', 'personal.empleado.cargo', ...RutaQuery::RELACIONES_ENTREGA,
         ])->findOrFail($ruta)]);
     }
 
@@ -94,13 +94,6 @@ class RutaController extends Controller
         $this->servicio->iniciar($ruta);
 
         return $this->alDetalle($ruta, 'Ruta iniciada: se registró la hora de salida.');
-    }
-
-    public function finalizar(int $ruta): RedirectResponse
-    {
-        $this->servicio->finalizar($ruta);
-
-        return $this->alDetalle($ruta, 'Ruta finalizada: se registró la hora de regreso.');
     }
 
     public function cancelar(int $ruta): RedirectResponse

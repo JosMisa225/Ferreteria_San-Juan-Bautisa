@@ -181,8 +181,8 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     }
     Route::post('/pedidos/{pedido}/no-recibido', [PedidoController::class, 'noRecibido'])->whereNumber('pedido')->name('api.pedidos.no-recibido');
 
-    // Rutas de reparto. Papelera: GET /rutas?ver=eliminados. Estado: iniciar, finalizar y cancelar;
-    // pasa sola a «De regreso» cuando se marcan todas sus entregas.
+    // Rutas de reparto. Papelera: GET /rutas?ver=eliminados. Estado: iniciar y cancelar;
+    // se finaliza sola cuando se marcan todas sus entregas.
     Route::get('/rutas', [RutaController::class, 'index'])->name('api.rutas.index');
     Route::get('/rutas/catalogos', [RutaController::class, 'catalogos'])->name('api.rutas.catalogos');
     Route::post('/rutas', [RutaController::class, 'store'])->name('api.rutas.store');
@@ -190,7 +190,7 @@ Route::middleware(['auth:sanctum', 'acceso', 'permiso', 'throttle:60,1'])->group
     Route::put('/rutas/{ruta}', [RutaController::class, 'update'])->whereNumber('ruta')->name('api.rutas.update');
     Route::delete('/rutas/{ruta}', [RutaController::class, 'destroy'])->whereNumber('ruta')->name('api.rutas.destroy');
     Route::post('/rutas/{ruta}/restaurar', [RutaController::class, 'restore'])->whereNumber('ruta')->name('api.rutas.restore');
-    foreach (['iniciar', 'finalizar', 'cancelar'] as $accion) {
+    foreach (['iniciar', 'cancelar'] as $accion) {
         Route::post("/rutas/{ruta}/$accion", [RutaController::class, $accion])->whereNumber('ruta')->name("api.rutas.$accion");
     }
 

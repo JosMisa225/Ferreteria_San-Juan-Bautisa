@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
  *
  *   estado_pedido_id: resultado del viaje (Entregado o No recibido); null mientras
  *                     el pedido está asignado o va en camino.
- *   fecha_resultado:  cuándo el repartidor o conductor marcó el resultado.
+ *   fecha_resultado:  cuándo bodega marcó el resultado.
  *   observacion:      por qué no se recibió (opcional).
  *   Quién lo asignó: created_by; quién marcó el resultado: updated_by (ModelBase).
  *

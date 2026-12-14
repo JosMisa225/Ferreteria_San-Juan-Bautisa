@@ -4352,7 +4352,7 @@
     },
     {
       "name": "Rutas",
-      "description": "Rutas de reparto con su vehículo y personal (conductor, ayudantes y ayudantes). Programada → En curso → De regreso (sola, cuando todas sus entregas están marcadas) → Finalizada; o Programada → Cancelada. Para iniciar debe llevar al menos un pedido. Búsqueda q (código, placa, personal, observación), filtros estado_ruta_id, vehiculo_id, fecha_desde, fecha_hasta y ver=eliminados.",
+      "description": "Rutas de reparto con su vehículo y personal (conductor y ayudantes). Programada → En curso → Finalizada (sola, cuando bodega marca la última entrega: el personal ya regresó); o Programada → Cancelada. Para iniciar debe llevar al menos un pedido. Búsqueda q (código, placa, personal, observación), filtros estado_ruta_id, vehiculo_id, fecha_desde, fecha_hasta y ver=eliminados.",
       "item": [
         {
           "name": "Listar rutas",
@@ -4620,31 +4620,6 @@
               "body": "{\n    \"message\": \"No se puede iniciar: el vehículo ya está en otra ruta en curso.\",\n    \"errors\": {\n        \"ruta\": [\n            \"No se puede iniciar: el vehículo ya está en otra ruta en curso.\"\n        ]\n    }\n}"
             }
           ]
-        },
-        {
-          "name": "Finalizar ruta",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/rutas/1/finalizar",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "rutas",
-                "1",
-                "finalizar"
-              ]
-            },
-            "description": "De regreso → Finalizada: el vehículo volvió. 422 si sigue En curso (falta marcar pedidos)."
-          },
-          "response": []
         },
         {
           "name": "Cancelar ruta",

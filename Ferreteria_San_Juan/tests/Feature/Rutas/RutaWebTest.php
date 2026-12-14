@@ -61,8 +61,8 @@ class RutaWebTest extends TestCase
             ->assertSee('0 de 1 entregas')->assertSee('Marcar no recibido');
         $this->post(route('pedidos.no-recibido', $pedido->id), ['volver' => 'ruta'])
             ->assertRedirect(route('rutas.show', $ruta->id));
-        $this->actingAs($this->usuario)->get(route('rutas.show', $ruta->id))->assertSee('De regreso')->assertSee('Finalizar ruta');
-        $this->post(route('rutas.finalizar', $ruta->id))->assertSessionHasNoErrors();
+        $this->actingAs($this->usuario)->get(route('rutas.show', $ruta->id))->assertSee('Finalizada')->assertDontSee('Finalizar ruta')
+            ->assertSee('Vehículo')->assertSee('HAA1111')->assertSee('Ver vehículo');
 
         $this->get(route('rutas.index', ['q' => 'este']), ['X-Requested-With' => 'XMLHttpRequest'])
             ->assertOk()->assertSee('Finalizada')->assertDontSee('<html', false);

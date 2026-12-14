@@ -72,7 +72,7 @@ class RutaEntregasTest extends TestCase
         $this->actingAs($this->bodega())->get(route('rutas.index'))->assertOk()->assertDontSee('Mis rutas');
         $this->get($verRuta)->assertOk()->assertSee($pedido->codigo)->assertSee('Entregado')->assertSee('Marcar no recibido')->assertSee('value="ruta"', false);
         $this->post(route('pedidos.entregar', $pedido->id), ['volver' => 'ruta'])->assertRedirect($verRuta);
-        $this->get($verRuta)->assertOk()->assertSee('De regreso')->assertSee('Finalizar ruta');
+        $this->get($verRuta)->assertOk()->assertSee('Finalizada')->assertDontSee('Finalizar ruta');
     }
 
     public function test_una_cuenta_antigua_de_repartidor_ya_no_entra(): void

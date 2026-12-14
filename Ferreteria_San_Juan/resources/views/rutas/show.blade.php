@@ -10,8 +10,7 @@
         $paso = match (true) {
             $ruta->tieneEstado('Programada') && $entregas->isEmpty() => 'Asígnele pedidos desde cada pedido a domicilio antes de iniciarla.',
             $ruta->tieneEstado('Programada') => 'Lista para salir cuando sus pedidos estén preparados y tenga conductor.',
-            $ruta->tieneEstado('En curso') => "En camino: {$marcadas} de {$entregas->count()} entregas marcadas.",
-            $ruta->tieneEstado('De regreso') => 'Todas las entregas están marcadas. Finalícela cuando el vehículo llegue a la ferretería.',
+            $ruta->tieneEstado('En curso') => "En camino: {$marcadas} de {$entregas->count()} entregas marcadas. Cuando el personal regrese, marque cada pedido como entregado o no recibido: con el último, la ruta se finaliza sola.",
             default => null,
         };
     @endphp
@@ -38,14 +37,6 @@
                           onsubmit="return confirm('¿Cancelar esta ruta? No se podrá reactivar.')">
                         @csrf
                         <button type="submit" class="btn btn-peligro">Cancelar ruta</button>
-                    </form>
-                @endcan
-            @elseif ($ruta->tieneEstado('De regreso'))
-                @can('usar', 'rutas.finalizar')
-                    <form method="POST" action="{{ route('rutas.finalizar', $ruta->id) }}"
-                          onsubmit="return confirm('¿El vehículo ya regresó? Se registrará la hora de regreso.')">
-                        @csrf
-                        <button type="submit" class="btn btn-primario">Finalizar ruta</button>
                     </form>
                 @endcan
             @endif
@@ -84,8 +75,34 @@
         <div class="aviso-error" role="alert">{{ $message }}</div>
     @enderror
 
-    {{-- Personal y observación arriba; las entregas a todo el ancho, para no dejar huecos con pocas o muchas entregas. --}}
-    <div class="grid gap-6 @if ($ruta->observacion) md:grid-cols-2 @endif md:items-start">
+    {{-- Vehículo, personal y observación arriba; las entregas a todo el ancho, para no dejar huecos con pocas o muchas entregas. --}}
+    @php($vehiculo = $ruta->vehiculo)
+    <div @class(['grid gap-6 md:grid-cols-2 md:items-start', 'xl:grid-cols-3' => $ruta->observacion])>
+        <x-ficha-seccion titulo="Vehículo" icono="camion">
+            @if ($vehiculo)
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="font-mono text-xl font-semibold tracking-wide">{{ $vehiculo->placa }}</p>
+                        <p class="font-medium">{{ trim("{$vehiculo->modelo?->marca?->nombre} {$vehiculo->modelo?->nombre}") }}</p>
+                    </div>
+                    @if ($vehiculo->trashed())
+                        <span class="insignia bg-slate-200 text-slate-700">En la papelera</span>
+                    @endif
+                </div>
+                <dl class="mt-3 grid grid-cols-3 gap-3 text-sm">
+                    <div><dt class="text-tinta-suave">Tipo</dt><dd class="font-medium">{{ $vehiculo->tipoNombre() ?? '—' }}</dd></div>
+                    <div><dt class="text-tinta-suave">Año</dt><dd class="font-medium">{{ $vehiculo->anio ?? '—' }}</dd></div>
+                    <div><dt class="text-tinta-suave">Color</dt><dd class="font-medium">{{ $vehiculo->color ?? '—' }}</dd></div>
+                </dl>
+                @if (! $vehiculo->trashed())
+                    @can('usar', 'vehiculos.show')
+                        <a href="{{ route('vehiculos.show', $vehiculo->id) }}" class="enlace mt-3 inline-flex min-h-10 items-center text-sm">Ver vehículo</a>
+                    @endcan
+                @endif
+            @else
+                <p class="text-sm text-tinta-suave">Sin vehículo.</p>
+            @endif
+        </x-ficha-seccion>
         <x-ficha-seccion titulo="Personal" icono="personas">
             @if ($ruta->personal->isEmpty())
                 <p class="text-sm text-tinta-suave">Sin personal asignado.</p>
@@ -104,7 +121,7 @@
             @endif
         </x-ficha-seccion>
         @if ($ruta->observacion)
-            <x-ficha-seccion titulo="Observación" icono="documento">
+            <x-ficha-seccion titulo="Observación" icono="documento" class="md:col-span-2 xl:col-span-1">
                 <p class="text-sm whitespace-pre-line">{{ $ruta->observacion }}</p>
             </x-ficha-seccion>
         @endif

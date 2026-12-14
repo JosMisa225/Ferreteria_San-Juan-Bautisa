@@ -28,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  *   RutaService al iniciar la ruta.
  * - Bodega marca cada viaje (Entregado o No recibido) con lo que reportan los
  *   ayudantes al regresar. Cuando todos los de la ruta tienen resultado, la
- *   ruta pasa sola a «De regreso».
+ *   ruta se finaliza sola.
  * - Al entregar un pedido que se paga al recibir, se genera su venta.
  * - Quién hace cada paso lo decide Pedido::rolPuede (403 si no le toca).
  */
@@ -362,7 +362,7 @@ class PedidoService
         return $entrega;
     }
 
-    /** Anota el resultado del viaje y, si era el último de la ruta, la ruta pasa a «De regreso». */
+    /** Anota el resultado del viaje y, si era el último de la ruta, la ruta se finaliza. */
     private function cerrarViaje(EntregaRuta $entrega, string $resultado, ?string $observacion = null): void
     {
         $entrega->update([
@@ -370,7 +370,7 @@ class PedidoService
             'fecha_resultado' => now(),
             'observacion' => $observacion,
         ]);
-        app(RutaService::class)->marcarRegresoSiTermino($entrega->ruta_id);
+        app(RutaService::class)->finalizarSiTermino($entrega->ruta_id);
     }
 
     private function exigirRol(Pedido $pedido, string $accion): void

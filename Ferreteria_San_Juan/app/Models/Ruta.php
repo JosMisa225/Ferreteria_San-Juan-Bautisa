@@ -14,9 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
  * Ruta N:M Empleado a través de RutaEmpleado (0..N; el conductor es obligatorio para iniciarla)
  * Ruta N:M Pedido a través de EntregaRuta (entregas_ruta): lo que lleva y cómo terminó cada entrega.
  *
- * Programada → En curso → De regreso → Finalizada, o Programada → Cancelada.
- * Pasa sola a «De regreso» cuando todos sus pedidos quedan Entregados o No
- * recibidos; el bodeguero la finaliza cuando el vehículo vuelve.
+ * Programada → En curso → Finalizada, o Programada → Cancelada.
+ * Se finaliza sola cuando bodega marca el último de sus pedidos (Entregado o
+ * No recibido): eso lo hace cuando el personal ya regresó.
  */
 class Ruta extends ModelBase
 {
@@ -25,8 +25,6 @@ class Ruta extends ModelBase
     public const EN_CURSO = 'En curso';
 
     /** Ya se marcaron todas sus entregas; el vehículo viene de vuelta. */
-    public const DE_REGRESO = 'De regreso';
-
     public const FINALIZADA = 'Finalizada';
 
     public const CANCELADA = 'Cancelada';
@@ -59,16 +57,16 @@ class Ruta extends ModelBase
         return $this->hasMany(RutaEmpleado::class, 'ruta_id')->orderBy('rol_ruta_id')->orderBy('id');
     }
 
-    /** Rutas que todavía ocupan vehículo y personal: programadas, en curso o de regreso. */
+    /** Rutas que todavía ocupan vehículo y personal: programadas o en curso. */
     public function scopeAbiertas(Builder $consulta): void
     {
-        $consulta->whereHas('estado', fn ($e) => $e->whereIn('nombre', [self::PROGRAMADA, self::EN_CURSO, self::DE_REGRESO]));
+        $consulta->whereHas('estado', fn ($e) => $e->whereIn('nombre', [self::PROGRAMADA, self::EN_CURSO]));
     }
 
-    /** En la calle: ya salió y todavía no se finaliza (en curso o de regreso). */
+    /** En la calle: ya salió y todavía no se marcan todos sus pedidos. */
     public function scopeEnCurso(Builder $consulta): void
     {
-        $consulta->whereHas('estado', fn ($e) => $e->whereIn('nombre', [self::EN_CURSO, self::DE_REGRESO]));
+        $consulta->whereHas('estado', fn ($e) => $e->where('nombre', self::EN_CURSO));
     }
 
     public function tieneEstado(string ...$estados): bool

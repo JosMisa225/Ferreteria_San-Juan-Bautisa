@@ -50,7 +50,7 @@ class PedidoWebTest extends TestCase
         // Bodega marca la entrega con lo que reportan los ayudantes.
         $this->actingAs($this->bodega())->get($ver)->assertOk()->assertSee('Marcar entregado')->assertSee('No recibido');
         $this->post(route('pedidos.entregar', $pedido->id))->assertRedirect($ver)->assertSessionHas('status');
-        $this->actingAs($this->usuario)->get(route('rutas.show', $ruta->id))->assertOk()->assertSee('De regreso')->assertSee('Finalizar ruta');
+        $this->actingAs($this->usuario)->get(route('rutas.show', $ruta->id))->assertOk()->assertSee('Finalizada')->assertDontSee('Finalizar ruta');
         $venta = $pedido->fresh()->venta_id;
         $this->get($ver)->assertOk()->assertSee('Cobrado al entregar')->assertDontSee('Marcar entregado');
         $this->get(route('ventas.show', $venta))->assertOk()->assertSee('PED-000001')->assertDontSee('Programar entrega');

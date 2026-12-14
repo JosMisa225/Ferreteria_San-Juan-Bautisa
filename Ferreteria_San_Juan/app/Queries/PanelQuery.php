@@ -73,11 +73,11 @@ class PanelQuery
         return ['cantidad' => (clone $ventas)->count(), 'total' => round((float) $ventas->sum('total'), 2)];
     }
 
-    /** Las que están en la calle (o de regreso) y las programadas para hoy (o atrasadas, sin iniciar). */
+    /** Las que están en la calle y las programadas para hoy (o atrasadas, sin iniciar). */
     private function rutasDelDia(): Builder
     {
         return Ruta::query()->where(fn ($r) => $r
-            ->whereHas('estado', fn ($e) => $e->whereIn('nombre', [Ruta::EN_CURSO, Ruta::DE_REGRESO]))
+            ->whereHas('estado', fn ($e) => $e->where('nombre', Ruta::EN_CURSO))
             ->orWhere(fn ($r) => $r->whereDate('fecha', '<=', today())
                 ->whereHas('estado', fn ($e) => $e->where('nombre', Ruta::PROGRAMADA))));
     }

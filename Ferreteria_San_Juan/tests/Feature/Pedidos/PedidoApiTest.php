@@ -157,17 +157,16 @@ class PedidoApiTest extends TestCase
 
         $this->accion($id, 'cancelar')->assertStatus(422);
         $this->assertThrows(fn () => $this->pedidosDeRuta($ruta, []), ValidationException::class, 'ya salió'); // va en camino
-        $this->postJson("/api/rutas/$ruta/finalizar")->assertStatus(422)->assertJsonValidationErrors('ruta'); // falta marcarlo
+        $this->postJson("/api/rutas/$ruta/finalizar")->assertNotFound(); // ya no se finaliza a mano
         Sanctum::actingAs($this->bodega());
         $this->accion($id, 'entregar')->assertOk()->assertJsonPath('data.ruta.id', $ruta)
             ->assertJsonPath('data.entregas.0.resultado', 'Entregado');
         $this->accion($id, 'entregar')->assertStatus(422); // ya se marcó
         Sanctum::actingAs($this->usuario);
 
-        // Con todo marcado la ruta viene de regreso; bodega la finaliza al llegar.
-        $this->getJson("/api/rutas/$ruta")->assertJsonPath('data.estado.nombre', 'De regreso')
+        // Con todo marcado la ruta se finaliza sola.
+        $this->getJson("/api/rutas/$ruta")->assertJsonPath('data.estado.nombre', 'Finalizada')
             ->assertJsonPath('data.entregas.0.resultado', 'Entregado');
-        $this->postJson("/api/rutas/$ruta/finalizar")->assertOk()->assertJsonPath('data.estado.nombre', 'Finalizada');
     }
 
     public function test_no_recibido_queda_sin_cobrar_vuelve_a_salir_en_otra_ruta_o_se_cancela(): void
@@ -185,8 +184,7 @@ class PedidoApiTest extends TestCase
             ->assertJsonPath('data.entregas.0.observacion', 'Nadie en casa');
         $this->accion($id, 'entregar')->assertStatus(422);
         Sanctum::actingAs($this->usuario);
-        $this->getJson("/api/rutas/$primera")->assertJsonPath('data.estado.nombre', 'De regreso');
-        $this->postJson("/api/rutas/$primera/finalizar")->assertOk();
+        $this->getJson("/api/rutas/$primera")->assertJsonPath('data.estado.nombre', 'Finalizada');
         $this->assertThrows(fn () => $this->agregarARuta($id, $primera), ValidationException::class, 'programada'); // ya finalizó
 
         // Otra ruta: sale sin volver a prepararlo (los productos siguen apartados).

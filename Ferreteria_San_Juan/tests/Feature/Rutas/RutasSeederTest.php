@@ -25,7 +25,7 @@ class RutasSeederTest extends TestCase
         $this->assertSame(6, Ruta::count()); // 5 + la ruta de hoy de PedidosSeeder
         // Una por estado: PedidosSeeder les asigna pedidos y las lleva a su estado final.
         $this->assertEqualsCanonicalizing(
-            ['Programada', 'En curso', 'De regreso', 'Finalizada', 'Cancelada'],
+            ['Programada', 'En curso', 'Finalizada', 'Cancelada'],
             Ruta::with('estado')->get()->pluck('estado.nombre')->unique()->values()->all(),
         );
         foreach (Ruta::with('estado', 'entregas')->get() as $ruta) {

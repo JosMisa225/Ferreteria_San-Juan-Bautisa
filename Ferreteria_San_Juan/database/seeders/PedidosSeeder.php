@@ -25,8 +25,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Usa PedidoService y RutaService: mueve inventario, genera la venta del pedido
  * pagado al recibir y lleva las rutas de RutasSeeder a su estado final (una
- * ruta solo sale con pedidos): dos finalizadas (una con un pedido no recibido,
- * que vuelve a salir mañana), una de regreso y una en curso para hoy. Si ya
+ * ruta solo sale con pedidos): tres finalizadas (una con un pedido no recibido,
+ * que vuelve a salir mañana) y una en curso para hoy. Si ya
  * existen (marca «[Prueba N]», también en la papelera) no hace nada.
  * Requiere los seeders de direcciones, ventas, compras y rutas.
  */
@@ -69,7 +69,7 @@ class PedidosSeeder extends Seeder
             $dia = $hace3->fecha->copy();
             Carbon::setTestNow($dia->copy()->setTime(7, 0));
             $pedido = $this->porEncargo('0601198800202', 80, [['CO-0001', 4], ['FO-0002', 10]], '[Prueba 9] Dejar los sacos bajo techo');
-            $this->viaje($hace3, $pedido, $dia, entregado: true, finalizar: true);
+            $this->viaje($hace3, $pedido, $dia, entregado: true);
         }
 
         // 10. Ayer: en la ruta [Prueba 2] nadie lo recibió. Vuelve a salir mañana en [Prueba 5].
@@ -79,7 +79,7 @@ class PedidosSeeder extends Seeder
             $dia = $ayer->fecha->copy();
             Carbon::setTestNow($dia->copy()->setTime(7, 0));
             $noRecibido = $this->porEncargo('0601198500404', 60, [['EL-0004', 6], ['EL-0002', 2]], '[Prueba 10] Casa de dos pisos, portón negro');
-            $this->viaje($ayer, $noRecibido, $dia, entregado: false, finalizar: true);
+            $this->viaje($ayer, $noRecibido, $dia, entregado: false);
         }
         Carbon::setTestNow();
 
@@ -102,11 +102,11 @@ class PedidosSeeder extends Seeder
         $this->rutas->iniciar($hoy->id);
         $this->pedidos->entregar($obra->id);
 
-        // 11. Hoy, ruta [Prueba 4]: ya se entregó todo y viene de regreso (falta que bodega la finalice).
-        $deRegreso = $this->rutaDePrueba(4);
-        if ($deRegreso) {
+        // 11. Hoy, ruta [Prueba 4]: ya regresaron y bodega marcó la entrega; la ruta se finalizó sola.
+        $terminada = $this->rutaDePrueba(4);
+        if ($terminada) {
             $pedido = $this->porEncargo('0601199200303', 100, [['CO-0004', 50], ['CO-0003', 5]], '[Prueba 11] Bloques para el muro del patio');
-            $this->viaje($deRegreso, $pedido, null, entregado: true, finalizar: false);
+            $this->viaje($terminada, $pedido, null, entregado: true);
         }
 
         // 4. Preparado para la ruta programada de mañana, junto con el pedido no recibido de ayer
@@ -172,25 +172,22 @@ class PedidosSeeder extends Seeder
     }
 
     /**
-     * Prepara el pedido, lo asigna a la ruta, la ruta sale a las 8:00, a las
-     * 10:00 se marca la entrega (entregado o no recibido) y, si se pide, la ruta
-     * se finaliza a las 11:30. Con $dia null ocurre hoy, a la hora actual.
+     * Prepara el pedido, lo asigna a la ruta, la ruta sale a las 8:00 y a las
+     * 11:30, ya de vuelta, bodega marca la entrega (entregado o no recibido): la
+     * ruta se finaliza sola. Con $dia null ocurre hoy, a la hora actual.
      */
-    private function viaje(Ruta $ruta, Pedido $pedido, ?Carbon $dia, bool $entregado, bool $finalizar): void
+    private function viaje(Ruta $ruta, Pedido $pedido, ?Carbon $dia, bool $entregado): void
     {
         $this->pedidos->preparar($pedido->id);
         $this->pedidos->agregarARutaProgramada($pedido->id, $ruta->id);
         $this->rutas->iniciar($ruta->id, $dia?->copy()->setTime(8, 0));
         if ($dia) {
-            Carbon::setTestNow($dia->copy()->setTime(10, 0));
+            Carbon::setTestNow($dia->copy()->setTime(11, 30));
         }
         // Lo marca quien corre el seeder, como bodega con lo que reportan los ayudantes.
         $entregado
             ? $this->pedidos->entregar($pedido->id)
             : $this->pedidos->noRecibido($pedido->id, 'Nadie en casa; el vecino no quiso recibirlo.');
-        if ($finalizar) {
-            $this->rutas->finalizar($ruta->id, $dia?->copy()->setTime(11, 30));
-        }
     }
 
     /** @return array<string, mixed> */

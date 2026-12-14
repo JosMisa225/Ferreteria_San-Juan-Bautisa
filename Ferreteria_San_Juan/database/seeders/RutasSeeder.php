@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Auth;
  *
  * Aquí quedan programadas (y la 3 cancelada): una ruta solo sale con pedidos,
  * así que PedidosSeeder les asigna pedidos y las lleva a su estado final
- * (1 y 2 finalizadas, 4 de regreso, 5 programada para mañana).
+ * (1, 2 y 4 finalizadas, 5 programada para mañana).
  */
 class RutasSeeder extends Seeder
 {

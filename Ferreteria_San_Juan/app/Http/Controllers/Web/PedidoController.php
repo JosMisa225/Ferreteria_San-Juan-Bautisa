@@ -9,6 +9,7 @@ use App\Http\Requests\Pedido\StorePedidoRequest;
 use App\Http\Requests\Pedido\UpdatePedidoRequest;
 use App\Models\Categoria;
 use App\Models\Pedido;
+use App\Models\Ruta;
 use App\Models\Venta;
 use App\Queries\PedidoQuery;
 use App\Services\PedidoService;
@@ -141,7 +142,10 @@ class PedidoController extends Controller
     /** Tras marcar una entrega: a la ruta (volver=ruta) o al pedido. */
     private function volver(?string $volver, Pedido $pedido, string $mensaje): RedirectResponse
     {
-        $ruta = $pedido->ruta;
+        $ruta = $pedido->ruta()->with('estado')->first();
+        if ($ruta?->tieneEstado(Ruta::FINALIZADA)) {
+            $mensaje .= " Ya se marcaron todas las entregas: la ruta {$ruta->codigo} quedó finalizada.";
+        }
 
         return match (true) {
             $volver === 'ruta' && $ruta !== null => redirect()->route('rutas.show', $ruta->id)->with('status', $mensaje),

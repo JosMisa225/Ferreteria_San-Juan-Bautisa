@@ -159,9 +159,9 @@ Route::middleware(['auth', 'acceso', 'permiso'])->group(function () {
     Route::resource('pedidos', PedidoController::class)
         ->where(['pedido' => '[0-9]+']);
 
-    // Rutas de reparto (SSR). Papelera: ver=eliminados. Estado: iniciar, finalizar y cancelar;
-    // pasa sola a «De regreso» cuando se marcan todas sus entregas.
-    foreach (['iniciar', 'finalizar', 'cancelar'] as $accion) {
+    // Rutas de reparto (SSR). Papelera: ver=eliminados. Estado: iniciar y cancelar;
+    // se finaliza sola cuando se marcan todas sus entregas.
+    foreach (['iniciar', 'cancelar'] as $accion) {
         Route::post("/rutas/{ruta}/$accion", [RutaController::class, $accion])->whereNumber('ruta')->name("rutas.$accion");
     }
     Route::get('/rutas/disponibilidad', [RutaController::class, 'disponibilidad'])->name('rutas.disponibilidad');

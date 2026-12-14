@@ -25,8 +25,8 @@ use Illuminate\Validation\ValidationException;
  *   en curso) el mismo día, ni en dos rutas en curso a la vez.
  * - Para iniciar debe llevar al menos un pedido, y todos preparados (o no
  *   recibidos en un viaje anterior); al iniciar pasan a «En ruta».
- * - Cuando cada pedido queda Entregado o No recibido, la ruta pasa sola a
- *   «De regreso»; solo entonces el bodeguero la finaliza (el vehículo volvió).
+ * - Bodega marca cada pedido (Entregado o No recibido) cuando el personal ya
+ *   regresó; con el último marcado, la ruta se finaliza sola.
  * - Al cancelar o eliminar la ruta, sus pedidos quedan sin ruta.
  * - La hora de salida y la de regreso las pone el servidor.
  */
@@ -140,33 +140,19 @@ class RutaService
         });
     }
 
-    /** De regreso → Finalizada: el vehículo volvió. Registra la hora de regreso. */
-    public function finalizar(int $id, ?CarbonInterface $hora = null): Ruta
+    /**
+     * En curso → Finalizada, cuando ya no le queda ningún pedido por marcar: bodega
+     * marca lo que pasó con cada pedido cuando el personal ya regresó, así que el
+     * último resultado cierra la ruta y registra la hora de regreso.
+     * La llama PedidoService al marcar una entrega (dentro de su transacción).
+     */
+    public function finalizarSiTermino(int $id, ?CarbonInterface $hora = null): void
     {
         $hora ??= now();
 
-        return DB::transaction(function () use ($id, $hora) {
-            $ruta = $this->bloquear($id);
-            if ($ruta->tieneEstado(Ruta::EN_CURSO)) {
-                $pendientes = Pedido::whereKey($ruta->entregas()->pendientes()->pluck('pedido_id'))->orderBy('id')->pluck('codigo');
-                $this->rechazar('No se puede finalizar: falta marcar '.$pendientes->join(', ', ' y ').' como entregado o no recibido.');
-            }
-            $this->exigirEstado($ruta, 'Solo se finaliza una ruta que viene de regreso.', Ruta::DE_REGRESO);
-            $ruta->update(['estado_ruta_id' => $this->estadoId(Ruta::FINALIZADA), 'hora_regreso' => $hora]);
-
-            return $ruta->load(self::RELACIONES);
-        });
-    }
-
-    /**
-     * En curso → De regreso, cuando ya no le queda ningún pedido por marcar.
-     * La llama PedidoService al marcar una entrega (dentro de su transacción).
-     */
-    public function marcarRegresoSiTermino(int $id): void
-    {
         $ruta = $this->bloquear($id);
         if ($ruta->tieneEstado(Ruta::EN_CURSO) && ! $ruta->entregas()->pendientes()->exists()) {
-            $ruta->update(['estado_ruta_id' => $this->estadoId(Ruta::DE_REGRESO)]);
+            $ruta->update(['estado_ruta_id' => $this->estadoId(Ruta::FINALIZADA), 'hora_regreso' => $hora]);
         }
     }
 

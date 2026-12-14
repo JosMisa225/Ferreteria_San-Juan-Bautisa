@@ -18,7 +18,7 @@ use Tests\TestCase;
 /**
  * Quién hace cada paso de un pedido:
  * - El cajero toma el pedido; uno a domicilio lo prepara y lo asigna bodega.
- * - Bodega prepara, asigna la ruta, la inicia y la finaliza.
+ * - Bodega prepara, asigna la ruta, la inicia y marca las entregas (la ruta se finaliza sola).
  * - En la ruta lo marca (entregado o no recibido) quien va en ella.
  * - Un retiro en tienda lo preparan y entregan el cajero o el bodeguero.
  */
@@ -105,12 +105,11 @@ class FlujoPorRolTest extends TestCase
         $verRuta = route('rutas.show', $ruta->id);
         $this->actingAs($this->bodeguero)->get($verRuta)->assertOk()->assertSee('PED-000001')->assertSee('Marcar no recibido')->assertSee('0 de 1');
         $this->post(route('pedidos.no-recibido', $pedido->id), ['observacion' => 'Nadie en casa', 'volver' => 'ruta'])
-            ->assertRedirect($verRuta)->assertSessionHas('status');
-        $this->get($verRuta)->assertOk()->assertSee('De regreso')->assertSee('Nadie en casa')->assertSee('Finalizar ruta');
-
-        // Bodega finaliza la ruta y puede volver a enviarlo.
-        $this->actingAs($this->bodeguero)->post(route('rutas.finalizar', $ruta->id))->assertSessionHasNoErrors();
+            ->assertRedirect($verRuta)->assertSessionHas('status', fn ($m) => str_contains($m, 'quedó finalizada'));
+        // Era el único pedido: la ruta se finalizó sola, sin botón de finalizar. Se puede volver a enviar.
+        $this->get($verRuta)->assertOk()->assertSee('Finalizada')->assertSee('Nadie en casa')->assertDontSee('Finalizar ruta');
         $this->assertSame('Finalizada', $ruta->fresh()->estado->nombre);
+        $this->assertNotNull($ruta->fresh()->hora_regreso);
         $this->get($ver)->assertOk()->assertSee('No recibido')->assertSee('Viajes')->assertSee('agregarlo a otra ruta');
         $this->get(route('rutas.create'))->assertOk()->assertSee($pedido->codigo); // se vuelve a enviar desde una ruta nueva
         $this->assertNull($pedido->fresh()->venta_id);
